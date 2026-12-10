@@ -48,6 +48,12 @@ func _draw() -> void:
 	var rect := Rect2(pull, size)
 	draw_rect(Rect2(pull + Vector2(4, 6) + Vector2(4, 5) * eased, size), Color(0, 0, 0, 0.35 + 0.12 * eased))
 	draw_rect(rect, PAPER.lightened(0.05 * eased))
+	# Manchas de tempo, sempre as mesmas para a mesma ficha.
+	var random := RandomNumberGenerator.new()
+	random.seed = number * 977
+	for i in 5:
+		var at := rect.position + Vector2(random.randf_range(20, size.x - 20), random.randf_range(8, size.y - 8))
+		draw_circle(at, random.randf_range(8, 26), Color(0.55, 0.38, 0.15, 0.05))
 	# Cabeçalho acima da linha vermelha; pauta azul embaixo; margem à esquerda.
 	var header := 38.0
 	draw_line(rect.position + Vector2(4, header), rect.position + Vector2(size.x - 4, header), Color(UiStyle.WAX, 0.55), 1.5)
