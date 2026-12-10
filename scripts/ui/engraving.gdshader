@@ -8,6 +8,7 @@ uniform float low = 0.2; // brilho da imagem que vira tinta cheia
 uniform float high = 0.7; // brilho da imagem que vira papel limpo
 uniform float shade = 0.4; // quanto do tom original continua no papel
 uniform float outline = 5.0; // contorno a tinta, em pixels da imagem
+uniform float strength = 0.3; // quanto da gravura aparece por cima da imagem original
 
 // 1 sobre a linha, 0 entre linhas; `amount` é a largura da linha (0 a 1).
 float hatch(vec2 px, vec2 dir, float amount) {
@@ -33,5 +34,5 @@ void fragment() {
 	}
 	lines = max(lines, smoothstep(0.3, 0.8, edge));
 	vec3 base = paper * mix(1.0, 0.6 + 0.4 * tone, shade);
-	COLOR = vec4(mix(base, ink, lines), COLOR.a); // COLOR já traz a textura: fica só a transparência
+	COLOR = vec4(mix(COLOR.rgb, mix(base, ink, lines), strength), COLOR.a); // COLOR já traz a textura
 }

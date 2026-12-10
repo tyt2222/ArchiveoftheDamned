@@ -26,9 +26,8 @@ const MAX_ON_PAN := 12
 const PAN_ZONE := Vector2(112, 76)
 
 var _meta := {}
-# As fotos do mercador e o render da balança viram gravura, como o logo.
+# As fotos do mercador ganham um traço leve de gravura, como o logo.
 var _skin := Mood.engraving(0.05, 0.62, Color(0.89, 0.8, 0.62), 26.0)
-var _brass := Mood.engraving(0.28, 0.9, Color(0.98, 0.84, 0.56), 9.0)
 var _faces := CardFaces.new()
 var _sfx := Sfx.new()
 var _scale_root := Node2D.new()
@@ -97,7 +96,6 @@ func _piece(name: String) -> Sprite2D:
 	var sprite := Sprite2D.new()
 	sprite.texture = load(PART % name)
 	sprite.centered = false
-	sprite.material = _brass
 	return sprite
 
 
