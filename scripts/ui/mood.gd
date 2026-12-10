@@ -25,6 +25,15 @@ static func grade(kind: StringName, low := 0.04, high := 0.22) -> ShaderMaterial
 	return material
 
 
+# Fundo próprio de um rival: a textura já vem em cinza, com o brilho de 0 a 1.
+static func rival_grade(enemy: EnemyData) -> ShaderMaterial:
+	var material := grade(&"duelo", 0.0, 1.0)
+	material.set_shader_parameter("shadow_color", enemy.table_shadow)
+	material.set_shader_parameter("mid_color", enemy.table_mid)
+	material.set_shader_parameter("high_color", enemy.table_high)
+	return material
+
+
 static func light(table_light: TableLight, kind: StringName) -> void:
 	table_light.set_mood(PRESETS[kind]["ambient"], PRESETS[kind]["lamp"])
 

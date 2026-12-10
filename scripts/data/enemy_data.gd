@@ -5,3 +5,7 @@ extends Resource
 @export var cards: Array = []
 @export var rule: StringName # regra própria do duelo; ver BattleManager
 @export var rule_text: String
+@export var backgrounds: Array[Texture2D] = [] # fundos de mesa deste rival, um por duelo
+@export var table_shadow: Color # os três tons que colorem o fundo: sombra, meio e luz
+@export var table_mid: Color
+@export var table_high: Color

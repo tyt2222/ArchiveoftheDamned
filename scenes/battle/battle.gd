@@ -47,6 +47,7 @@ signal progressed
 
 var battle := BattleManager.new()
 var enemy: EnemyData
+var _table: TextureRect
 var _busy := false
 var _evolved: Array = []
 var _slots: Array = []
@@ -141,6 +142,16 @@ func _setup_battle() -> void:
 	_voice.voice = RunState.current_voice()
 	battle.rule = enemy.rule
 	battle.start(RunState.deck, enemy.cards)
+	_dress_table()
+
+
+# Um dos fundos do rival. Sai da semente e da sala: continuar a run mostra o mesmo.
+func _dress_table() -> void:
+	if enemy.backgrounds.is_empty():
+		return
+	var pick := posmod(hash(Vector2i(RunState.map_seed, RunState.node)), enemy.backgrounds.size())
+	_table.texture = enemy.backgrounds[pick]
+	_table.material = Mood.rival_grade(enemy)
 
 
 # Avisa a regra do rival e marca a gaveta trancada.
@@ -200,7 +211,8 @@ func _show_result() -> void:
 
 
 func _build_table() -> void:
-	add_child(_make_table_picture())
+	_table = _make_table_picture()
+	add_child(_table)
 
 	for side in 2:
 		for lane in Board.LANES:
