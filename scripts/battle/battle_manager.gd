@@ -6,6 +6,7 @@ signal drew(side: int, amount: int)
 signal evolved(side: int, lane: int)
 signal revived(side: int)
 signal tide(amount: int)
+signal rule_used # o rival acabou de usar a habilidade dele
 
 enum Phase { INICIO, COMPRA, PRINCIPAL, COMBATE, FIM }
 
@@ -215,6 +216,7 @@ func _begin_turn(side: int) -> void:
 		if _enemy_turn_count % TIDE_EVERY == 0:
 			logged.emit("A maré sobe", side)
 			tide.emit(TIDE_AMOUNT)
+			rule_used.emit()
 			burn(PLAYER, TIDE_AMOUNT)
 	if is_over():
 		return
@@ -251,6 +253,7 @@ func attack(lane: int) -> Dictionary:
 		_try_evolve(side, lane)
 		if side == ENEMY and rule == &"colecionador":
 			decks[side].put_bottom(defender.data)
+			rule_used.emit()
 	return report
 
 

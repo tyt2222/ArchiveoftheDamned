@@ -38,7 +38,6 @@ func _ready() -> void:
 	_hand_scripted = true
 	_enemy_info.visible = false
 	_actions.visible = false
-	_restart.visible = false
 	_enemy_hand.position = Vector2(560, -200)
 	_enemy_hand.rotation = 0.0
 	_enemy_hand.z_index = 6

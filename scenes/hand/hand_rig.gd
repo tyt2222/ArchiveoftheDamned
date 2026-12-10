@@ -42,6 +42,10 @@ var _palm: Bone2D
 var _sway: Array = [0.0, 0.0, 0.0, 0.0, 0.0]
 var _speed: Array = [0.0, 0.0, 0.0, 0.0, 0.0]
 var _grip := 0.0
+var _grip_speed := 0.0
+var _spread := 0.0 # dedos abertos enquanto a mão viaja
+var _press := 0.0 # 1 no instante do tapa na mesa, volta a 0
+var _body: Node2D
 var _last_position := Vector2.ZERO
 var _time := 0.0
 
@@ -50,6 +54,7 @@ func _ready() -> void:
 	var body := Node2D.new()
 	body.position = -TIP
 	add_child(body)
+	_body = body
 
 	var skeleton := Skeleton2D.new()
 	var arm := _add_bone(skeleton, ARM_BASE, Vector2.ZERO, WRIST)
@@ -158,6 +163,13 @@ func _distance(point: Vector2, from: Vector2, to: Vector2) -> float:
 	return point.distance_to(Geometry2D.get_closest_point_to_segment(point, from, to))
 
 
+# Tapa na mesa ao largar uma carta: a mão achata, a sombra encosta e os dedos abrem.
+func slap() -> void:
+	_press = 1.0
+	for f in _speed.size():
+		_speed[f] += (f - 2) * 1.8
+
+
 # Os dedos ficam para trás quando a mão se move e voltam como mola.
 func _process(delta: float) -> void:
 	if delta <= 0.0:
@@ -166,14 +178,24 @@ func _process(delta: float) -> void:
 	_mesh.visible = not pointing
 	_shadow_pointer.visible = pointing
 	_shadow_mesh.visible = not pointing
-	# A sombra cai sempre para o mesmo lado da tela, mesmo com o braço girado.
-	_dark.set_shader_parameter("shift", (SHADOW_OFFSET * height).rotated(-global_rotation) / global_scale.x)
 	delta = minf(delta, 1.0 / 30.0)
+	_press = move_toward(_press, 0.0, delta * 4.5)
+	var hit := sin(_press * PI)
+	# A sombra cai sempre para o mesmo lado da tela, mesmo com o braço girado.
+	_dark.set_shader_parameter("shift", (SHADOW_OFFSET * height * (1.0 - hit * 0.8)).rotated(-global_rotation) / global_scale.x)
 	_time += delta
 	var velocity := (position - _last_position) / delta
 	_last_position = position
 	var drag := clampf(-velocity.rotated(-global_rotation).x * 0.00022, -0.22, 0.22)
-	_grip = move_toward(_grip, 1.0 if gripping else 0.0, delta * 6.0)
+	# A garra fecha como mola: passa um pouco do ponto e assenta.
+	_grip_speed += (((1.0 if gripping else 0.0) - _grip) * 240.0 - _grip_speed * 19.0) * delta
+	_grip += _grip_speed * delta
+	_spread = lerpf(_spread, 0.0 if gripping else clampf(velocity.length() / 1400.0, 0.0, 1.0), 1.0 - exp(-delta * 10.0))
+	# Parada, a mão respira; encolhe um pouco no tapa. A ponta do dedo não sai do lugar.
+	var squash := 1.0 - hit * 0.05
+	var breath := Vector2(sin(_time * 0.7) * 10.0, sin(_time * 1.15) * 15.0) * clampf(1.0 - _grip, 0.0, 1.0)
+	_body.scale = Vector2.ONE * squash
+	_body.position = -TIP * squash + breath
 	# De vez em quando, os dedos tamborilam na mesa.
 	_next_drum -= delta
 	if _next_drum <= 0.0 and not gripping and not pointing:
@@ -188,7 +210,7 @@ func _process(delta: float) -> void:
 		var target: float = drag * (1.0 + f * 0.12) + idle
 		_speed[f] += ((target - _sway[f]) * STIFFNESS - _speed[f] * DAMPING) * delta
 		_sway[f] += _speed[f] * delta
-		var close: float = (2 - f) * 0.13 * _grip # ao agarrar, os dedos se juntam
+		var close: float = (2 - f) * 0.15 * _grip - (2 - f) * 0.09 * _spread # agarra juntando os dedos; viaja com eles abertos
 		var tap := 0.0
 		if _drum >= 0.0 and f > 0 and not pointing:
 			var phase := fmod(_drum, 0.6) - (4 - f) * 0.09
@@ -197,5 +219,8 @@ func _process(delta: float) -> void:
 		var base: Bone2D = _bones[f][0]
 		var middle: Bone2D = _bones[f][1]
 		base.rotation = _sway[f] * 0.6 + close
-		middle.rotation = _sway[f] * 0.8 + close * 1.4
+		middle.rotation = _sway[f] * 0.8 + close * 1.5
+		# O dedo que tamborila (e todos, ao agarrar) encurta: visto de cima, está se dobrando.
+		var curl := clampf(_grip, 0.0, 1.0) * (0.04 if f == 0 else 0.09)
+		base.scale = Vector2(1.0, 1.0 - tap * 0.1 - curl)
 	_palm.rotation = (_sway[2] as float) * 0.25 + sin(_time * 1.1) * 0.008

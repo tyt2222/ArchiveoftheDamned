@@ -18,6 +18,7 @@ func _init() -> void:
 	_test_shop()
 	_test_rival_rules()
 	_test_ai()
+	_test_known_rivals()
 	_test_save()
 	print("OK" if _failures == 0 else "%d falha(s)" % _failures)
 	quit(_failures)
@@ -246,6 +247,17 @@ func _test_rival_rules() -> void:
 	for i in 6:
 		tide.end_turn()
 	_check(rises[0] == 1, "a maré sobe a cada 3 turnos do rival")
+
+
+func _test_known_rivals() -> void:
+	var run: Node = load("res://scripts/run/run_state.gd").new()
+	var rival: EnemyData = load("res://data/enemies/rival_2.tres")
+	run.new_run(1)
+	_check(not run.knows(rival), "rival novo é desconhecido")
+	run.learn(rival)
+	run.new_run(2)
+	_check(run.knows(rival), "o que se aprendeu vale na run seguinte")
+	run.free()
 
 
 func _test_ai() -> void:

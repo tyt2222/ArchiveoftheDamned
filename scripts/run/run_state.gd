@@ -7,7 +7,7 @@ const REWARDS := ["wick", "rust", "slump", "maw", "creak", "lurk", "shriek", "dr
 const CARDS_DIR := "res://data/cards/"
 const SAVE_FILE := "user://run.save"
 # O que vai para o arquivo além do baralho.
-const SAVED := ["active", "map_seed", "node", "cleared", "fragments", "defeated", "sold", "quill", "quill_torn", "quill_pos", "quill_turn", "candle_spots"]
+const SAVED := ["active", "map_seed", "node", "cleared", "fragments", "defeated", "sold", "quill", "quill_torn", "quill_pos", "quill_turn", "candle_spots", "known_rules"]
 # Ele acorda quase sem nada: 5 lembranças e 15 buracos.
 const STARTER := {
 	"rust": 1, "wick": 1, "slump": 1,
@@ -33,6 +33,7 @@ var quill_torn := false
 var quill_pos := Vector2(1130, 470)
 var quill_turn := -0.12
 var candle_spots: Array = [] # onde o jogador deixou as velas; vazio = lugar de origem
+var known_rules: Array = [] # habilidades de rival já vistas; vale para as próximas runs
 var active := false # há um caminho em andamento (vira falso ao vencer o último rival)
 var save_path := SAVE_FILE
 
@@ -147,6 +148,17 @@ func room() -> Dictionary:
 
 func current_enemy() -> EnemyData:
 	return load(ENEMIES[room().get("enemy", 0)])
+
+
+# O jogador já viu este rival usar a habilidade? Sem habilidade, não há o que esconder.
+func knows(enemy: EnemyData) -> bool:
+	return enemy.rule == &"" or known_rules.has(String(enemy.rule))
+
+
+func learn(enemy: EnemyData) -> void:
+	if not knows(enemy):
+		known_rules.append(String(enemy.rule))
+		autosave()
 
 
 func current_voice() -> int:

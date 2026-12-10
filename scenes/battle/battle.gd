@@ -64,6 +64,7 @@ var _pile_counts: Array = [null, null]
 var _enemy_info: Label
 var _rule_info: Label
 var _lane_slots: Array = [] # SlotView das gavetas, dos dois lados
+var _smudge: Control # o nome borrado de um rival que ainda não mostrou a que veio
 var _candles := FocusCandles.new()
 var _light := TableLight.new(0.42)
 # Cartas que o rival já comprou mas a mão ainda não tirou do monte.
@@ -74,9 +75,9 @@ var _low_said := false
 var _started := false
 var _end_button: Button
 var _actions: VBoxContainer
-var _restart: Button
 var _enemy_hand: HandRig
 var _enemy_target := ENEMY_REST
+var _hand_velocity := Vector2.ZERO
 var _hand_scripted := false
 var _carried: CardSprite
 var _point_target := Vector2.INF
@@ -101,6 +102,7 @@ func _ready() -> void:
 	battle.tide.connect(func(amount: int) -> void:
 		_float_text(Vector2(PILE_X, PILE_Y[BattleManager.PLAYER]), "-%d maré" % amount, Color("7fb4d9"))
 		_sfx.play(&"apagar"))
+	battle.rule_used.connect(_reveal_rival)
 	_setup_battle()
 	_show_rule()
 	if RunState.quill:
@@ -154,14 +156,66 @@ func _dress_table() -> void:
 	_table.material = Mood.rival_grade(enemy)
 
 
-# Avisa a regra do rival e marca a gaveta trancada.
+# Quem o jogador ainda não viu agir aparece com o nome borrado e sem a regra.
 func _show_rule() -> void:
 	_rule_info.text = enemy.rule_text
-	_rule_info.visible = not enemy.rule_text.is_empty()
+	_rule_info.visible = not enemy.rule_text.is_empty() and RunState.knows(enemy)
+	if RunState.knows(enemy):
+		_mark_locked()
+		return
+	_smudge = Control.new()
+	_smudge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_smudge.size = _enemy_info.size
+	_smudge.draw.connect(_draw_smudge)
+	_enemy_info.add_child(_smudge)
+
+
+# O nome escrito muitas vezes, cada vez um pouco fora do lugar: tinta que escorreu.
+func _draw_smudge() -> void:
+	var font := UiStyle.typed_font()
+	var base := Vector2(0, _smudge.size.y / 2 + 6)
+	for ring in [[4.0, 10], [8.0, 14]]:
+		for i in ring[1]:
+			var off: Vector2 = Vector2.from_angle(TAU * i / ring[1]) * ring[0] * Vector2(1.0, 0.55)
+			_smudge.draw_string(font, base + off, enemy.title, HORIZONTAL_ALIGNMENT_CENTER, _smudge.size.x, 18, Color(UiStyle.INK, 0.07))
+
+
+func _mark_locked() -> void:
 	for i in _lane_slots.size():
 		if battle.is_locked(i % Board.LANES):
 			_lane_slots[i].text = "Trancada"
 			_lane_slots[i].queue_redraw()
+
+
+# O rival usou a habilidade pela primeira vez: o nome fica nítido e a regra aparece.
+func _reveal_rival() -> void:
+	if RunState.knows(enemy):
+		return
+	RunState.learn(enemy)
+	_enemy_info.text = enemy.title
+	_enemy_info.add_theme_color_override("font_color", Color(UiStyle.INK, 0.0))
+	var reveal := create_tween().set_parallel()
+	reveal.tween_method(func(alpha: float) -> void: _enemy_info.add_theme_color_override("font_color", Color(UiStyle.INK, alpha)), 0.0, 1.0, 0.8)
+	reveal.tween_property(_smudge, "modulate:a", 0.0, 0.8)
+	_rule_info.visible = true
+	_rule_info.modulate.a = 0.0
+	reveal.tween_property(_rule_info, "modulate:a", 1.0, 0.6).set_delay(0.5)
+	_mark_locked()
+	_sfx.play(&"nitida", 0.0)
+
+
+# A gaveta trancada não tem um momento próprio na regra: a mão vai lá e tranca, na primeira vez.
+func _show_lock() -> void:
+	if enemy.rule != &"trancada" or RunState.knows(enemy):
+		return
+	_enemy_target = _reach_for(_lane_center(BattleManager.ENEMY, BattleManager.LOCKED_LANE))
+	await get_tree().create_timer(0.7, false).timeout
+	_enemy_hand.slap()
+	_sfx.play(&"carimbo")
+	_shake(7.0)
+	_reveal_rival()
+	await get_tree().create_timer(0.9, false).timeout
+	_enemy_target = ENEMY_REST
 
 
 func _is_allowed(_hand_index: int, _target: int) -> bool:
@@ -200,14 +254,14 @@ func _show_result() -> void:
 	if battle.winner == BattleManager.PLAYER:
 		RunState.defeated += 1
 	if battle.winner != BattleManager.PLAYER:
-		screen.show_defeat(enemy.title)
+		screen.show_defeat(enemy.title if RunState.knows(enemy) else "O desconhecido")
 	elif RunState.is_boss_fight():
 		RunState.finish_run()
 		screen.show_run_won()
 	else:
 		var gained := RunState.fragment_reward()
 		RunState.add_fragments(gained)
-		screen.show_victory(enemy.title, RunState.reward_choices(), _faces, gained)
+		screen.show_victory(enemy.title if RunState.knows(enemy) else "O desconhecido", RunState.reward_choices(), _faces, gained)
 
 
 func _build_table() -> void:
@@ -240,6 +294,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_candles):
 		_light.set_lights(lamps + _candles.light_points())
 	if _hand_scripted:
+		_hand_velocity = Vector2.ZERO
 		return
 	var goal := _enemy_target
 	var angle := HAND_ANGLE
@@ -256,8 +311,16 @@ func _process(delta: float) -> void:
 		goal = tip - index_tip.rotated(angle)
 	var follow := 1.0 - exp(-delta * 7.0)
 	_enemy_hand.pointing = pointing
-	_enemy_hand.position = _enemy_hand.position.lerp(goal, follow)
-	_enemy_hand.rotation = lerp_angle(_enemy_hand.rotation, angle, follow)
+	# Com peso: arranca, passa um pouco do ponto e assenta; o pulso inclina para onde vai.
+	var step := minf(delta, 1.0 / 30.0)
+	_hand_velocity += ((goal - _enemy_hand.position) * 110.0 - _hand_velocity * 16.0) * step
+	_enemy_hand.position += _hand_velocity * step
+	var lean := clampf(-_hand_velocity.x * 0.00014, -0.14, 0.14)
+	_enemy_hand.rotation = lerp_angle(_enemy_hand.rotation, angle + lean, follow)
+	# Quanto mais rápida, mais alto ela passa da mesa.
+	var rise := clampf(_hand_velocity.length() / 900.0, 0.0, 1.0)
+	_enemy_hand.height = lerpf(_enemy_hand.height, 1.0 + rise * 1.1, follow)
+	_enemy_hand.scale = Vector2.ONE * HAND_ART_SCALE * (1.0 + (_enemy_hand.height - 1.0) * 0.06)
 	if _carried:
 		# Os dedos seguram a borda; o resto da carta fica à mostra.
 		_carried.position = _held_point() - FACE_SIZE / 2
@@ -383,7 +446,7 @@ func _build_hud() -> void:
 	_preview.add_child(shade)
 	add_child(_preview)
 	_enemy_info = _add_tag(Vector2(542, 14), Vector2(200, 42), 18)
-	_rule_info = _add_tag(Vector2(402, 64), Vector2(480, 26), 13)
+	_rule_info = _add_tag(Vector2(462, 62), Vector2(360, 20), 11)
 
 	_voice.z_index = 6
 	add_child(_voice)
@@ -398,12 +461,6 @@ func _build_hud() -> void:
 	_end_button.custom_minimum_size.y = 58
 	_end_button.pressed.connect(_on_end_turn)
 	_actions.add_child(_end_button)
-
-	_restart = PaperButton.new("Novo duelo", UiStyle.PAPER, UiStyle.INK, 19)
-	_restart.position = Vector2(1062, 306)
-	_restart.size.x = 190
-	_restart.pressed.connect(func() -> void: Transition.reload())
-	add_child(_restart)
 
 
 func _make_card(parent: Control, card: CardData, center: Vector2, hp := -1, turn := 0.0, card_scale := CARD_SCALE) -> CardSprite:
@@ -522,6 +579,8 @@ func _drop(at: Vector2) -> void:
 				_burn(card, at)
 		else:
 			done = battle.play_card(BattleManager.PLAYER, index, target)
+			if battle.is_locked(target):
+				_reveal_rival() # tentar a gaveta trancada também entrega o segredo
 	_highlight_targets(-1)
 	_refresh()
 	if done:
@@ -599,6 +658,7 @@ func _on_end_turn() -> void:
 	_sfx.play(&"carimbo")
 	await _resolve_turn()
 	if not battle.is_over():
+		await _show_lock()
 		await _enemy_draw()
 		await get_tree().create_timer(ENEMY_DELAY, false).timeout
 		await _play_enemy_turn()
@@ -652,8 +712,13 @@ func _enemy_reach(before: Array) -> void:
 		_enemy_hand.gripping = true
 		_sfx.play(&"pegar")
 		_carry_card()
+		# Para um instante acima da gaveta e desce de uma vez.
+		_enemy_target = _reach_for(_lane_center(side, lane)) + Vector2(-10, -55)
+		await get_tree().create_timer(0.5, false).timeout
 		_enemy_target = _reach_for(_lane_center(side, lane))
-		await get_tree().create_timer(0.65, false).timeout
+		await get_tree().create_timer(0.2, false).timeout
+		_enemy_hand.slap()
+		_shake(3.0)
 		_enemy_hand.gripping = false
 		_carried.queue_free()
 		_carried = null
@@ -820,7 +885,7 @@ func _float_text(at: Vector2, text: String, color: Color) -> void:
 func _refresh() -> void:
 	var player := BattleManager.PLAYER
 	var rival := BattleManager.ENEMY
-	_enemy_info.text = enemy.title
+	_enemy_info.text = enemy.title if RunState.knows(enemy) else ""
 	_candles.set_focus(battle.essence[player])
 	_candles.preview_cost = -1
 	_pile_counts[player].count = battle.decks[player].size()

@@ -327,8 +327,8 @@ func _draw_label() -> void:
 		text = MapGen.KIND_NAMES[room["kind"]]
 		if room["kind"] == MapGen.Kind.FIGHT or room["kind"] == MapGen.Kind.HARD or room["kind"] == MapGen.Kind.BOSS:
 			var rival: EnemyData = load(RunState.ENEMIES[room["enemy"]])
-			text += ": " + rival.title
-			rule = rival.rule_text
+			text += ": " + (rival.title if RunState.knows(rival) else "???")
+			rule = rival.rule_text if RunState.knows(rival) else ""
 	elif not _moving and not _locked and _reveal >= REVEAL_ROWS:
 		text = "Escolha a próxima carta"
 	if text.is_empty():
