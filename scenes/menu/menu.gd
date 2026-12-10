@@ -1,6 +1,6 @@
 extends Control
 
-# Tela de título: o nome à luz de uma vela e as opções como fichas de arquivo sobre a mesa.
+# Tela de título: o nome e as opções como fichas de arquivo sobre a mesa.
 const TABLE := preload("res://art/fundo/mesa.png")
 const LOGO := preload("res://art/logo/mao.png")
 const MAP_SCENE := "res://scenes/map/map.tscn"
@@ -9,7 +9,6 @@ const LEFT := 350.0 # centro da coluna do nome
 const CARD_X := 790.0
 const CARD_GAP := 14.0
 const TILTS := [-0.018, 0.012, -0.008, 0.016, -0.012, 0.01]
-const CANDLE := Vector2(350, 620)
 const CREDITS_SHEET := Rect2(250, 50, 780, 620)
 # [título, linhas]
 const CREDITS := [
@@ -68,7 +67,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	var flicker := sin(_time * 7.0) * 0.04 + sin(_time * 13.0) * 0.02
 	_light.set_lights([
-		{"at": CANDLE + Vector2(0, -80), "radius": 540.0, "strength": 0.85 + flicker},
+		{"at": Vector2(LEFT, 300), "radius": 520.0, "strength": 0.7 + flicker * 0.5},
 		{"at": Vector2(LEFT, 140), "radius": 380.0, "strength": 0.6},
 		{"at": Vector2(CARD_X + 180, 360), "radius": 480.0, "strength": 0.5 + flicker * 0.5},
 	])
@@ -203,14 +202,6 @@ func _draw_art() -> void:
 	_art.draw_line(Vector2(LEFT + 14, rule_y), Vector2(LEFT + 150, rule_y), Color(UiStyle.CHALK, 0.55), 2.0)
 	var mid := Vector2(LEFT, rule_y)
 	_art.draw_colored_polygon(PackedVector2Array([mid + Vector2(0, -7), mid + Vector2(7, 0), mid + Vector2(0, 7), mid + Vector2(-7, 0)]), UiStyle.WAX)
-	# A vela num pires de latão.
-	_art.draw_set_transform(CANDLE + Vector2(0, 4), 0.0, Vector2(1.0, 0.32))
-	_art.draw_circle(Vector2(6, 14), 40, Color(0, 0, 0, 0.45))
-	_art.draw_circle(Vector2.ZERO, 38, Color("5a4630"))
-	_art.draw_arc(Vector2.ZERO, 38, 0.0, TAU, 40, Color("a88a5c"), 4.0, true)
-	_art.draw_circle(Vector2.ZERO, 26, Color("3e2f20"))
-	_art.draw_set_transform(Vector2.ZERO)
-	UiStyle.draw_candle(_art, CANDLE, 66.0, true, _time, 0)
 	var version: String = ProjectSettings.get_setting("application/config/version", "")
 	if not version.is_empty():
 		_art.draw_string(UiStyle.text_font(), Vector2(24, 700), "v" + version, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(UiStyle.CHALK, 0.45))
