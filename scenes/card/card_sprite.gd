@@ -65,6 +65,19 @@ func flip_in() -> void:
 	_tilt = Vector2(0.0, 1.45)
 
 
+# O golpe rasga a carta. Com `heal`, as metades se juntam de novo e fica só a marca.
+func tear_open(heal: bool) -> void:
+	_material.set_shader_parameter("tear_seed", randf() * 50.0)
+	_material.set_shader_parameter("tear_slant", randf_range(0.35, 0.65) * (1.0 if randf() < 0.5 else -1.0))
+	var set_tear := func(value: float) -> void: _material.set_shader_parameter("tear", value)
+	var tween := create_tween()
+	tween.tween_method(func(value: float) -> void: _material.set_shader_parameter("tear_cut", value), 0.0, 1.2, 0.08)
+	tween.parallel().tween_method(set_tear, 0.0, 1.0, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if heal:
+		tween.tween_interval(0.18)
+		tween.tween_method(set_tear, 1.0, 0.0, 0.2).set_ease(Tween.EASE_IN)
+
+
 func burn_away(seconds: float) -> void:
 	var tween := create_tween()
 	tween.tween_method(func(value: float) -> void: _material.set_shader_parameter("burn", value), 0.0, 1.0, seconds)

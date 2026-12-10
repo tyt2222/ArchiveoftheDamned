@@ -734,12 +734,13 @@ func _animate_attack(lane: int) -> void:
 	if report["direct"]:
 		_sfx.play(&"apagar")
 	if victim:
-		var tear := TearMark.new(CARD_SIZE.y * 0.9)
-		tear.position = target
-		add_child(tear)
+		_paper_scraps(target)
+		if not report["killed"]:
+			victim.tear_open(true)
 	if report["killed"] and victim:
 		_table_nodes.erase(Vector2i(1 - side, lane))
 		_crumble(victim, target)
+		victim.tear_open(false)
 		if side == BattleManager.ENEMY:
 			_react(&"perdeu")
 	_shake(9.0 if report["killed"] or report["direct"] else 4.0)
@@ -770,6 +771,36 @@ func _crumble(card: CardSprite, at: Vector2) -> void:
 	var ashes := Ashes.new(CARD_SIZE / 2)
 	ashes.position = at
 	add_child(ashes)
+
+
+# Lascas de papel que saltam da carta no golpe.
+func _paper_scraps(at: Vector2) -> void:
+	var bits := CPUParticles2D.new()
+	bits.texture = VfxTextures.flake()
+	bits.position = at
+	bits.z_index = 3
+	bits.amount = 18
+	bits.lifetime = 0.6
+	bits.one_shot = true
+	bits.explosiveness = 0.95
+	bits.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	bits.emission_rect_extents = Vector2(8, CARD_SIZE.y * 0.35)
+	bits.direction = Vector2.UP
+	bits.spread = 180.0
+	bits.initial_velocity_min = 50.0
+	bits.initial_velocity_max = 170.0
+	bits.gravity = Vector2(0, 340)
+	bits.angular_velocity_min = -500.0
+	bits.angular_velocity_max = 500.0
+	bits.scale_amount_min = 0.25
+	bits.scale_amount_max = 0.6
+	var fade := Gradient.new()
+	fade.set_color(0, Color("f3e8cd"))
+	fade.set_color(1, Color(0.8, 0.68, 0.48, 0.0))
+	bits.color_ramp = fade
+	add_child(bits)
+	bits.emitting = true
+	bits.finished.connect(bits.queue_free)
 
 
 func _float_text(at: Vector2, text: String, color: Color) -> void:

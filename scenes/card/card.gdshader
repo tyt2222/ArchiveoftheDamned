@@ -1,11 +1,15 @@
 shader_type canvas_item;
 
-// Carta com falsa perspectiva 3D, brilho foil e queima.
+// Carta com falsa perspectiva 3D, brilho foil, rasgo e queima.
 uniform float tilt_x = 0.0;
 uniform float tilt_y = 0.0;
 uniform vec2 card_size = vec2(300.0, 420.0);
 uniform float foil : hint_range(0.0, 1.0) = 0.0;
 uniform float burn : hint_range(0.0, 1.0) = 0.0;
+uniform float tear = 0.0; // quanto as duas metades estão afastadas
+uniform float tear_cut = 0.0; // até onde a fenda já desceu (0 = carta inteira)
+uniform float tear_slant = 0.5;
+uniform float tear_seed = 0.0;
 
 const float GROW = 1.3;
 const float DISTANCE = 900.0;
@@ -29,6 +33,11 @@ float noise(vec2 p) {
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0)), f.x), f.y);
 }
 
+// Onde a fenda passa em cada altura da carta: inclinada e serrilhada.
+float tear_line(float y) {
+	return 0.5 + (y - 0.5) * tear_slant + (noise(vec2(y * 7.0, tear_seed)) - 0.5) * 0.16 + (noise(vec2(y * 29.0, tear_seed + 3.0)) - 0.5) * 0.07;
+}
+
 void fragment() {
 	// Lança um raio da câmera até o plano girado da carta.
 	vec2 point = (UV - 0.5) * card_size * GROW;
@@ -43,6 +52,20 @@ void fragment() {
 	vec3 ray = vec3(point, DISTANCE);
 	vec3 hit = eye + ray * (-dot(eye, normal) / dot(ray, normal));
 	vec2 uv = vec2(dot(hit, right), dot(hit, down)) / card_size + 0.5;
+	// Rasgada, cada metade vai para um lado; mais em cima, onde o golpe entrou.
+	if (tear_cut > 0.0) {
+		float wide = tear * (1.0 - clamp(uv.y, 0.0, 1.0) * 0.65) * smoothstep(0.0, 0.15, tear_cut - uv.y);
+		vec2 apart = vec2(28.0, 8.0) * wide / card_size;
+		vec2 first = uv + apart;
+		vec2 second = uv - apart;
+		if (first.x < tear_line(first.y)) {
+			uv = first;
+		} else if (second.x >= tear_line(second.y)) {
+			uv = second;
+		} else {
+			discard; // a fenda: aparece o que está embaixo
+		}
+	}
 	if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
 		discard;
 	}
@@ -54,6 +77,18 @@ void fragment() {
 	float band = uv.x + uv.y * 0.6 + (tilt_x + tilt_y) * 2.0 + TIME * 0.12;
 	vec3 rainbow = 0.5 + 0.5 * cos(6.2831 * (band + vec3(0.0, 0.33, 0.67)));
 	color.rgb += rainbow * pow(0.5 + 0.5 * sin(band * 9.0), 5.0) * foil;
+
+	// A borda rasgada mostra a fibra clara do papel, com uma sombra logo atrás.
+	if (tear_cut > 0.0 && uv.y < tear_cut) {
+		float away = abs(uv.x - tear_line(uv.y)) * card_size.x;
+		float fibre = 4.0 + noise(uv * vec2(70.0, 100.0)) * 13.0;
+		float shown = clamp(tear * 2.5, 0.35, 1.0);
+		if (away < fibre) {
+			color.rgb = mix(color.rgb, vec3(0.97, 0.93, 0.82), shown);
+		} else {
+			color.rgb *= 1.0 - (1.0 - smoothstep(fibre, fibre + 14.0, away)) * 0.45 * shown;
+		}
+	}
 
 	if (burn > 0.0) {
 		float grain = noise(uv * vec2(7.0, 10.0)) * 0.6 + noise(uv * vec2(23.0, 31.0)) * 0.25 + (1.0 - uv.y) * 0.15;
