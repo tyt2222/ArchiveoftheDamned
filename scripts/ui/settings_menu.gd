@@ -5,6 +5,7 @@ extends CanvasLayer
 const FILE := "user://ajustes.cfg"
 const SHEET := Vector2(520, 668)
 const SEAL_AREA := Rect2(1201, 22, 62, 62)
+const MENU_SCENE := "res://scenes/menu/menu.tscn"
 
 var shake := true # tremor da mesa nos impactos
 
@@ -13,6 +14,9 @@ var _root := Control.new()
 var _sheet := Control.new()
 var _seal := Control.new()
 var _full_toggle: SealToggle
+var _resume: PaperButton
+var _abandon: PaperButton
+var _return_focus: Control # o que estava marcado antes de a ficha abrir
 var _sfx: Sfx
 var _tween: Tween
 
@@ -46,6 +50,9 @@ func open() -> void:
 	get_tree().paused = true
 	_root.visible = true
 	_seal.visible = false
+	_return_focus = get_viewport().gui_get_focus_owner()
+	_abandon.visible = _can_abandon()
+	_resume.grab_focus()
 	_sfx.play(&"pegar")
 	# A ficha cai sobre a mesa.
 	_sheet.position = Vector2((1280 - SHEET.x) / 2, -SHEET.y)
@@ -63,6 +70,9 @@ func close() -> void:
 	_root.visible = false
 	_seal.visible = true
 	get_tree().paused = false
+	if is_instance_valid(_return_focus) and _return_focus.is_visible_in_tree():
+		_return_focus.grab_focus()
+	_return_focus = null
 	_sfx.play(&"carimbo")
 
 
@@ -195,11 +205,37 @@ func _build_menu() -> void:
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 6
 	column.add_child(gap)
-	_add_button(column, "Voltar ao jogo", Color("c08a3c"), close)
-	_add_button(column, "Menu principal", UiStyle.PAPER, func() -> void:
+	_resume = _add_button(column, "Voltar ao jogo", Color("c08a3c"), close)
+	var pair := HBoxContainer.new()
+	pair.add_theme_constant_override("separation", 10)
+	column.add_child(pair)
+	_add_button(pair, "Menu principal", UiStyle.PAPER, func() -> void:
 		close()
-		Transition.to("res://scenes/menu/menu.tscn"))
+		Transition.to(MENU_SCENE)).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_abandon = _add_button(pair, "Abandonar run", UiStyle.PAPER, _confirm_abandon, UiStyle.WAX)
+	_abandon.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_add_button(column, "Sair do jogo", Color("b4705a"), func() -> void: get_tree().quit())
+
+
+# Só durante uma run: no menu e no tutorial não há o que abandonar.
+func _can_abandon() -> bool:
+	var scene := get_tree().current_scene
+	if scene == null or not RunState.has_run():
+		return false
+	return not (scene.scene_file_path.contains("menu") or scene.scene_file_path.contains("tutorial"))
+
+
+func _confirm_abandon() -> void:
+	var ask := ConfirmNote.new("Abandonar a run?", "O caminho salvo se perde e você volta ao menu.", "Abandonar")
+	_root.add_child(ask)
+	var yes: bool = await ask.answered
+	ask.queue_free()
+	if not yes:
+		_abandon.grab_focus()
+		return
+	RunState.finish_run()
+	close()
+	Transition.to(MENU_SCENE)
 
 
 func _add_row(column: VBoxContainer, text: String, control: Control) -> void:
@@ -214,10 +250,12 @@ func _add_row(column: VBoxContainer, text: String, control: Control) -> void:
 	column.add_child(row)
 
 
-func _add_button(column: VBoxContainer, text: String, tone: Color, action: Callable) -> void:
-	var button := PaperButton.new(text, tone, UiStyle.INK, 19)
+func _add_button(column: BoxContainer, text: String, tone: Color, action: Callable, ink := UiStyle.INK) -> PaperButton:
+	var button := PaperButton.new(text, tone, ink, 19)
+	button.focus_mode = Control.FOCUS_ALL
 	button.pressed.connect(action)
 	column.add_child(button)
+	return button
 
 
 # Pasta de arquivo com a ficha presa por um clipe.

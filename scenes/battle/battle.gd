@@ -186,6 +186,8 @@ func _show_result() -> void:
 	screen.next_fight.connect(func(reward: CardData) -> void:
 		RunState.take_reward(reward)
 		Transition.to(MAP_SCENE))
+	if battle.winner == BattleManager.PLAYER:
+		RunState.defeated += 1
 	if battle.winner != BattleManager.PLAYER:
 		screen.show_defeat(enemy.title)
 	elif RunState.is_boss_fight():

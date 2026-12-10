@@ -6,6 +6,8 @@ const SHOP_SLOTS := 3
 const REWARDS := ["wick", "rust", "slump", "maw", "creak", "lurk", "shriek", "drip"]
 const CARDS_DIR := "res://data/cards/"
 const SAVE_FILE := "user://run.save"
+# O que vai para o arquivo além do baralho.
+const SAVED := ["active", "map_seed", "node", "cleared", "fragments", "defeated", "sold", "quill", "quill_torn", "quill_pos", "quill_turn", "candle_spots"]
 # Ele acorda quase sem nada: 5 lembranças e 15 buracos.
 const STARTER := {
 	"rust": 1, "wick": 1, "slump": 1,
@@ -23,6 +25,7 @@ var map_seed := 0
 var node := -1 # sala em jogo
 var cleared := -1 # última sala vencida; -1 é o começo
 var fragments := 0 # a moeda: cacos de lembrança que caem dos rivais
+var defeated := 0 # rivais vencidos nesta run
 var sold: Dictionary = {} # sala do mercador -> ids já comprados
 # A carta do Quill acompanha o jogador entre duelos e runs; rasgada, nunca volta.
 var quill := false
@@ -45,6 +48,7 @@ func new_run(seed_value := -1) -> void:
 	node = -1
 	cleared = -1
 	fragments = STARTING_FRAGMENTS
+	defeated = 0
 	sold = {}
 	active = true
 	deck = []
@@ -88,7 +92,7 @@ func save_run() -> void:
 	for card in deck:
 		ids.append(String(card.id))
 	file.set_value("run", "deck", ids)
-	for key in ["active", "map_seed", "node", "cleared", "fragments", "sold", "quill", "quill_torn", "quill_pos", "quill_turn", "candle_spots"]:
+	for key in SAVED:
 		file.set_value("run", key, get(key))
 	file.save(save_path)
 
@@ -105,10 +109,20 @@ func load_run() -> bool:
 	if cards.is_empty():
 		return false
 	deck = cards
-	for key in ["active", "map_seed", "node", "cleared", "fragments", "sold", "quill", "quill_torn", "quill_pos", "quill_turn", "candle_spots"]:
+	for key in SAVED:
 		set(key, file.get_value("run", key, get(key)))
 	map = MapGen.generate(map_seed)
 	return true
+
+
+# Resumo para o menu e para as fichas de fim de duelo.
+func summary() -> Dictionary:
+	var memories := 0
+	for card in deck:
+		if not card.is_gap:
+			memories += 1
+	var rooms := 0 if cleared < 0 or cleared >= map.size() else int(map[cleared]["row"]) + 1
+	return {"rooms": rooms, "total": MapGen.ROWS + 1, "defeated": defeated, "memories": memories, "fragments": fragments}
 
 
 # Salas que o jogador pode escolher agora.

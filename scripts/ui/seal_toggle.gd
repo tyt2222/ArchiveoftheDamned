@@ -13,9 +13,17 @@ var on := false:
 func _init() -> void:
 	custom_minimum_size = Vector2(48, 44)
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	focus_mode = Control.FOCUS_ALL
+	focus_entered.connect(queue_redraw)
+	focus_exited.connect(queue_redraw)
 
 
 func _gui_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_accept"):
+		on = not on
+		changed.emit(on)
+		accept_event()
+		return
 	var click := event as InputEventMouseButton
 	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
 		return
@@ -27,6 +35,8 @@ func _gui_input(event: InputEvent) -> void:
 func _draw() -> void:
 	var center := Vector2(24, 22)
 	draw_rect(Rect2(center - Vector2(15, 15), Vector2(30, 30)), UiStyle.INK, false, 3.0)
+	if has_focus():
+		UiStyle.draw_chevrons(self, center, 34)
 	if not on:
 		return
 	var wax := PackedVector2Array()

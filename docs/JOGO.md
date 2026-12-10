@@ -24,7 +24,8 @@ A história além disso ainda será escrita.
 - Mão de no máximo 5. A compra é um clique no monte e é obrigatória quando há espaço; com a mão cheia, a carta fica no baralho.
 
 ## Menu e salvamento
-O jogo abre na tela de título (Continuar, Nova run, Tutorial, Créditos, Sair). A run é gravada em `user://run.save` ao
+O jogo abre na tela de título: fichas de arquivo (Continuar, Nova run, Tutorial, Ajustes, Créditos, Sair). Todos os menus
+aceitam setas e Enter; Esc fecha. A ficha de ajustes permite abandonar a run. A run é gravada em `user://run.save` ao
 vencer uma sala, ao comprar na loja e quando a carta do Quill rasga. Fechar no meio de um duelo volta para o mapa.
 
 ## Rivais

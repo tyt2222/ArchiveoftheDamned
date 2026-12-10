@@ -32,19 +32,33 @@ func _init(label := "", tone := UiStyle.PAPER, ink := UiStyle.INK, font_size := 
 		add_theme_color_override(kind, ink)
 	add_theme_color_override("font_disabled_color", Color(0.12, 0.08, 0.05, 0.55))
 	_back = UiStyle.back_with_paper(self, tone)
+	_back.slim = true
 	draw.connect(_update_paper)
+	focus_entered.connect(queue_redraw)
+	focus_exited.connect(queue_redraw)
+	# Nos menus que aceitam teclado, o mouse e as setas marcam a mesma opção.
+	mouse_entered.connect(func() -> void:
+		if focus_mode != Control.FOCUS_NONE and not disabled:
+			grab_focus())
 
 
 func _update_paper() -> void:
 	_back.color = _tone
 	_back.offset = Vector2.ZERO
+	_back.lift = 0.0
+	_back.marked = has_focus() and not disabled
 	match get_draw_mode():
+		DRAW_NORMAL:
+			if _back.marked:
+				_back.color = _tone.lightened(0.08)
 		DRAW_HOVER:
 			_back.color = _tone.lightened(0.12)
 			_back.offset = HOVER
+			_back.lift = 1.0
+			_back.marked = true
 		DRAW_PRESSED, DRAW_HOVER_PRESSED:
 			_back.color = _tone.darkened(0.12)
 			_back.offset = PRESSED
 		DRAW_DISABLED:
-			_back.color = _tone.lerp(Color("5a5048"), 0.65)
+			_back.color = Color(_tone.lerp(Color("8a7d68"), 0.4), 0.6)
 	_back.queue_redraw()

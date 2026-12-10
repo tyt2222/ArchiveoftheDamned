@@ -7,20 +7,31 @@ const PAPER := Color("d9bd8c")
 const CHALK := Color("e6d3a8")
 const WAX := Color("8a2b20")
 
+# As fontes ficam guardadas aqui. Sem ninguém segurando, uma fonte usada só em _draw() seria
+# liberada logo depois de desenhar, e o texto apareceria como blocos sólidos.
+static var _fonts := {}
+
 
 static func text_font() -> Font:
-	return load("res://art/fontes/fell.ttf")
+	return _font("text", func() -> Font: return load("res://art/fontes/fell.ttf"))
 
 
 static func title_font(weight := 0.35) -> Font:
-	var font := FontVariation.new()
-	font.base_font = load("res://art/fontes/fell_sc.ttf")
-	font.variation_embolden = weight
-	return font
+	return _font("title_%s" % weight, func() -> Font:
+		var font := FontVariation.new()
+		font.base_font = load("res://art/fontes/fell_sc.ttf")
+		font.variation_embolden = weight
+		return font)
 
 
 static func typed_font() -> Font:
-	return load("res://art/fontes/maquina.ttf")
+	return _font("typed", func() -> Font: return load("res://art/fontes/maquina.ttf"))
+
+
+static func _font(key: String, make: Callable) -> Font:
+	if not _fonts.has(key):
+		_fonts[key] = make.call()
+	return _fonts[key]
 
 
 static func theme() -> Theme:
@@ -63,6 +74,43 @@ static func draw_paper(canvas: CanvasItem, rect: Rect2, color: Color, seed_value
 	edge.append(edge[0])
 	canvas.draw_polyline(edge, Color(0.35, 0.18, 0.06, 0.22), 9.0, true)
 	canvas.draw_polyline(edge, INK, 3.0, true)
+
+
+# Etiqueta de papel mais leve, para botões: sombra curta, borda fina e um filete por dentro.
+# `marked` põe dois losangos de cera nas pontas (opção selecionada).
+static func draw_tag(canvas: CanvasItem, rect: Rect2, color: Color, seed_value: int, lift: float, marked: bool) -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = seed_value
+	var corners := [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
+	var edge := PackedVector2Array()
+	for i in 4:
+		var from: Vector2 = corners[i]
+		var to: Vector2 = corners[(i + 1) % 4]
+		var steps := maxi(int(from.distance_to(to) / 30.0), 2)
+		for step in steps:
+			edge.append(from.lerp(to, float(step) / steps) + Vector2(random.randf_range(-1.0, 1.0), random.randf_range(-1.0, 1.0)))
+	canvas.draw_set_transform(Vector2(2, 3) + Vector2(2, 3) * lift)
+	canvas.draw_colored_polygon(edge, Color(0, 0, 0, (0.3 + 0.12 * lift) * color.a))
+	canvas.draw_set_transform(Vector2.ZERO)
+	canvas.draw_colored_polygon(edge, color)
+	canvas.draw_rect(Rect2(rect.position + Vector2(3, 3), Vector2(rect.size.x - 6, rect.size.y * 0.42)), Color(1.0, 0.97, 0.86, 0.1))
+	for i in int(rect.get_area() / 420.0):
+		var dot := Vector2(random.randf_range(rect.position.x + 4, rect.end.x - 5), random.randf_range(rect.position.y + 4, rect.end.y - 5))
+		canvas.draw_rect(Rect2(dot, Vector2(2, 2)), Color(0.3, 0.16, 0.05, 0.13))
+	canvas.draw_rect(rect.grow(-5), Color(INK, 0.22), false, 1.0)
+	edge.append(edge[0])
+	canvas.draw_polyline(edge, Color(INK, 0.8 * color.a), 1.6, true)
+	if marked:
+		for x in [rect.position.x + 11, rect.end.x - 11]:
+			var at := Vector2(x, rect.get_center().y)
+			canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -5), at + Vector2(4, 0), at + Vector2(0, 5), at + Vector2(-4, 0)]), WAX)
+
+
+# Duas setas de cera dos lados de `center`: o controle que o teclado está ajustando.
+static func draw_chevrons(canvas: CanvasItem, center: Vector2, gap: float) -> void:
+	for side in [-1.0, 1.0]:
+		var x: float = center.x + gap * side
+		canvas.draw_polyline(PackedVector2Array([Vector2(x - 5 * side, center.y - 8), Vector2(x + 2 * side, center.y), Vector2(x - 5 * side, center.y + 8)]), WAX, 3.0, true)
 
 
 # Vela de pé em `foot`, com `height` de cera; a chama treme conforme o tempo.
