@@ -7,4 +7,4 @@ func on_summon(battle: BattleManager, side: int, _lane: int) -> void:
 
 
 func describe() -> String:
-	return "Echo: draw %d card" % amount
+	return "Eco: compra %d carta" % amount

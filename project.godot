@@ -2,14 +2,17 @@ config_version=5
 
 [application]
 
-config/name="O Arquivo dos Esquecidos"
-run/main_scene="res://scenes/tutorial/tutorial.tscn"
+config/name="Archive of the Damned"
+config/version="0.1.0"
+run/main_scene="res://scenes/menu/menu.tscn"
+config/icon="res://icon.svg"
 config/features=PackedStringArray("4.2")
 
 [autoload]
 
 RunState="*res://scripts/run/run_state.gd"
 Settings="*res://scripts/ui/settings_menu.gd"
+Transition="*res://scripts/ui/transition.gd"
 
 [display]
 

@@ -16,6 +16,9 @@ func _init() -> void:
 	_test_map()
 	_test_revive()
 	_test_shop()
+	_test_rival_rules()
+	_test_ai()
+	_test_save()
 	print("OK" if _failures == 0 else "%d falha(s)" % _failures)
 	quit(_failures)
 
@@ -216,3 +219,65 @@ func _test_shop() -> void:
 	run.fragments = 0
 	_check(not run.buy(offers[1]["card"], offers[1]["price"]), "sem fragmentos não compra")
 	run.free()
+
+
+func _test_rival_rules() -> void:
+	var locked := _new_battle()
+	locked.rule = &"trancada"
+	locked.essence[BattleManager.PLAYER] = 2
+	_check(not locked.can_play(BattleManager.PLAYER, 0, BattleManager.LOCKED_LANE), "gaveta trancada não recebe carta")
+	_check(locked.can_play(BattleManager.PLAYER, 0, 0), "as outras gavetas seguem abertas")
+
+	var thief := _new_battle()
+	thief.rule = &"colecionador"
+	thief.end_turn()
+	var attacker := Creature.new(_card("maw"))
+	attacker.can_attack = true
+	thief.board.place(BattleManager.ENEMY, 0, attacker)
+	thief.board.place(BattleManager.PLAYER, 0, Creature.new(_card("shriek")))
+	var before: int = thief.decks[BattleManager.ENEMY].size()
+	thief.attack(0)
+	_check(thief.decks[BattleManager.ENEMY].size() == before + 1, "o colecionador guarda o que derruba")
+
+	var tide := _new_battle()
+	tide.rule = &"mare"
+	var rises := [0]
+	tide.tide.connect(func(_amount: int) -> void: rises[0] += 1)
+	for i in 6:
+		tide.end_turn()
+	_check(rises[0] == 1, "a maré sobe a cada 3 turnos do rival")
+
+
+func _test_ai() -> void:
+	# Com uma ameaça na gaveta III e as outras vazias, a IA vai até ela derrubar.
+	var battle := _new_battle()
+	battle.end_turn()
+	battle.board.place(BattleManager.PLAYER, 2, Creature.new(_card("shriek")))
+	battle.hands[BattleManager.ENEMY] = [_card("maw")]
+	battle.essence[BattleManager.ENEMY] = 2
+	EnemyAI.play_turn(battle)
+	_check(battle.board.get_creature(BattleManager.ENEMY, 2) != null, "a IA bloqueia a ameaça")
+
+
+func _test_save() -> void:
+	var path := "user://run_teste.save"
+	var run: Node = load("res://scripts/run/run_state.gd").new()
+	run.save_path = path
+	run.new_run(42)
+	run.enter(run.available()[0])
+	run.take_reward(_card("drip"))
+	run.fragments = 7
+	run.quill = true
+	run.sold = {3: [&"lurk"]}
+	run.save_run()
+	var loaded: Node = load("res://scripts/run/run_state.gd").new()
+	loaded.save_path = path
+	_check(loaded.load_run() and loaded.has_run(), "a run salva carrega")
+	_check(loaded.deck == run.deck and loaded.map == run.map, "baralho e mapa voltam iguais")
+	_check(loaded.cleared == run.cleared and loaded.fragments == 7 and loaded.quill and loaded.sold == run.sold, "o progresso volta igual")
+	loaded.finish_run()
+	loaded.save_run()
+	_check(loaded.has_save() and not loaded.has_run(), "run vencida não aparece em Continuar")
+	DirAccess.remove_absolute(path)
+	run.free()
+	loaded.free()

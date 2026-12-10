@@ -7,4 +7,4 @@ func direct_bonus() -> int:
 
 
 func describe() -> String:
-	return "Stalk: +%d on empty lane" % amount
+	return "Vulto: +%d em gaveta vazia" % amount

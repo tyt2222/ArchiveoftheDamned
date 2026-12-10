@@ -7,4 +7,4 @@ func on_summon(battle: BattleManager, side: int, lane: int) -> void:
 
 
 func describe() -> String:
-	return "Rush: attacks right away"
+	return "Embalo: ataca na hora"

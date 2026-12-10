@@ -8,5 +8,7 @@
 
 [resource]
 script = ExtResource("1")
-title = "Rival I"
+title = "O Porteiro"
+rule = &"trancada"
+rule_text = "A Gaveta III está trancada para os dois."
 cards = [ExtResource("2"), ExtResource("2"), ExtResource("3"), ExtResource("3"), ExtResource("4"), ExtResource("4"), ExtResource("5"), ExtResource("5"), ExtResource("5"), ExtResource("5"), ExtResource("5"), ExtResource("5"), ExtResource("5"), ExtResource("5"), ExtResource("5"), ExtResource("5"), ExtResource("5"), ExtResource("5"), ExtResource("5"), ExtResource("5")]

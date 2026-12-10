@@ -61,6 +61,8 @@ var _ended := false
 var _preview: TextureRect
 var _pile_counts: Array = [null, null]
 var _enemy_info: Label
+var _rule_info: Label
+var _lane_slots: Array = [] # SlotView das gavetas, dos dois lados
 var _candles := FocusCandles.new()
 var _light := TableLight.new(0.42)
 # Cartas que o rival já comprou mas a mão ainda não tirou do monte.
@@ -95,7 +97,11 @@ func _ready() -> void:
 		_sfx.play(&"nitida", 0.0))
 	battle.manual_side = BattleManager.PLAYER
 	battle.revived.connect(_on_revived)
+	battle.tide.connect(func(amount: int) -> void:
+		_float_text(Vector2(PILE_X, PILE_Y[BattleManager.PLAYER]), "-%d maré" % amount, Color("7fb4d9"))
+		_sfx.play(&"apagar"))
 	_setup_battle()
+	_show_rule()
 	if RunState.quill:
 		battle.revive_pool = RunState.deck.duplicate()
 		_place_quill(RunState.quill_pos, RunState.quill_turn)
@@ -120,6 +126,7 @@ func _place_quill(at: Vector2, turn: float) -> void:
 func _on_revived(_side: int) -> void:
 	RunState.quill = false
 	RunState.quill_torn = true
+	RunState.autosave() # rasgada, nunca volta, nem fechando o jogo
 	if _quill != null:
 		_quill.tear(_sfx)
 		_quill = null
@@ -132,7 +139,18 @@ func _on_revived(_side: int) -> void:
 func _setup_battle() -> void:
 	enemy = RunState.current_enemy()
 	_voice.voice = RunState.current_voice()
+	battle.rule = enemy.rule
 	battle.start(RunState.deck, enemy.cards)
+
+
+# Avisa a regra do rival e marca a gaveta trancada.
+func _show_rule() -> void:
+	_rule_info.text = enemy.rule_text
+	_rule_info.visible = not enemy.rule_text.is_empty()
+	for i in _lane_slots.size():
+		if battle.is_locked(i % Board.LANES):
+			_lane_slots[i].text = "Trancada"
+			_lane_slots[i].queue_redraw()
 
 
 func _is_allowed(_hand_index: int, _target: int) -> bool:
@@ -161,16 +179,17 @@ func _show_result() -> void:
 	await get_tree().create_timer(RESULT_DELAY, false).timeout
 	var screen := ResultScreen.new(_sfx)
 	add_child(screen)
-	screen.retry.connect(func() -> void: get_tree().reload_current_scene())
+	screen.retry.connect(func() -> void: Transition.reload())
 	screen.restart.connect(func() -> void:
-		RunState.new_run()
-		get_tree().change_scene_to_file(MAP_SCENE))
+		RunState.start_run()
+		Transition.to(MAP_SCENE))
 	screen.next_fight.connect(func(reward: CardData) -> void:
 		RunState.take_reward(reward)
-		get_tree().change_scene_to_file(MAP_SCENE))
+		Transition.to(MAP_SCENE))
 	if battle.winner != BattleManager.PLAYER:
 		screen.show_defeat(enemy.title)
 	elif RunState.is_boss_fight():
+		RunState.finish_run()
 		screen.show_run_won()
 	else:
 		var gained := RunState.fragment_reward()
@@ -184,6 +203,7 @@ func _build_table() -> void:
 	for side in 2:
 		for lane in Board.LANES:
 			var slot := _add_slot(_lane_center(side, lane), Board.LANE_NAMES[lane], SCATTER[side][lane][1])
+			_lane_slots.append(slot)
 			if side == BattleManager.PLAYER:
 				_slots.append(slot)
 		_add_pile(side)
@@ -347,6 +367,7 @@ func _build_hud() -> void:
 	_preview.add_child(shade)
 	add_child(_preview)
 	_enemy_info = _add_tag(Vector2(542, 14), Vector2(200, 42), 18)
+	_rule_info = _add_tag(Vector2(402, 64), Vector2(480, 26), 13)
 
 	_voice.z_index = 6
 	add_child(_voice)
@@ -365,7 +386,7 @@ func _build_hud() -> void:
 	_restart = PaperButton.new("Novo duelo", UiStyle.PAPER, UiStyle.INK, 19)
 	_restart.position = Vector2(1062, 306)
 	_restart.size.x = 190
-	_restart.pressed.connect(func() -> void: get_tree().reload_current_scene())
+	_restart.pressed.connect(func() -> void: Transition.reload())
 	add_child(_restart)
 
 

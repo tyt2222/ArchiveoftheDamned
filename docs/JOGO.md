@@ -1,4 +1,4 @@
-# O Arquivo dos Esquecidos
+# Archive of the Damned
 
 Roguelike deckbuilder em Godot 4, 2D ilustrado visto de cima, com cartas que se comportam como objetos 3D. Referências de ritmo: Slay the Spire, Balatro e Inscryption.
 
@@ -19,9 +19,20 @@ A história além disso ainda será escrita.
 - Derrubar uma Lacuna não faz a carta evoluir.
 - Criatura recém-invocada só ataca no próximo turno do dono. Não há contra-ataque.
 - O dano que sobra ao derrubar uma criatura se perde: só ataque em gaveta vazia (ou habilidade) apaga cartas.
-- Evolui (fica Sharp) após 2 turnos do dono ou ao derrubar uma memória.
+- Evolui (fica Nítida) após 2 turnos do dono ou ao derrubar uma memória.
 - Mão inicial de 4, deck de 20, compra 1 por turno.
 - Mão de no máximo 5. A compra é um clique no monte e é obrigatória quando há espaço; com a mão cheia, a carta fica no baralho.
+
+## Menu e salvamento
+O jogo abre na tela de título (Continuar, Nova run, Tutorial, Créditos, Sair). A run é gravada em `user://run.save` ao
+vencer uma sala, ao comprar na loja e quando a carta do Quill rasga. Fechar no meio de um duelo volta para o mapa.
+
+## Rivais
+| Rival | Regra |
+|---|---|
+| O Porteiro | A Gaveta III fica trancada para os dois. |
+| O Colecionador | As lembranças que ele derruba vão para o fundo do monte dele. |
+| O Afogado (último) | A cada 3 turnos dele, você esquece 2 cartas. |
 
 ## Mapa
 O tutorial leva ao mapa, que desce do alto: 6 fileiras de salas e o último rival. Três caminhos que se cruzam, sempre os mesmos
@@ -33,18 +44,18 @@ sala de novo ou recomeçar com um mapa novo.
 Seis vozes de murmúrio: a 0 é a do tutorial (grave, sempre igual) e de 1 a 5 são as dos rivais; cada sala sorteia a sua.
 
 ## Monstros
-Cada monstro carrega uma emoção, mostrada na cor da carta. O conteúdo das cartas é em inglês.
+Cada monstro carrega uma emoção, mostrada na cor da carta. Os nomes são em inglês; o resto do texto é em português.
 
 | Monstro | id | Emoção | Custo | ATQ/Vida | Habilidade |
 |---|---|---|---|---|---|
-| Wick (inicial) | wick | saudade | 1 | 1/3 | Warmth: heals others by 1 |
-| Rust (inicial) | rust | euforia | 2 | 2/2, sharp 3/3 | Rush: attacks right away |
-| Slump (inicial) | slump | luto | 2 | 1/4, sharp 2/6 | Weight: takes 1 less damage |
-| Maw (inicial) | maw | raiva | 2 | 3/2, sharp 4/4 | Slam: 1 damage ahead |
-| Creak (inicial) | creak | ansiedade | 2 | 2/2 | Echo: draw 1 card |
-| Lurk | lurk | medo | 1 | 2/1, sharp 3/3 | Stalk: +1 on empty lane |
-| Shriek | shriek | desespero | 1 | 2/1 | Scare: foe forgets 1 |
-| Drip | drip | melancolia | 2 | 2/4 | Drizzle: erases 1 per turn |
+| Wick (inicial) | wick | saudade | 1 | 1/3 | Calor: cura os outros em 1 |
+| Rust (inicial) | rust | euforia | 2 | 2/2, sharp 3/3 | Embalo: ataca na hora |
+| Slump (inicial) | slump | luto | 2 | 1/4, sharp 2/6 | Peso: sofre 1 de dano a menos |
+| Maw (inicial) | maw | raiva | 2 | 3/2, sharp 4/4 | Estrondo: 1 de dano à frente |
+| Creak (inicial) | creak | ansiedade | 2 | 2/2 | Eco: compra 1 carta |
+| Lurk | lurk | medo | 1 | 2/1, sharp 3/3 | Vulto: +1 em gaveta vazia |
+| Shriek | shriek | desespero | 1 | 2/1 | Susto: o rival esquece 1 |
+| Drip | drip | melancolia | 2 | 2/4 | Garoa: apaga 1 por turno |
 | Husk (lacuna) | husk | vazio | 0 | 0/1 | nenhuma |
 
 Por enquanto o retrato é um ponto de interrogação. Ilustrações finais: salvar em `art/cartas/<id>.png`, proporção quase quadrada (232x190); entram no lugar do ponto de interrogação.

@@ -32,7 +32,7 @@ func show_victory(rival: String, rewards: Array, faces: CardFaces, fragments := 
 	var note := "Escolha uma lembrança. Ela toma o lugar de um Husk."
 	if fragments > 0:
 		note += "  +%d fragmento%s" % [fragments, "" if fragments == 1 else "s"]
-	show_reward("Vitória", note, "%s vencido" % rival, rewards, faces, "Voltar ao mapa")
+	show_reward("Vitória", note, "vencido", rewards, faces, "Voltar ao mapa")
 
 
 # Escolha de 1 entre 3 lembranças; serve para a vitória e para as salas de lembrança.
@@ -55,7 +55,7 @@ func show_reward(title: String, subtitle: String, stamp: String, rewards: Array,
 
 func show_defeat(rival: String) -> void:
 	_title = "Derrota"
-	_subtitle = "Você esqueceu tudo diante de %s." % rival
+	_subtitle = "Você esqueceu tudo. %s venceu." % rival
 	_add_button("Tentar de novo", Color("c08a3c"), 360, func() -> void: retry.emit())
 	_add_button("Recomeçar do primeiro", UiStyle.PAPER, 440, func() -> void: restart.emit())
 	queue_redraw()

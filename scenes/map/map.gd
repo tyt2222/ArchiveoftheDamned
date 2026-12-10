@@ -142,9 +142,9 @@ func _enter(id: int) -> void:
 		_moving = false
 		_open_memory()
 	elif kind == MapGen.Kind.SHOP:
-		get_tree().change_scene_to_file(SHOP)
+		Transition.to(SHOP)
 	else:
-		get_tree().change_scene_to_file(BATTLE)
+		Transition.to(BATTLE)
 
 
 func _open_memory() -> void:
@@ -320,15 +320,22 @@ func _draw_hud() -> void:
 
 func _draw_label() -> void:
 	var text := ""
+	var rule := ""
 	if _hovered >= 0:
 		var room: Dictionary = RunState.map[_hovered]
 		text = MapGen.KIND_NAMES[room["kind"]]
 		if room["kind"] == MapGen.Kind.FIGHT or room["kind"] == MapGen.Kind.HARD or room["kind"] == MapGen.Kind.BOSS:
-			text += ": " + load(RunState.ENEMIES[room["enemy"]]).title
+			var rival: EnemyData = load(RunState.ENEMIES[room["enemy"]])
+			text += ": " + rival.title
+			rule = rival.rule_text
 	elif not _moving and not _locked and _reveal >= REVEAL_ROWS:
 		text = "Escolha a próxima carta"
 	if text.is_empty():
 		return
+	if not rule.is_empty():
+		var note := Rect2(390, 692, 500, 22)
+		UiStyle.draw_paper(_hud, note, Color("cdb184"), 7, Vector2(2, 3))
+		_hud.draw_string(UiStyle.text_font(), Vector2(note.position.x, note.end.y - 5), rule, HORIZONTAL_ALIGNMENT_CENTER, note.size.x, 17, UiStyle.INK)
 	var strip := Rect2(430, 652, 420, 34)
 	UiStyle.draw_paper(_hud, strip, Color("cdb184"), 5, Vector2(3, 4))
 	_hud.draw_string(UiStyle.title_font(0.7), Vector2(strip.position.x, strip.end.y - 9), text, HORIZONTAL_ALIGNMENT_CENTER, strip.size.x, 21, UiStyle.INK)

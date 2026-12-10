@@ -1,18 +1,17 @@
 class_name EnemyAI
 extends RefCounted
 
-# IA simples: joga a carta mais cara que puder; Lacunas só para bloquear.
+# IA: pesa cada carta em cada gaveta e faz a melhor jogada; Lacunas só para bloquear.
 
 
 static func play_turn(battle: BattleManager) -> void:
 	var side := battle.active
 	_gain_focus(battle, side)
 	while not battle.is_over():
-		var index := _best_card(battle, side)
-		if index == -1:
+		var move := _best_move(battle, side)
+		if move.x == -1:
 			break
-		var lane := _best_lane(battle, side)
-		battle.play_card(side, index, lane)
+		battle.play_card(side, move.x, move.y)
 	if not battle.is_over():
 		_make_room(battle, side)
 
@@ -47,36 +46,37 @@ static func _make_room(battle: BattleManager, side: int) -> void:
 	battle.discard(side, worst)
 
 
-static func _best_card(battle: BattleManager, side: int) -> int:
-	var lane := _best_lane(battle, side)
-	if lane == -1:
-		return -1
-	var threatened := _is_threatened(battle, side, lane)
-	var best := -1
-	var best_cost := -1
+# Devolve (carta na mão, gaveta) ou (-1, -1) se nada vale a pena.
+static func _best_move(battle: BattleManager, side: int) -> Vector2i:
+	var best := Vector2i(-1, -1)
+	var best_score := 0
 	for i in battle.hands[side].size():
 		var card: CardData = battle.hands[side][i]
-		if card.is_gap and not threatened:
+		if card.cost > battle.essence[side]:
 			continue
-		if card.cost <= battle.essence[side] and card.cost > best_cost:
-			best = i
-			best_cost = card.cost
+		for lane in Board.LANES:
+			if not battle.is_open(side, lane):
+				continue
+			var score := _score(battle, side, card, lane)
+			if score > best_score:
+				best = Vector2i(i, lane)
+				best_score = score
 	return best
 
 
-# Prefere a gaveta livre que está sob ataque.
-static func _best_lane(battle: BattleManager, side: int) -> int:
-	var best := -1
-	for lane in Board.LANES:
-		if not battle.board.is_free(side, lane):
-			continue
-		if _is_threatened(battle, side, lane):
-			return lane
-		if best == -1:
-			best = lane
-	return best
-
-
-static func _is_threatened(battle: BattleManager, side: int, lane: int) -> bool:
+# Gaveta vazia pede dano direto; ocupada, vale derrubar, bloquear e sobreviver.
+static func _score(battle: BattleManager, side: int, card: CardData, lane: int) -> int:
 	var rival := battle.board.get_creature(1 - side, lane)
-	return rival != null and rival.data.atk > 0
+	var threat := rival != null and rival.data.atk > 0
+	if card.is_gap:
+		return 2 if threat else 0
+	var score := 4 + card.cost
+	if rival == null:
+		return score + BattleManager.direct_damage(card) * 2
+	if BattleManager.damage_against(card, rival.data) >= rival.hp:
+		score += 6
+	if threat:
+		score += 4
+		if card.hp > BattleManager.damage_against(rival.data, card):
+			score += 3
+	return score

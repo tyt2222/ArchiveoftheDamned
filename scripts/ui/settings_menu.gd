@@ -196,9 +196,9 @@ func _build_menu() -> void:
 	gap.custom_minimum_size.y = 6
 	column.add_child(gap)
 	_add_button(column, "Voltar ao jogo", Color("c08a3c"), close)
-	_add_button(column, "Recomeçar o tutorial", UiStyle.PAPER, func() -> void:
+	_add_button(column, "Menu principal", UiStyle.PAPER, func() -> void:
 		close()
-		get_tree().change_scene_to_file("res://scenes/tutorial/tutorial.tscn"))
+		Transition.to("res://scenes/menu/menu.tscn"))
 	_add_button(column, "Sair do jogo", Color("b4705a"), func() -> void: get_tree().quit())
 
 

@@ -10,4 +10,4 @@ func on_summon(battle: BattleManager, side: int, lane: int) -> void:
 
 
 func describe() -> String:
-	return "Warmth: heals others by %d" % amount
+	return "Calor: cura os outros em %d" % amount

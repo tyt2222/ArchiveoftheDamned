@@ -5,6 +5,7 @@ signal logged(text: String, side: int)
 signal drew(side: int, amount: int)
 signal evolved(side: int, lane: int)
 signal revived(side: int)
+signal tide(amount: int)
 
 enum Phase { INICIO, COMPRA, PRINCIPAL, COMBATE, FIM }
 
@@ -15,6 +16,9 @@ const MAX_HAND := 5
 const STARTING_HAND := 4
 const STARTING_MEMORIES := 2
 const REVIVE_AMOUNT := 8
+const LOCKED_LANE := 2
+const TIDE_EVERY := 3
+const TIDE_AMOUNT := 2
 
 var board := Board.new()
 var decks: Array = []
@@ -28,6 +32,9 @@ var manual_side := -1
 var pending_draw := 0
 # Cartas de onde a segunda vida do jogador tira o monte novo; vazio = sem segunda vida.
 var revive_pool: Array = []
+# Regra do rival (EnemyData.rule); vazio = duelo comum. Definir antes de start().
+var rule := &""
+var _enemy_turn_count := 0
 
 
 func start(player_cards: Array, enemy_cards: Array, shuffle := true) -> void:
@@ -58,12 +65,21 @@ static func direct_damage(attacker: CardData) -> int:
 	return damage
 
 
+# Gaveta livre e destrancada.
+func is_open(side: int, lane: int) -> bool:
+	return board.is_free(side, lane) and not is_locked(lane)
+
+
+func is_locked(lane: int) -> bool:
+	return rule == &"trancada" and lane == LOCKED_LANE
+
+
 func can_play(side: int, hand_index: int, lane: int) -> bool:
 	if is_over() or side != active or phase != Phase.PRINCIPAL:
 		return false
 	if hand_index < 0 or hand_index >= hands[side].size():
 		return false
-	return board.is_free(side, lane) and hands[side][hand_index].cost <= essence[side]
+	return is_open(side, lane) and hands[side][hand_index].cost <= essence[side]
 
 
 func play_card(side: int, hand_index: int, lane: int) -> bool:
@@ -194,6 +210,12 @@ func _begin_turn(side: int) -> void:
 			_try_evolve(side, lane)
 		for effect in creature.data.effects:
 			effect.on_turn_start(self, side, lane)
+	if side == ENEMY and rule == &"mare" and not is_over():
+		_enemy_turn_count += 1
+		if _enemy_turn_count % TIDE_EVERY == 0:
+			logged.emit("A maré sobe", side)
+			tide.emit(TIDE_AMOUNT)
+			burn(PLAYER, TIDE_AMOUNT)
 	if is_over():
 		return
 	phase = Phase.COMPRA
@@ -227,6 +249,8 @@ func attack(lane: int) -> Dictionary:
 	# Derrubar uma Lacuna não traz lembrança nenhuma.
 	if not defender.data.is_gap:
 		_try_evolve(side, lane)
+		if side == ENEMY and rule == &"colecionador":
+			decks[side].put_bottom(defender.data)
 	return report
 
 

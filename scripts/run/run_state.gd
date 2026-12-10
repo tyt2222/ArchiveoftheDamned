@@ -5,6 +5,7 @@ const STARTING_FRAGMENTS := 3
 const SHOP_SLOTS := 3
 const REWARDS := ["wick", "rust", "slump", "maw", "creak", "lurk", "shriek", "drip"]
 const CARDS_DIR := "res://data/cards/"
+const SAVE_FILE := "user://run.save"
 # Ele acorda quase sem nada: 5 lembranças e 15 buracos.
 const STARTER := {
 	"rust": 1, "wick": 1, "slump": 1,
@@ -29,10 +30,13 @@ var quill_torn := false
 var quill_pos := Vector2(1130, 470)
 var quill_turn := -0.12
 var candle_spots: Array = [] # onde o jogador deixou as velas; vazio = lugar de origem
+var active := false # há um caminho em andamento (vira falso ao vencer o último rival)
+var save_path := SAVE_FILE
 
 
 func _ready() -> void:
-	new_run()
+	if not load_run():
+		new_run()
 
 
 func new_run(seed_value := -1) -> void:
@@ -42,10 +46,69 @@ func new_run(seed_value := -1) -> void:
 	cleared = -1
 	fragments = STARTING_FRAGMENTS
 	sold = {}
+	active = true
 	deck = []
 	for card_id in STARTER:
 		for i in STARTER[card_id]:
 			deck.append(load(CARDS_DIR + card_id + ".tres"))
+
+
+# Nova run já gravada em disco.
+func start_run() -> void:
+	new_run()
+	autosave()
+
+
+# O último rival caiu: não há mais o que continuar.
+func finish_run() -> void:
+	active = false
+	autosave()
+
+
+# ---- salvamento ----
+
+
+func has_save() -> bool:
+	return FileAccess.file_exists(save_path)
+
+
+func has_run() -> bool:
+	return has_save() and active
+
+
+# Fora da árvore (nos testes) nada é gravado, para não tocar no save do jogador.
+func autosave() -> void:
+	if is_inside_tree():
+		save_run()
+
+
+func save_run() -> void:
+	var file := ConfigFile.new()
+	var ids := PackedStringArray()
+	for card in deck:
+		ids.append(String(card.id))
+	file.set_value("run", "deck", ids)
+	for key in ["active", "map_seed", "node", "cleared", "fragments", "sold", "quill", "quill_torn", "quill_pos", "quill_turn", "candle_spots"]:
+		file.set_value("run", key, get(key))
+	file.save(save_path)
+
+
+func load_run() -> bool:
+	var file := ConfigFile.new()
+	if file.load(save_path) != OK:
+		return false
+	var cards: Array = []
+	for card_id in file.get_value("run", "deck", PackedStringArray()):
+		var path: String = CARDS_DIR + card_id + ".tres"
+		if ResourceLoader.exists(path):
+			cards.append(load(path))
+	if cards.is_empty():
+		return false
+	deck = cards
+	for key in ["active", "map_seed", "node", "cleared", "fragments", "sold", "quill", "quill_torn", "quill_pos", "quill_turn", "candle_spots"]:
+		set(key, file.get_value("run", key, get(key)))
+	map = MapGen.generate(map_seed)
+	return true
 
 
 # Salas que o jogador pode escolher agora.
@@ -97,6 +160,7 @@ func take_reward(reward: CardData) -> void:
 			deck[i] = reward
 			break
 	cleared = node
+	autosave()
 
 
 # ---- fragmentos e mercador ----
@@ -158,9 +222,11 @@ func buy(card: CardData, price: int) -> bool:
 	if not sold.has(node):
 		sold[node] = []
 	sold[node].append(card.id)
+	autosave()
 	return true
 
 
 # Sair da loja deixa a sala vencida.
 func leave_shop() -> void:
 	cleared = node
+	autosave()

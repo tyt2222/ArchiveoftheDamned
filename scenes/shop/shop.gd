@@ -494,7 +494,7 @@ func _leave_shop() -> void:
 	var fade := create_tween()
 	fade.tween_property(_cover, "color:a", 1.0, 0.55)
 	await fade.finished
-	get_tree().change_scene_to_file(MAP_SCENE)
+	Transition.to(MAP_SCENE)
 
 
 # ---- desenho ----

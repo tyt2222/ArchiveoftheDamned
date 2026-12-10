@@ -162,7 +162,7 @@ func _draw_ability() -> void:
 		return
 	var text := card.effects_text()
 	if text.is_empty():
-		_write(_typed, "who was it?", Vector2(30, 306), 240, 21)
+		_write(_typed, "quem era?", Vector2(30, 306), 240, 21)
 		return
 	var parts := text.split(": ")
 	_write(_title, parts[0].to_upper(), Vector2(30, 291), 240, 21)

@@ -4,7 +4,7 @@ extends Resource
 # Cada carta é uma lembrança. Lacunas são os buracos na memória.
 enum Stage { VAGA, NITIDA, VIVIDA, ETERNA }
 
-const STAGE_NAMES := ["Faint", "Sharp", "Vivid", "Eternal"]
+const STAGE_NAMES := ["Vaga", "Nítida", "Vívida", "Eterna"]
 
 @export var id: StringName
 @export var title: String

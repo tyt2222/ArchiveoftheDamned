@@ -8,5 +8,7 @@
 
 [resource]
 script = ExtResource("1")
-title = "Rival III"
+title = "O Afogado"
+rule = &"mare"
+rule_text = "A cada 3 turnos dele, você esquece 2 cartas."
 cards = [ExtResource("2"), ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("4"), ExtResource("4"), ExtResource("5"), ExtResource("5"), ExtResource("5"), ExtResource("5"), ExtResource("5"), ExtResource("5"), ExtResource("5"), ExtResource("5"), ExtResource("5"), ExtResource("5"), ExtResource("5"), ExtResource("5"), ExtResource("5"), ExtResource("5")]

@@ -7,4 +7,4 @@ func on_summon(battle: BattleManager, side: int, _lane: int) -> void:
 
 
 func describe() -> String:
-	return "Scare: foe forgets %d" % amount
+	return "Susto: o rival esquece %d" % amount

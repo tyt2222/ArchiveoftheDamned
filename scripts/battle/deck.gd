@@ -25,6 +25,10 @@ func take_top() -> CardData:
 	return cards.pop_back()
 
 
+func put_bottom(card: CardData) -> void:
+	cards.push_front(card)
+
+
 # Devolve as cartas apagadas.
 func burn(amount: int) -> Array:
 	var burned: Array = []

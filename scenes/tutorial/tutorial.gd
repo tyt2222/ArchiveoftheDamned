@@ -184,7 +184,7 @@ func _lesson() -> void:
 
 	_spot.focus([_lane_area(BattleManager.PLAYER, 1)])
 	await _say("O Slump aguentou: sofre 1 a menos. Leia sempre a habilidade.")
-	await _end_step("Lá vem o troco. Quem derruba outro fica Sharp. Encerre o turno.")
+	await _end_step("Lá vem o troco. Quem derruba outro fica mais nítido. Encerre o turno.")
 
 	_spot.focus([_lane_area(BattleManager.PLAYER, 0), _lane_area(BattleManager.PLAYER, 1)])
 	await _say("Viu? Mais nítida, mais forte. Resistir 2 turnos faz o mesmo.")
@@ -211,7 +211,7 @@ func _finish() -> void:
 		_go_to_duel()
 	else:
 		await _say("Pronto, esqueceu tudo. Respire. Vamos de novo, do começo.", BUBBLE_TOP, 1.8)
-		get_tree().reload_current_scene()
+		Transition.reload()
 
 
 # A mão atravessa a mesa empurrando tudo como objetos: o que está no caminho sai rolando.
@@ -343,8 +343,8 @@ func _explain_job() -> void:
 
 
 func _go_to_duel() -> void:
-	RunState.new_run()
-	get_tree().change_scene_to_file(MAP_SCENE)
+	RunState.start_run()
+	Transition.to(MAP_SCENE)
 
 
 # ---- passos ----

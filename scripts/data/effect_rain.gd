@@ -7,4 +7,4 @@ func on_turn_start(battle: BattleManager, side: int, _lane: int) -> void:
 
 
 func describe() -> String:
-	return "Drizzle: erases %d per turn" % amount
+	return "Garoa: apaga %d por turno" % amount

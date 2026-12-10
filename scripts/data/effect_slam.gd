@@ -7,4 +7,4 @@ func on_summon(battle: BattleManager, side: int, lane: int) -> void:
 
 
 func describe() -> String:
-	return "Slam: %d damage ahead" % amount
+	return "Estrondo: %d de dano à frente" % amount
