@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/effect_burn.gd" id="3"]
+
+[sub_resource type="Resource" id="effect"]
+script = ExtResource("3")
+amount = 1
+
+[resource]
+script = ExtResource("1")
+id = &"shriek"
+title = "Shriek"
+emotion = &"desespero"
+color = Color(0.478, 0.141, 0.220, 1)
+cost = 1
+atk = 2
+hp = 1
+stage = 0
+effects = [SubResource("effect")]

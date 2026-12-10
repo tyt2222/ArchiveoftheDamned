@@ -1,0 +1,72 @@
+class_name CardSprite
+extends TextureRect
+
+# Uma carta na tela: inclina conforme se move, como um objeto 3D.
+const SHADER := preload("res://scenes/card/card.gdshader")
+const MAX_TILT := 0.6
+const SPEED_TILT := 0.0007
+
+# Inclinação desejada quando parada (por exemplo, olhando para o mouse).
+var look := Vector2.ZERO
+# Altura sobre a mesa, de 0 (pousada) a 1 (segurada no ar).
+var lift := 0.0
+
+var _shadow := Panel.new()
+var _height := 0.0
+
+var _tilt := Vector2.ZERO
+var _spin := Vector2.ZERO
+var _last := Vector2.INF
+var _material := ShaderMaterial.new()
+
+
+func _init(face: Texture2D, foil := 0.0) -> void:
+	texture = face
+	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	size = CardFace.SIZE
+	pivot_offset = CardFace.SIZE / 2
+	_material.shader = SHADER
+	_material.set_shader_parameter("foil", foil)
+	material = _material
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0, 0, 0, 0.42)
+	style.set_corner_radius_all(30)
+	style.shadow_color = Color(0, 0, 0, 0.42)
+	style.shadow_size = 34
+	_shadow.add_theme_stylebox_override("panel", style)
+	_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shadow.show_behind_parent = true
+	_shadow.size = CardFace.SIZE - Vector2(40, 40)
+	_shadow.position = Vector2(20, 20)
+	add_child(_shadow)
+
+
+# Mola: a carta fica para trás ao ser arrastada e balança ao parar.
+func _process(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	delta = minf(delta, 1.0 / 30.0)
+	_height = lerpf(_height, lift, 1.0 - exp(-delta * 14.0))
+	var drop := Vector2(5, 7).lerp(Vector2(24, 34), _height)
+	_shadow.position = Vector2(20, 20) + drop.rotated(-rotation) / scale.x
+	var velocity := Vector2.ZERO if _last == Vector2.INF else (position - _last) / delta
+	_last = position
+	var target := look + Vector2(-velocity.y, velocity.x) * SPEED_TILT
+	target = target.clamp(Vector2.ONE * -MAX_TILT, Vector2.ONE * MAX_TILT)
+	_spin += ((target - _tilt) * 160.0 - _spin * 14.0) * delta
+	_tilt += _spin * delta
+	_material.set_shader_parameter("tilt_x", _tilt.x)
+	_material.set_shader_parameter("tilt_y", _tilt.y)
+
+
+# Vira a carta de lado para a frente, como se acabasse de ser baixada.
+func flip_in() -> void:
+	_tilt = Vector2(0.0, 1.45)
+
+
+func burn_away(seconds: float) -> void:
+	var tween := create_tween()
+	tween.tween_method(func(value: float) -> void: _material.set_shader_parameter("burn", value), 0.0, 1.0, seconds)
+	tween.parallel().tween_property(_shadow, "modulate:a", 0.0, seconds * 0.8)
+	tween.tween_callback(queue_free)

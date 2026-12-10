@@ -1,0 +1,26 @@
+class_name CardData
+extends Resource
+
+# Cada carta é uma lembrança. Lacunas são os buracos na memória.
+enum Stage { VAGA, NITIDA, VIVIDA, ETERNA }
+
+const STAGE_NAMES := ["Faint", "Sharp", "Vivid", "Eternal"]
+
+@export var id: StringName
+@export var title: String
+@export var color: Color = Color("5a4632")
+@export var is_gap := false
+@export var emotion: StringName = &"vazio" # o que a criatura carrega por trás
+@export var cost: int = 1
+@export var atk: int = 1
+@export var hp: int = 1
+@export var stage: Stage = Stage.VAGA
+@export var evolves_to: CardData
+@export var effects: Array = []
+
+
+func effects_text() -> String:
+	var parts := PackedStringArray()
+	for effect in effects:
+		parts.append(effect.describe())
+	return "\n".join(parts)

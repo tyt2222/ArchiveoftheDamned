@@ -1,0 +1,166 @@
+extends Node
+
+# Autoload: o que persiste entre os duelos de uma run.
+const STARTING_FRAGMENTS := 3
+const SHOP_SLOTS := 3
+const REWARDS := ["wick", "rust", "slump", "maw", "creak", "lurk", "shriek", "drip"]
+const CARDS_DIR := "res://data/cards/"
+# Ele acorda quase sem nada: 5 lembranças e 15 buracos.
+const STARTER := {
+	"rust": 1, "wick": 1, "slump": 1,
+	"maw": 1, "creak": 1, "husk": 15,
+}
+const ENEMIES := [
+	"res://data/enemies/rival_1.tres",
+	"res://data/enemies/rival_2.tres",
+	"res://data/enemies/rival_3.tres",
+]
+
+var deck: Array = []
+var map: Array = []
+var map_seed := 0
+var node := -1 # sala em jogo
+var cleared := -1 # última sala vencida; -1 é o começo
+var fragments := 0 # a moeda: cacos de lembrança que caem dos rivais
+var sold: Dictionary = {} # sala do mercador -> ids já comprados
+# A carta do Quill acompanha o jogador entre duelos e runs; rasgada, nunca volta.
+var quill := false
+var quill_torn := false
+var quill_pos := Vector2(1130, 470)
+var quill_turn := -0.12
+var candle_spots: Array = [] # onde o jogador deixou as velas; vazio = lugar de origem
+
+
+func _ready() -> void:
+	new_run()
+
+
+func new_run(seed_value := -1) -> void:
+	map_seed = seed_value if seed_value >= 0 else randi() % 100000000
+	map = MapGen.generate(map_seed)
+	node = -1
+	cleared = -1
+	fragments = STARTING_FRAGMENTS
+	sold = {}
+	deck = []
+	for card_id in STARTER:
+		for i in STARTER[card_id]:
+			deck.append(load(CARDS_DIR + card_id + ".tres"))
+
+
+# Salas que o jogador pode escolher agora.
+func available() -> Array:
+	var ids: Array = []
+	if cleared == -1:
+		for room in map:
+			if room["row"] == 0:
+				ids.append(room["id"])
+	else:
+		ids = map[cleared]["next"].duplicate()
+	return ids
+
+
+func enter(id: int) -> void:
+	node = id
+
+
+func room() -> Dictionary:
+	return map[node] if node >= 0 and node < map.size() else {}
+
+
+func current_enemy() -> EnemyData:
+	return load(ENEMIES[room().get("enemy", 0)])
+
+
+func current_voice() -> int:
+	return room().get("voice", 1)
+
+
+func is_boss_fight() -> bool:
+	return room().get("kind", -1) == MapGen.Kind.BOSS
+
+
+# Três lembranças diferentes para o jogador escolher uma.
+func reward_choices() -> Array:
+	var pool := REWARDS.duplicate()
+	pool.shuffle()
+	var choices: Array = []
+	for card_id in pool.slice(0, 3):
+		choices.append(load(CARDS_DIR + card_id + ".tres"))
+	return choices
+
+
+# A lembrança recuperada ocupa o lugar de um Husk; a sala fica vencida.
+func take_reward(reward: CardData) -> void:
+	for i in deck.size():
+		if deck[i].is_gap:
+			deck[i] = reward
+			break
+	cleared = node
+
+
+# ---- fragmentos e mercador ----
+
+
+# O que um rival derrubado deixa cair.
+func fragment_reward() -> int:
+	match room().get("kind", -1):
+		MapGen.Kind.FIGHT:
+			return 2
+		MapGen.Kind.HARD:
+			return 4
+	return 0
+
+
+func add_fragments(amount: int) -> void:
+	fragments += amount
+
+
+# Quanto uma lembrança pesa na balança: as mais fortes e caras pesam mais.
+static func price_of(card: CardData) -> int:
+	return clampi(card.cost + int(round((card.atk + card.hp) / 3.0)), 1, 5)
+
+
+# O que o mercador desta sala tem; sempre o mesmo para a mesma sala e semente.
+func shop_offers() -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = map_seed + node * 131
+	var pool := REWARDS.duplicate()
+	for i in range(pool.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var swap = pool[i]
+		pool[i] = pool[j]
+		pool[j] = swap
+	var offers: Array = []
+	for card_id in pool.slice(0, SHOP_SLOTS):
+		if not sold.get(node, []).has(card_id):
+			var card: CardData = load(CARDS_DIR + card_id + ".tres")
+			offers.append({"card": card, "price": price_of(card)})
+	return offers
+
+
+func has_gap() -> bool:
+	for card in deck:
+		if card.is_gap:
+			return true
+	return false
+
+
+# A troca feita: o jogador paga e a lembrança toma o lugar de um Husk.
+func buy(card: CardData, price: int) -> bool:
+	if price > fragments or not has_gap():
+		return false
+	fragments -= price
+	for i in deck.size():
+		if deck[i].is_gap:
+			deck[i] = card
+			break
+	if not sold.has(node):
+		sold[node] = []
+	sold[node].append(card.id)
+	return true
+
+
+# Sair da loja deixa a sala vencida.
+func leave_shop() -> void:
+	cleared = node

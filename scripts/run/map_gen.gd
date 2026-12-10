@@ -1,0 +1,100 @@
+class_name MapGen
+extends RefCounted
+
+# Mapa de salas em losangos: começa no alto e desce, com caminhos que se cruzam.
+# O mesmo número de semente sempre dá o mesmo mapa.
+enum Kind { FIGHT, HARD, MEMORY, BOSS, SHOP }
+
+const COLS := 5
+const ROWS := 6 # fileiras de salas; o chefe fica numa fileira a mais
+const PATHS := 3
+const KIND_NAMES := ["Combate", "Combate difícil", "Lembrança", "Último rival", "Mercador"]
+
+
+# Cada sala: id, row, col, kind, enemy (índice em RunState.ENEMIES), voice (1 a 5) e next (ids).
+static func generate(seed_value: int) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var nodes: Array = []
+	var by_cell := {}
+	var edges := {} # Vector3i(fileira, coluna de cima, coluna de baixo)
+
+	var starts: Array = []
+	while starts.size() < PATHS:
+		var col := rng.randi_range(0, COLS - 1)
+		if not starts.has(col):
+			starts.append(col)
+
+	for start in starts:
+		var col: int = start
+		for row in ROWS:
+			var node := _node_at(nodes, by_cell, row, col)
+			if row == ROWS - 1:
+				break
+			var options: Array = []
+			for step in [-1, 0, 1]:
+				var next_col: int = col + step
+				if next_col < 0 or next_col >= COLS:
+					continue
+				# Duas ligações em X não podem existir.
+				if step != 0 and edges.has(Vector3i(row, next_col, col)):
+					continue
+				options.append(next_col)
+			var chosen: int = options[rng.randi_range(0, options.size() - 1)]
+			edges[Vector3i(row, col, chosen)] = true
+			var below := _node_at(nodes, by_cell, row + 1, chosen)
+			if not node["next"].has(below["id"]):
+				node["next"].append(below["id"])
+			col = chosen
+
+	var boss := {"id": nodes.size(), "row": ROWS, "col": COLS / 2, "kind": Kind.BOSS, "enemy": 2, "voice": rng.randi_range(1, 5), "next": []}
+	nodes.append(boss)
+	for node in nodes:
+		if node["row"] == ROWS - 1:
+			node["next"].append(boss["id"])
+		if node["kind"] != Kind.BOSS:
+			_decide(node, rng)
+	_ensure_shop(nodes, rng)
+	return nodes
+
+
+# Todo mapa tem ao menos um mercador, no meio do caminho.
+static func _ensure_shop(nodes: Array, rng: RandomNumberGenerator) -> void:
+	for node in nodes:
+		if node["kind"] == Kind.SHOP:
+			return
+	var middle: Array = nodes.filter(func(n: Dictionary) -> bool: return (n["row"] == 2 or n["row"] == 3) and n["kind"] != Kind.HARD)
+	if middle.is_empty():
+		middle = nodes.filter(func(n: Dictionary) -> bool: return n["row"] >= 1 and n["row"] < ROWS and n["kind"] != Kind.HARD)
+	var pick: Dictionary = middle[rng.randi_range(0, middle.size() - 1)]
+	pick["kind"] = Kind.SHOP
+
+
+static func _node_at(nodes: Array, by_cell: Dictionary, row: int, col: int) -> Dictionary:
+	var cell := Vector2i(row, col)
+	if not by_cell.has(cell):
+		by_cell[cell] = nodes.size()
+		nodes.append({"id": nodes.size(), "row": row, "col": col, "kind": Kind.FIGHT, "enemy": 0, "voice": 1, "next": []})
+	return nodes[by_cell[cell]]
+
+
+static func _decide(node: Dictionary, rng: RandomNumberGenerator) -> void:
+	var row: int = node["row"]
+	var roll := rng.randf()
+	if row == ROWS - 1:
+		node["kind"] = Kind.MEMORY # descanso antes do chefe
+	elif row == 0:
+		node["kind"] = Kind.FIGHT
+	elif row >= 2 and roll < 0.22:
+		node["kind"] = Kind.HARD
+	elif row >= 1 and roll >= 0.9:
+		node["kind"] = Kind.SHOP
+	elif roll < 0.5:
+		node["kind"] = Kind.MEMORY
+	else:
+		node["kind"] = Kind.FIGHT
+	var pool: Array = [0, 0, 1] if row <= 1 else ([0, 1] if row <= 3 else [1, 1, 2])
+	if node["kind"] == Kind.HARD:
+		pool = [1, 2]
+	node["enemy"] = pool[rng.randi_range(0, pool.size() - 1)]
+	node["voice"] = rng.randi_range(1, Murmur.DUEL_VOICES)

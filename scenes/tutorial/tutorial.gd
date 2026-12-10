@@ -1,0 +1,555 @@
+extends "res://scenes/battle/battle.gd"
+
+# Abertura e duelo guiado. A mão misteriosa libera uma ação por vez.
+signal _clicked
+signal _chosen(index: int)
+
+enum Mode { LOCKED, PLAY, END_TURN, FREE, DRAW }
+
+const CARDS := "res://data/cards/%s.tres"
+# Ordem em que as cartas saem do monte; o resto é Lacuna.
+const PLAYER_DRAWS := ["wick", "husk", "slump", "husk", "husk", "maw", "creak", "husk", "rust"]
+const ENEMY_DRAWS := ["lurk"]
+const PLAYER_CARDS := 20
+const ENEMY_CARDS := 18
+# O que a mão faz em cada turno dela antes de o jogo ficar livre.
+const ENEMY_SCRIPT := [[["lurk", 1]], []]
+const BUBBLE_TOP := Rect2(220, 38, 840, 72)
+const INTRO_SCALE := 0.36 # a mão é maior na abertura, para o tapa alcançar a mesa
+const BUBBLE_INTRO := Rect2(290, 186, 700, 132)
+
+var _mode := Mode.LOCKED
+var _wanted_card := &""
+var _wanted_target := -1
+var _enemy_turns := 0
+var _waiting_click := false
+var _line := 0 # conta as falas, para um fim automático não atingir a seguinte
+var _draws_taught := 0
+var _cover: TextureRect
+var _bubble: SpeechBubble
+var _choices: VBoxContainer
+var _spot := Spotlight.new()
+var _skip: PaperButton
+
+
+func _ready() -> void:
+	super()
+	_busy = true
+	_hand_scripted = true
+	_enemy_info.visible = false
+	_actions.visible = false
+	_restart.visible = false
+	_enemy_hand.position = Vector2(560, -200)
+	_enemy_hand.rotation = 0.0
+	_enemy_hand.z_index = 6
+	_candles.movable = false
+	_build_overlay()
+	_refresh()
+	_run()
+
+
+func _setup_battle() -> void:
+	enemy = EnemyData.new()
+	enemy.title = "???"
+	battle.start(_stacked(PLAYER_DRAWS, PLAYER_CARDS), _stacked(ENEMY_DRAWS, ENEMY_CARDS), false)
+
+
+# O topo do monte é o fim da lista.
+func _stacked(draws: Array, total: int) -> Array:
+	var cards: Array = []
+	for i in total:
+		cards.append(load(CARDS % (draws[i] if i < draws.size() else "husk")))
+	cards.reverse()
+	return cards
+
+
+func _build_overlay() -> void:
+	_spot.z_index = 4
+	add_child(_spot)
+	_preview.z_index = 6
+
+	# A mesa vazia, que começa no escuro.
+	_cover = _make_table_picture()
+	_cover.modulate = Color.BLACK
+	_cover.z_index = 5
+	add_child(_cover)
+
+	_bubble = SpeechBubble.new()
+	_bubble.voice = Murmur.TUTORIAL # sempre a voz grave
+	_bubble.z_index = 7
+	add_child(_bubble)
+
+	_choices = VBoxContainer.new()
+	_choices.position = Vector2(490, 520)
+	_choices.custom_minimum_size.x = 300
+	_choices.add_theme_constant_override("separation", 16)
+	_choices.z_index = 7
+	add_child(_choices)
+
+	_skip = PaperButton.new("Pular tutorial", UiStyle.PAPER, UiStyle.INK, 18)
+	_skip.position = Vector2(1030, 588)
+	_skip.custom_minimum_size.x = 236
+	_skip.z_index = 7
+	_skip.pressed.connect(_go_to_duel)
+	add_child(_skip)
+
+
+# ---- roteiro ----
+
+
+func _run() -> void:
+	await _wake_up()
+	await _slap()
+	await _say("Ei. Ei! Acorda.", BUBBLE_INTRO)
+	var asked := await _choose(["O que aconteceu?", "Onde eu estou?"])
+	var answers := ["O que aconteceu? Engraçado.\nEra você quem devia saber.", "Onde? Numa mesa. Comigo.\nPor enquanto, isso basta."]
+	await _say(answers[asked], BUBBLE_INTRO)
+	await _say("Quer respostas? Então jogue comigo.", BUBBLE_INTRO, 1.6)
+	await _reveal_board()
+	await _lesson()
+
+
+func _wake_up() -> void:
+	await _wait(0.6)
+	var blink := create_tween()
+	# Os olhos abrem e fecham até a mesa entrar em foco.
+	for light in [0.45, 0.05, 0.75, 0.2, 1.0]:
+		blink.tween_property(_cover, "modulate", Color(light, light, light), 0.35)
+	await blink.finished
+	await _wait(0.3)
+
+
+func _slap() -> void:
+	var rest_scale := Vector2.ONE * INTRO_SCALE
+	var raise := create_tween().set_parallel()
+	raise.tween_property(_enemy_hand, "height", 2.6, 0.45)
+	raise.tween_property(_enemy_hand, "position", Vector2(560, 230), 0.45)
+	raise.tween_property(_enemy_hand, "scale", rest_scale * 1.12, 0.45)
+	await raise.finished
+	await _wait(0.2)
+	var hit := create_tween().set_parallel()
+	hit.tween_property(_enemy_hand, "position", Vector2(560, 480), 0.1).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	hit.tween_property(_enemy_hand, "scale", rest_scale, 0.1)
+	hit.tween_property(_enemy_hand, "height", 0.1, 0.1)
+	await hit.finished
+	_sfx.play(&"tapa", 0.0)
+	if Settings.shake:
+		var shake := create_tween()
+		for offset in [Vector2(0, 18), Vector2(-9, -11), Vector2(7, 7), Vector2(-4, -3), Vector2.ZERO]:
+			shake.tween_property(self, "position", offset, 0.05)
+		await shake.finished
+	await _wait(0.4)
+
+
+# A mão se recolhe para o canto e o tabuleiro aparece.
+func _reveal_board() -> void:
+	_bubble.visible = false
+	var back := create_tween().set_parallel()
+	back.tween_property(_enemy_hand, "position", ENEMY_REST, 0.6).set_trans(Tween.TRANS_SINE)
+	back.tween_property(_enemy_hand, "rotation", HAND_ANGLE, 0.6)
+	back.tween_property(_enemy_hand, "height", 1.0, 0.6)
+	back.tween_property(_enemy_hand, "scale", Vector2.ONE * HAND_ART_SCALE, 0.6)
+	await back.finished
+	_hand_scripted = false
+	var fade := create_tween()
+	fade.tween_property(_cover, "modulate:a", 0.0, 0.9)
+	await fade.finished
+	_cover.visible = false
+	_enemy_hand.z_index = 5 # a mão que ensina fica sempre iluminada
+	_actions.visible = true
+
+
+func _lesson() -> void:
+	point_at(Vector2(PILE_X, PILE_Y[0]))
+	_spot.focus([_pile_area(BattleManager.PLAYER)])
+	await _say("Esse monte é tudo o que você ainda lembra.")
+	await _say("Golpe sem bloqueio apaga cartas. Se o monte acabar, você acaba.")
+	point_at(_candles.position + _candles.size / 2)
+	_spot.focus([_area(_candles).grow(10)])
+	await _say("Suas velas pagam as cartas. Acende uma por turno, e só há duas.")
+	stop_pointing()
+
+	await _play_step("Primeiro, o Wick. Arraste-o para a Gaveta I.", &"wick", 0)
+	await _end_step("Quem acabou de chegar ainda não ataca. Encerre o turno.")
+
+	point_at(_lane_center(BattleManager.ENEMY, 1))
+	_spot.focus([_lane_area(BattleManager.ENEMY, 1), _lane_area(BattleManager.PLAYER, 1)])
+	await _say("Essa é minha. Com a gaveta da frente vazia, ela vai direto em você.")
+	stop_pointing()
+	_spot.focus(_card_areas(&"husk"))
+	await _say("Husk é um buraco na sua cabeça. Até um buraco serve de pavio.")
+	await _play_step("Arraste um Husk até Arquivar e acenda mais uma vela.", &"husk", DISCARD_TARGET)
+	await _play_step("Agora o Slump na Gaveta II, bem na frente da minha.", &"slump", 1)
+	await _end_step("Encerre. Não há ninguém na frente do Wick: veja o que ele faz.")
+
+	_spot.focus([_lane_area(BattleManager.PLAYER, 1)])
+	await _say("O Slump aguentou: sofre 1 a menos. Leia sempre a habilidade.")
+	await _end_step("Lá vem o troco. Quem derruba outro fica Sharp. Encerre o turno.")
+
+	_spot.focus([_lane_area(BattleManager.PLAYER, 0), _lane_area(BattleManager.PLAYER, 1)])
+	await _say("Viu? Mais nítida, mais forte. Resistir 2 turnos faz o mesmo.")
+	_spot.focus([_pile_area(BattleManager.ENEMY)])
+	await _say("Chega de aula. Esvazie o meu monte, se conseguir.", BUBBLE_TOP, 1.4)
+	_spot.clear()
+	_enemy_hand.z_index = 1
+	_mode = Mode.FREE
+	_candles.movable = true
+	_busy = false
+	_refresh()
+	while not battle.is_over():
+		await progressed
+	await _finish()
+
+
+func _finish() -> void:
+	if battle.winner == BattleManager.PLAYER:
+		await _say("Nada mau para quem nem lembra o próprio nome.", BUBBLE_TOP, 1.6)
+		await _say("Mesa limpa. É assim que tudo termina aqui:\nalguém passa a mão. Mas você ainda não. Tome.", BUBBLE_INTRO, 1.8)
+		await _sweep()
+		await _give_card()
+		await _explain_job()
+		_go_to_duel()
+	else:
+		await _say("Pronto, esqueceu tudo. Respire. Vamos de novo, do começo.", BUBBLE_TOP, 1.8)
+		get_tree().reload_current_scene()
+
+
+# A mão atravessa a mesa empurrando tudo como objetos: o que está no caminho sai rolando.
+func _sweep() -> void:
+	_skip.visible = false
+	_bubble.visible = false
+	_enemy_hand.z_index = 6
+	_hand_scripted = true
+	_candles.movable = false
+	var debris := Control.new()
+	debris.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	debris.z_index = 3
+	add_child(debris)
+	var top: Array = []
+	var bottom: Array = []
+	for item: Control in _sweepables():
+		item.reparent(debris, true)
+		var center := item.global_position.y + item.size.y * item.get_global_transform().get_scale().y / 2
+		(top if center < 345.0 else bottom).append(item)
+	var rest_scale := Vector2.ONE * INTRO_SCALE
+	var lift := create_tween().set_parallel()
+	lift.tween_property(_enemy_hand, "rotation", 0.0, 0.5)
+	lift.tween_property(_enemy_hand, "height", 2.0, 0.5)
+	lift.tween_property(_enemy_hand, "position", Vector2(-150, 250), 0.5)
+	lift.tween_property(_enemy_hand, "scale", rest_scale, 0.5)
+	await lift.finished
+	await _wait(0.2)
+	await _push(top, -150.0, 1560.0, 1.0)
+	_enemy_hand.position.y = 520.0 # fora da tela, a mão desce para a segunda passada
+	await _wait(0.25)
+	await _push(bottom, 1560.0, -170.0, -1.0)
+	_enemy_hand.position = Vector2(860, -420)
+	debris.queue_free()
+	await _wait(0.5)
+
+
+func _sweepables() -> Array:
+	var items: Array = []
+	for child in get_children():
+		if child is SlotView or child is DeckPile:
+			items.append(child)
+	items.append_array(_table_cards.get_children())
+	items.append_array(_hand.get_children())
+	items.append(_candles)
+	items.append(_actions)
+	return items.filter(func(node: Control) -> bool: return node.visible)
+
+
+# Uma passada da mão de `from` a `to`: cada objeto que ela alcança é empurrado e gira.
+func _push(items: Array, from: float, to: float, direction: float) -> void:
+	_sfx.play(&"passar", 0.0)
+	var spin := {}
+	var lag := {}
+	for item in items:
+		spin[item] = randf_range(-1.1, 1.1)
+		lag[item] = randf_range(0.0, 46.0)
+	_enemy_hand.height = 0.25
+	var step := func(x: float) -> void:
+		_enemy_hand.position.x = x
+		var dt := get_process_delta_time()
+		for item: Control in items:
+			var width: float = item.size.x * item.get_global_transform().get_scale().x
+			var at := item.global_position
+			var edge: float = x + (34.0 + lag[item]) * direction
+			var hit: bool = at.x < edge if direction > 0.0 else at.x + width > edge
+			if hit:
+				var goal: float = edge if direction > 0.0 else edge - width
+				item.global_position.x = lerpf(at.x, goal, 0.55)
+				item.rotation += spin[item] * dt * 2.0
+				item.global_position.y += spin[item] * dt * 26.0
+	var drag := create_tween()
+	drag.tween_method(step, from, to, 1.5).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+	await drag.finished
+
+
+# A mão volta com uma carta, solta na mesa e se apresenta.
+func _give_card() -> void:
+	_enemy_hand.position = Vector2(860, -420)
+	_enemy_hand.scale = Vector2.ONE * INTRO_SCALE
+	_enemy_hand.rotation = 0.0
+	_enemy_hand.gripping = true
+	var card := QuillCard.new()
+	card.z_index = 5 # abaixo da mão: os dedos cobrem a ponta da carta
+	card.rotation = -0.06
+	add_child(card)
+	var carry := func(y: float) -> void:
+		_enemy_hand.position.y = y
+		card.position = _enemy_hand.position + Vector2(-QuillCard.CARD_SIZE.x / 2, -34)
+	carry.call(-420.0)
+	var down := create_tween().set_parallel()
+	down.tween_method(carry, -420.0, 470.0, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	down.tween_property(_enemy_hand, "height", 0.4, 1.0)
+	await down.finished
+	await _wait(0.2)
+	_enemy_hand.gripping = false
+	_sfx.play(&"baixar", 0.0)
+	await _wait(0.4)
+	var away := create_tween().set_parallel()
+	away.tween_property(_enemy_hand, "position", Vector2(560, 480), 0.9).set_trans(Tween.TRANS_SINE)
+	away.tween_property(_enemy_hand, "height", 1.0, 0.9)
+	await away.finished
+	card.z_index = 1
+	RunState.quill = true
+	_quill = card
+	card.moved.connect(func(pos: Vector2, angle: float) -> void:
+		RunState.quill_pos = pos
+		RunState.quill_turn = angle)
+	_bubble.speaker = "Quill"
+	_bubble.visible = true
+	var area := BUBBLE_INTRO
+	await _say("Ainda não me apresentei.\nMe chamam Quill.", area)
+	await _say("Já tive outro nome. Perdeu-se, como o resto.", area)
+	await _say("Esta carta é minha. Fique com ela.\nSe um dia ela ainda estiver com você, nós vamos nos encontrar.", area)
+	var settle := create_tween().set_parallel()
+	settle.tween_property(card, "position", RunState.quill_pos, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	settle.tween_property(card, "rotation", RunState.quill_turn, 0.8)
+	_sfx.play(&"passar", 0.0)
+	await _say("Guarde onde quiser. A mesa é sua: pode mexer em tudo.", area, 1.8)
+
+
+func _explain_job() -> void:
+	var area := BUBBLE_INTRO
+	await _say("Agora escute. Isto é o Arquivo.\nTudo o que alguém esquece vem parar aqui.", area)
+	await _say("Não morre: vira bicho, e rosna por ter sido largado.\nTodo dia chega mais um sem nome, sem rosto.", area)
+	await _say("Alguém precisa ir buscá-los. Esse alguém é você: o Guia.\nSó quem já perdeu tudo anda entre eles sem se perder.", area)
+	await _say("Cada rival é um esquecido. Vença-o e a lembrança dele\nvolta a ser só lembrança. Você fica com um pedaço.", area)
+	await _say("Mas cuidado: o seu monte é a sua vida.\nCada Husk é um buraco, e o último engole o Guia.", area)
+	await _say("Siga o mapa. Alguém lá embaixo espera por você.\nQuem sabe é você mesmo.", area)
+
+
+func _go_to_duel() -> void:
+	RunState.new_run()
+	get_tree().change_scene_to_file(MAP_SCENE)
+
+
+# ---- passos ----
+
+
+# `linger` > 0: depois de escrita, a fala some sozinha após esse tempo (ou antes, se clicar).
+func _say(text: String, area := BUBBLE_TOP, linger := 0.0) -> void:
+	_bubble.position = area.position
+	_bubble.custom_minimum_size = area.size
+	_bubble.size = area.size
+	_bubble.say(text)
+	_bubble.waiting = true
+	_waiting_click = true
+	_line += 1
+	if linger > 0.0:
+		_dismiss_later(_line, linger)
+	await _clicked
+	_bubble.waiting = false
+
+
+func _dismiss_later(line: int, seconds: float) -> void:
+	while _bubble.is_typing():
+		await get_tree().process_frame
+		if line != _line:
+			return
+	await _wait(seconds)
+	if line == _line and _waiting_click:
+		_waiting_click = false
+		_clicked.emit()
+
+
+func _instruct(text: String) -> void:
+	_bubble.position = BUBBLE_TOP.position
+	_bubble.size = BUBBLE_TOP.size
+	_bubble.say(text)
+
+
+func _choose(options: Array) -> int:
+	for i in options.size():
+		var button := PaperButton.new(options[i])
+		button.custom_minimum_size.y = 48
+		button.pressed.connect(func() -> void: _chosen.emit(i))
+		_choices.add_child(button)
+	var index: int = await _chosen
+	_sfx.play(&"carimbo")
+	_clear(_choices)
+	return index
+
+
+# O turno começa puxando uma carta do monte.
+func _draw_step() -> void:
+	if not battle.can_draw(BattleManager.PLAYER):
+		return
+	_instruct("Todo turno, puxe uma carta do monte. Na mão cabem cinco." if _draws_taught == 0 else "Puxe mais uma.")
+	_draws_taught += 1
+	_mode = Mode.DRAW
+	_busy = false
+	_refresh()
+	point_at(Vector2(PILE_X, PILE_Y[BattleManager.PLAYER]))
+	_spot.focus([_pile_area(BattleManager.PLAYER)])
+	await progressed
+	stop_pointing()
+	_spot.clear()
+	_mode = Mode.LOCKED
+	_busy = true
+	_refresh()
+
+
+func _play_step(text: String, card_id: StringName, target: int) -> void:
+	await _draw_step()
+	_instruct(text)
+	_mode = Mode.PLAY
+	_wanted_card = card_id
+	_wanted_target = target
+	_busy = false
+	_refresh()
+	point_at(_slots[target].position + _slots[target].size / 2)
+	# Aceso: a carta pedida e o lugar para onde ela vai.
+	_spot.focus(_card_areas(card_id) + [_area(_slots[target]).grow(6)])
+	await progressed
+	stop_pointing()
+	_spot.clear()
+	_mode = Mode.LOCKED
+	_busy = true
+	_refresh()
+
+
+func _end_step(text: String) -> void:
+	await _draw_step()
+	_instruct(text)
+	_mode = Mode.END_TURN
+	_busy = false
+	_refresh()
+	_spot.focus([_end_button.get_global_rect().grow(10)])
+	# A luz volta inteira para o jogador assistir ao combate.
+	_end_button.pressed.connect(_spot.clear, CONNECT_ONE_SHOT)
+	await progressed
+	_spot.clear()
+	_mode = Mode.LOCKED
+	_busy = true
+	_refresh()
+
+
+# ---- áreas para o foco de luz ----
+
+
+func _area(node: Control) -> Rect2:
+	return node.get_transform() * Rect2(Vector2.ZERO, node.size)
+
+
+func _pile_area(side: int) -> Rect2:
+	var pile: Control = _pile_counts[side]
+	return Rect2(pile.position - Vector2(22, 30), pile.size + Vector2(46, 80))
+
+
+func _lane_area(side: int, lane: int) -> Rect2:
+	return Rect2(_lane_center(side, lane) - CARD_SIZE / 2, CARD_SIZE).grow(10)
+
+
+func _card_areas(card_id: StringName) -> Array:
+	var areas: Array = []
+	var cards: Array = battle.hands[BattleManager.PLAYER]
+	for i in _hand.get_child_count():
+		if cards[i].id == card_id:
+			areas.append(_area(_hand.get_child(i)).grow_individual(0, 24, 0, 4))
+	return areas
+
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds, false).timeout
+
+
+func _input(event: InputEvent) -> void:
+	if not _waiting_click:
+		return
+	var key: bool = event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_SPACE or event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER)
+	if not key:
+		if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
+			return
+		# Deixa o lacre de ajustes e o botão de pular funcionarem.
+		if Settings.over_seal(event.position):
+			return
+		if _skip.get_global_rect().has_point(event.position):
+			return
+	if _choices.get_child_count() > 0:
+		return
+	get_viewport().set_input_as_handled()
+	if _bubble.is_typing():
+		_bubble.finish()
+		return
+	_waiting_click = false
+	_clicked.emit()
+
+
+# ---- o que o duelo permite ----
+
+
+func _is_allowed(hand_index: int, target: int) -> bool:
+	if _mode == Mode.FREE:
+		return true
+	if _mode != Mode.PLAY or target != _wanted_target:
+		return false
+	return battle.hands[BattleManager.PLAYER][hand_index].id == _wanted_card
+
+
+# O tutorial tem as próprias falas de vitória e derrota.
+func _show_result() -> void:
+	pass
+
+
+# No tutorial só o roteiro fala.
+func _react(_kind: StringName) -> void:
+	pass
+
+
+func _can_click_pile() -> bool:
+	return _mode == Mode.DRAW or _mode == Mode.FREE
+
+
+func _can_end_turn() -> bool:
+	return _mode == Mode.END_TURN or _mode == Mode.FREE
+
+
+# Cartas que não servem no passo atual ficam apagadas.
+func _refresh() -> void:
+	super()
+	if _mode == Mode.FREE:
+		return
+	var cards: Array = battle.hands[BattleManager.PLAYER]
+	for i in _hand.get_child_count():
+		var wanted: bool = _mode == Mode.PLAY and cards[i].id == _wanted_card
+		_hand.get_child(i).modulate = Color.WHITE if wanted else Color(0.42, 0.42, 0.42)
+
+
+func _play_enemy_turn() -> void:
+	if _enemy_turns >= ENEMY_SCRIPT.size():
+		if _mode == Mode.FREE:
+			await super()
+		return
+	var before := _enemy_lanes()
+	for move in ENEMY_SCRIPT[_enemy_turns]:
+		var hand: Array = battle.hands[BattleManager.ENEMY]
+		for i in hand.size():
+			if hand[i].id == StringName(move[0]):
+				battle.play_card(BattleManager.ENEMY, i, move[1])
+				break
+	_enemy_turns += 1
+	await _enemy_reach(before)

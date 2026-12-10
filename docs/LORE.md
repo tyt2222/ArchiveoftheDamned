@@ -1,0 +1,41 @@
+# Lore — O Arquivo dos Esquecidos (rascunho)
+
+## O lugar
+O Arquivo fica embaixo do mundo, numa mesa sem fim. Tudo o que alguém esquece vem parar aqui.
+A lembrança não morre: apodrece, ganha dentes e vira monstro. Cada carta é uma lembrança largada.
+
+## A Mão
+Ninguém sabe o nome dela. Joga com todos que chegam e limpa a mesa quando o jogo acaba.
+Fala como quem já viu tudo e nunca responde de verdade.
+Segredo (a revelar aos poucos): a Mão foi a primeira Guia. Guiou tantos que esqueceu o próprio rosto,
+depois o corpo. Sobrou o gesto de jogar.
+
+## O Guia (o jogador)
+Acorda sem nome. Só quem já perdeu tudo anda entre os esquecidos sem se perder, por isso a Mão o escolhe.
+O trabalho: ir buscar os esquecidos que chegam perdidos e trazê-los de volta antes que virem só mais um monstro.
+- O monte do Guia é a vida dele: cada carta perdida é uma lembrança que some de verdade.
+- Husk é um buraco onde havia uma lembrança. O último buraco engole o Guia.
+- Vencer um rival devolve a ele uma lembrança, e o Guia fica com um pedaço dela.
+
+## Os rivais
+Cada rival é alguém que chegou, se perdeu e passou a se defender do único jeito que sobrou: o jogo.
+Rival I, II e III são os primeiros. O "último rival" no fim do mapa é o mais fundo.
+
+## Perguntas em aberto (para decidir)
+- Quem é o último rival? Pista já dada: "Quem sabe é você mesmo."
+- O Guia aceita virar a próxima Mão no final, ou recusa?
+- As lembranças que o Guia recupera são dele ou dos rivais? (cada carta nova poderia mostrar uma cena)
+- O que acontece com quem vence todos: sai do Arquivo, ou fica guiando?
+
+## Tom
+Sombrio e silencioso. Pouca explicação, frases curtas, nada de heroísmo.
+Perder é esquecer, e esquecer dói mais do que morrer.
+
+## Quill e a carta
+O nome da Mão é **Quill** (pena de escrever), revelado no fim do tutorial. Ele entrega ao Guia a carta "Quill":
+"Se um dia ela ainda estiver com você, nós vamos nos encontrar."
+- A carta fica solta na mesa (e as velas também): o jogador pode arrastá-las.
+- Quando o monte do Guia acaba, a carta vai ao meio da tela e rasga, devolvendo 8 memórias. Só acontece uma vez. O jogo nunca explica isso: o jogador descobre.
+- Rasgada, ela não volta nunca (`RunState.quill_torn`). Finais futuros devem checar esse marcador:
+  quem rasgou a carta perde a chance de reencontrar o Quill.
+- Pular o tutorial não entrega a carta.

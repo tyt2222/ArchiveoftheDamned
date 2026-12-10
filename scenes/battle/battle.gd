@@ -1,0 +1,813 @@
+extends Control
+
+# Duelo em 2D, visto de cima. Formas simples até a arte final existir.
+const ENEMY_DELAY := 0.8
+const RESULT_DELAY := 1.3
+const MAP_SCENE := "res://scenes/map/map.tscn"
+const HIT_STOP := 0.11 # a pausa no instante do impacto
+const LOW_DECK := 5
+const TABLE := preload("res://art/fundo/mesa.png")
+const FACE_SIZE := CardFace.SIZE
+const CARD_SCALE := 0.28 # cartas na mesa
+const CARD_SIZE := FACE_SIZE * CARD_SCALE
+const HAND_SCALE := 0.36 # cartas na sua mão
+const LANE_X := [532.0, 642.0, 752.0]
+const ROW_Y := [388.0, 212.0] # centro das fileiras: jogador, rival
+const PILE_Y := [404.0, 212.0] # o seu monte fica um pouco abaixo da fileira
+const DISCARD_POS := Vector2(908.0, 408.0)
+const PILE_X := 348.0
+# Nada fica numa grade perfeita: [deslocamento, giro] de cada gaveta, por lado.
+const SCATTER := [
+	[[Vector2(-4, 9), -0.045], [Vector2(2, -5), 0.018], [Vector2(5, 7), 0.052]],
+	[[Vector2(3, -6), 0.048], [Vector2(-5, 6), -0.022], [Vector2(2, -4), -0.04]],
+]
+const PILE_TILT := [-0.06, 0.07]
+const DISCARD_TILT := 0.09
+const HAND_Y := 612.0
+const HAND_WIDTH := 760.0
+const HOVER_LIFT := 34.0
+const HOVER_SCALE := 1.14
+const FAN_STEP := 74.0 # distância entre cartas: elas se sobrepõem em leque
+const FAN_TURN := 0.075
+const DISCARD_TARGET := Board.LANES
+# Mão do adversário: fica no canto superior esquerdo.
+const HAND_ART_SCALE := 0.3
+const HAND_ANGLE := -0.42
+const ENEMY_REST := Vector2(155, 285)
+const HAND_TOP := Vector2(330, -150) # fora da tela: onde o rival guarda as cartas
+const GRIP := 40.0 # a carta sobra além da ponta dos dedos, para aparecer
+const HAND_REACH := 0.3 # quanto ela avança em direção às gavetas
+# Para apontar, o braço gira em torno de um ombro fora da tela.
+const SHOULDER := Vector2(-60, -60)
+const POINT_REACH := 470.0
+const POINT_MIN_Y := 190.0 # abaixo do balão de fala
+
+# Uma carta foi jogada ou um turno inteiro terminou.
+signal progressed
+
+var battle := BattleManager.new()
+var enemy: EnemyData
+var _busy := false
+var _evolved: Array = []
+var _slots: Array = []
+var _table_cards: Control
+var _table_nodes := {}
+var _hand: Control
+var _dragged: CardSprite
+var _hovered: CardSprite
+var _faces := CardFaces.new()
+var _sfx := Sfx.new()
+var _ended := false
+var _preview: TextureRect
+var _pile_counts: Array = [null, null]
+var _enemy_info: Label
+var _candles := FocusCandles.new()
+var _light := TableLight.new(0.42)
+# Cartas que o rival já comprou mas a mão ainda não tirou do monte.
+var _held_draws := 0
+var _quill: QuillCard
+var _voice := HandVoice.new()
+var _low_said := false
+var _started := false
+var _end_button: Button
+var _actions: VBoxContainer
+var _restart: Button
+var _enemy_hand: HandRig
+var _enemy_target := ENEMY_REST
+var _hand_scripted := false
+var _carried: CardSprite
+var _point_target := Vector2.INF
+
+
+func _ready() -> void:
+	theme = UiStyle.theme()
+	add_child(_faces)
+	add_child(_sfx)
+	_build_table()
+	_build_hud()
+	battle.drew.connect(func(side: int, amount: int) -> void:
+		if _started and side == BattleManager.ENEMY:
+			_held_draws += amount)
+	battle.evolved.connect(func(side: int, lane: int) -> void:
+		_evolved.append(Vector2i(side, lane))
+		if side == BattleManager.PLAYER:
+			_react(&"nitida")
+		_sfx.play(&"nitida", 0.0))
+	battle.manual_side = BattleManager.PLAYER
+	battle.revived.connect(_on_revived)
+	_setup_battle()
+	if RunState.quill:
+		battle.revive_pool = RunState.deck.duplicate()
+		_place_quill(RunState.quill_pos, RunState.quill_turn)
+	_candles.movable = true
+	_started = true
+	_candles.new_turn(battle.essence[BattleManager.PLAYER])
+	_refresh()
+
+
+func _place_quill(at: Vector2, turn: float) -> void:
+	_quill = QuillCard.new()
+	_quill.position = at
+	_quill.rotation = turn
+	_quill.z_index = 1
+	_quill.moved.connect(func(pos: Vector2, angle: float) -> void:
+		RunState.quill_pos = pos
+		RunState.quill_turn = angle)
+	add_child(_quill)
+
+
+# O monte acabou e a carta do Quill rasgou: o jogador ganha mais uma vida.
+func _on_revived(_side: int) -> void:
+	RunState.quill = false
+	RunState.quill_torn = true
+	if _quill != null:
+		_quill.tear(_sfx)
+		_quill = null
+	_low_said = false
+
+
+# ---- pontos que o tutorial sobrescreve ----
+
+
+func _setup_battle() -> void:
+	enemy = RunState.current_enemy()
+	_voice.voice = RunState.current_voice()
+	battle.start(RunState.deck, enemy.cards)
+
+
+func _is_allowed(_hand_index: int, _target: int) -> bool:
+	return true
+
+
+func _can_end_turn() -> bool:
+	return true
+
+
+func _react(kind: StringName) -> void:
+	_voice.react(kind)
+
+
+func _can_click_pile() -> bool:
+	return true
+
+
+func _play_enemy_turn() -> void:
+	var before := _enemy_lanes()
+	EnemyAI.play_turn(battle)
+	await _enemy_reach(before)
+
+
+func _show_result() -> void:
+	await get_tree().create_timer(RESULT_DELAY, false).timeout
+	var screen := ResultScreen.new(_sfx)
+	add_child(screen)
+	screen.retry.connect(func() -> void: get_tree().reload_current_scene())
+	screen.restart.connect(func() -> void:
+		RunState.new_run()
+		get_tree().change_scene_to_file(MAP_SCENE))
+	screen.next_fight.connect(func(reward: CardData) -> void:
+		RunState.take_reward(reward)
+		get_tree().change_scene_to_file(MAP_SCENE))
+	if battle.winner != BattleManager.PLAYER:
+		screen.show_defeat(enemy.title)
+	elif RunState.is_boss_fight():
+		screen.show_run_won()
+	else:
+		var gained := RunState.fragment_reward()
+		RunState.add_fragments(gained)
+		screen.show_victory(enemy.title, RunState.reward_choices(), _faces, gained)
+
+
+func _build_table() -> void:
+	add_child(_make_table_picture())
+
+	for side in 2:
+		for lane in Board.LANES:
+			var slot := _add_slot(_lane_center(side, lane), Board.LANE_NAMES[lane], SCATTER[side][lane][1])
+			if side == BattleManager.PLAYER:
+				_slots.append(slot)
+		_add_pile(side)
+	_slots.append(_add_slot(DISCARD_POS, "Arquivar\n+1 foco", DISCARD_TILT))
+	add_child(_light) # a mesa fica na penumbra; as cartas e as mãos ficam por cima
+
+	_table_cards = _add_layer()
+	_enemy_hand = HandRig.new()
+	_enemy_hand.position = ENEMY_REST
+	_enemy_hand.rotation = HAND_ANGLE
+	_enemy_hand.scale = Vector2.ONE * HAND_ART_SCALE
+	_enemy_hand.z_index = 1 # junto com a carta carregada, acima das placas
+	add_child(_enemy_hand)
+	_hand = _add_layer()
+
+
+func _process(delta: float) -> void:
+	var lamps: Array = [{"at": Vector2(640, 330), "radius": 640.0, "strength": 0.62}, {"at": Vector2(640, 660), "radius": 400.0, "strength": 0.34}]
+	if is_instance_valid(_candles):
+		_light.set_lights(lamps + _candles.light_points())
+	if _hand_scripted:
+		return
+	var goal := _enemy_target
+	var angle := HAND_ANGLE
+	var pointing := _point_target != Vector2.INF and _carried == null
+	if pointing:
+		var toward := _point_target - SHOULDER
+		var direction := toward.normalized()
+		angle = clampf(atan2(-direction.x, direction.y), -1.05, -0.2) # sem torcer o braço demais
+		# Um leve cutucão repetido, na direção do que está apontando.
+		var reach := minf(toward.length() - 60.0, POINT_REACH) + sin(Time.get_ticks_msec() * 0.004) * 6.0
+		var index_tip: Vector2 = (HandRig.POINT_TIP - HandRig.TIP) * HAND_ART_SCALE
+		var tip := SHOULDER + direction * reach
+		tip.y = maxf(tip.y, POINT_MIN_Y)
+		goal = tip - index_tip.rotated(angle)
+	var follow := 1.0 - exp(-delta * 7.0)
+	_enemy_hand.pointing = pointing
+	_enemy_hand.position = _enemy_hand.position.lerp(goal, follow)
+	_enemy_hand.rotation = lerp_angle(_enemy_hand.rotation, angle, follow)
+	if _carried:
+		# Os dedos seguram a borda; o resto da carta fica à mostra.
+		_carried.position = _held_point() - FACE_SIZE / 2
+		_carried.rotation = _enemy_hand.rotation
+
+
+# Centro da carta que a mão está segurando.
+func _held_point() -> Vector2:
+	return _enemy_hand.position + Vector2(0, GRIP).rotated(_enemy_hand.rotation)
+
+
+# Onde a ponta dos dedos precisa estar para a carta ficar em `center`.
+func _reach_for(center: Vector2) -> Vector2:
+	return center - Vector2(0, GRIP).rotated(HAND_ANGLE)
+
+
+func _carry_card() -> void:
+	_carried = _make_card(_table_cards, null, _held_point(), -1, _enemy_hand.rotation)
+	_carried.z_index = 1
+	_carried.lift = 1.0
+
+
+func point_at(target: Vector2) -> void:
+	_point_target = target
+
+
+func stop_pointing() -> void:
+	_point_target = Vector2.INF
+
+
+# Avança só um pouco em direção ao ponto, sem mostrar o fim do braço.
+func _lean(target: Vector2) -> Vector2:
+	var at := ENEMY_REST.lerp(target, HAND_REACH)
+	at.y = minf(at.y, HandRig.ARM_LENGTH * HAND_ART_SCALE * cos(HAND_ANGLE) - 12.0)
+	return at
+
+
+# A mesa. Um pouco maior que a tela, para o tremor do tapa não mostrar a borda.
+func _make_table_picture() -> TextureRect:
+	var table := TextureRect.new()
+	table.texture = TABLE
+	table.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	table.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	table.position = Vector2(-24, -24)
+	table.size = Vector2(1328, 768)
+	return table
+
+
+func _add_layer() -> Control:
+	var layer := Control.new()
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(layer)
+	return layer
+
+
+func _lane_center(side: int, lane: int) -> Vector2:
+	return Vector2(LANE_X[lane], ROW_Y[side]) + SCATTER[side][lane][0]
+
+
+func _add_slot(center: Vector2, text: String, turn: float) -> SlotView:
+	var slot := SlotView.new(text)
+	slot.size = CARD_SIZE + Vector2(10, 10)
+	slot.position = center - slot.size / 2
+	slot.pivot_offset = slot.size / 2
+	slot.rotation = turn
+	add_child(slot)
+	return slot
+
+
+func _add_pile(side: int) -> void:
+	var pile := DeckPile.new()
+	pile.size = CARD_SIZE
+	pile.back = _faces.texture(null)
+	pile.position = Vector2(PILE_X, PILE_Y[side]) - CARD_SIZE / 2
+	pile.pivot_offset = CARD_SIZE / 2
+	pile.rotation = PILE_TILT[side]
+	add_child(pile)
+	_pile_counts[side] = pile
+
+
+func _add_label(parent: Node, at: Vector2, width: float) -> Label:
+	var label := Label.new()
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.position = at
+	label.size.x = width
+	parent.add_child(label)
+	return label
+
+
+# Texto sobre uma etiqueta de papel.
+func _add_tag(at: Vector2, area: Vector2, font_size: int) -> Label:
+	var label := _add_label(self, at, area.x)
+	label.size = area
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	UiStyle.ink_label(label, UiStyle.typed_font(), font_size)
+	UiStyle.back_with_paper(label)
+	return label
+
+
+func _build_hud() -> void:
+	_candles.position = Vector2(20, 420)
+	add_child(_candles)
+	_preview = TextureRect.new()
+	_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_preview.position = Vector2(1056, 130)
+	_preview.z_index = 6 # por cima dos botões
+	_preview.size = FACE_SIZE * 0.68
+	_preview.visible = false
+	var shade := Panel.new()
+	var cast := StyleBoxFlat.new()
+	cast.bg_color = Color(0, 0, 0, 0.4)
+	cast.set_corner_radius_all(14)
+	cast.shadow_color = Color(0, 0, 0, 0.3)
+	cast.shadow_size = 16
+	shade.add_theme_stylebox_override("panel", cast)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.show_behind_parent = true
+	shade.position = Vector2(14, 18)
+	shade.size = _preview.size - Vector2(12, 12)
+	_preview.add_child(shade)
+	add_child(_preview)
+	_enemy_info = _add_tag(Vector2(542, 14), Vector2(200, 42), 18)
+
+	_voice.z_index = 6
+	add_child(_voice)
+
+	_actions = VBoxContainer.new()
+	_actions.position = Vector2(1030, 640)
+	_actions.custom_minimum_size.x = 236
+	_actions.add_theme_constant_override("separation", 10)
+	add_child(_actions)
+
+	_end_button = PaperButton.new("Encerrar turno", Color("c08a3c"), UiStyle.INK, 22)
+	_end_button.custom_minimum_size.y = 58
+	_end_button.pressed.connect(_on_end_turn)
+	_actions.add_child(_end_button)
+
+	_restart = PaperButton.new("Novo duelo", UiStyle.PAPER, UiStyle.INK, 19)
+	_restart.position = Vector2(1062, 306)
+	_restart.size.x = 190
+	_restart.pressed.connect(func() -> void: get_tree().reload_current_scene())
+	add_child(_restart)
+
+
+func _make_card(parent: Control, card: CardData, center: Vector2, hp := -1, turn := 0.0, card_scale := CARD_SCALE) -> CardSprite:
+	var foil := 0.0 if card == null or card.stage == CardData.Stage.VAGA else 0.3
+	var view := CardSprite.new(_faces.texture(card, hp), foil)
+	parent.add_child(view)
+	view.scale = Vector2.ONE * card_scale
+	view.rotation = turn
+	view.position = center - FACE_SIZE / 2
+	return view
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event is InputEventMouse:
+		return
+	var at: Vector2 = make_input_local(event).position
+	if event is InputEventMouseMotion:
+		if _dragged:
+			_dragged.position = at - FACE_SIZE / 2
+		else:
+			_hover(_pick_hand_card(at))
+			if _hovered:
+				# A carta se inclina na direção do mouse.
+				var offset := (at - _hovered.position - FACE_SIZE / 2) / (FACE_SIZE * HAND_SCALE)
+				_hovered.look = Vector2(offset.y, -offset.x) * 0.7
+			_show_preview(at)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed and not _busy and not battle.is_over():
+			if _contains(_pile_counts[BattleManager.PLAYER], at):
+				_click_pile()
+				return
+			_dragged = _pick_hand_card(at)
+			if _dragged:
+				_hovered = null
+				_dragged.look = Vector2.ZERO
+				_dragged.move_to_front()
+				_dragged.rotation = 0.0
+				_dragged.scale = Vector2.ONE * HAND_SCALE
+				_dragged.z_index = 5 # acima do escurecimento do tutorial
+				_dragged.lift = 1.0
+				_sfx.play(&"pegar")
+				_highlight_targets(_dragged.get_meta("hand_index"))
+				_candles.preview_cost = battle.hands[BattleManager.PLAYER][_dragged.get_meta("hand_index")].cost
+		elif not event.pressed and _dragged:
+			_drop(at)
+
+
+# Lupa: a carta da mesa sob o mouse aparece grande à direita.
+func _show_preview(at: Vector2) -> void:
+	_preview.visible = false
+	for card: CardSprite in _table_cards.get_children():
+		if _contains(card, at):
+			_preview.texture = card.texture
+			_preview.visible = true
+
+
+func _pick_hand_card(at: Vector2) -> CardSprite:
+	# A carta levantada continua valendo, inclusive no vão que ela deixou embaixo.
+	if _hovered and (_contains(_hovered, at) or _contains(_hovered, at - Vector2(0, HOVER_LIFT))):
+		return _hovered
+	var cards := _hand.get_children()
+	for i in range(cards.size() - 1, -1, -1):
+		if _contains(cards[i], at):
+			return cards[i]
+	return null
+
+
+# Teste de clique que respeita o giro e a escala.
+func _contains(node: Control, at: Vector2) -> bool:
+	return Rect2(Vector2.ZERO, node.size).has_point(node.get_transform().affine_inverse() * at)
+
+
+func _hover(card: CardSprite) -> void:
+	if card == _hovered:
+		return
+	if _hovered:
+		_hovered.position.y += HOVER_LIFT
+		_hovered.rotation = _hovered.get_meta("turn")
+		_hovered.scale = Vector2.ONE * HAND_SCALE
+		_hovered.z_index = 0
+		_hovered.lift = 0.0
+		_hovered.look = Vector2.ZERO
+	_hovered = card
+	if card:
+		card.position.y -= HOVER_LIFT
+		card.rotation = 0.0
+		card.scale = Vector2.ONE * HAND_SCALE * HOVER_SCALE
+		card.z_index = 1 # acima das vizinhas, sem mudar a ordem na mão
+		card.lift = 0.45
+		_sfx.play(&"passar", 0.15)
+
+
+# Gaveta do jogador (0 a 2), DISCARD_TARGET ou -1.
+func _target_at(at: Vector2) -> int:
+	for target in _slots.size():
+		if _contains(_slots[target], at):
+			return target
+	return -1
+
+
+func _drop(at: Vector2) -> void:
+	var index: int = _dragged.get_meta("hand_index")
+	var target := _target_at(at)
+	_dragged = null
+	_candles.preview_cost = -1
+	if target == DISCARD_TARGET and _is_allowed(index, target) and battle.can_discard(BattleManager.PLAYER, index) \
+			and battle.essence[BattleManager.PLAYER] >= BattleManager.MAX_ESSENCE:
+		_confirm_discard(index, at)
+		return
+	var done := false
+	if target >= 0 and _is_allowed(index, target):
+		if target == DISCARD_TARGET:
+			var card: CardData = battle.hands[BattleManager.PLAYER][index]
+			done = battle.discard(BattleManager.PLAYER, index)
+			if done:
+				_burn(card, at)
+		else:
+			done = battle.play_card(BattleManager.PLAYER, index, target)
+	_highlight_targets(-1)
+	_refresh()
+	if done:
+		_sfx.play(&"queimar" if target == DISCARD_TARGET else &"baixar")
+		progressed.emit()
+	elif target >= 0:
+		_sfx.play(&"negado", 0.0)
+
+
+# Com o foco cheio, arquivar só destrói a carta: confirma antes.
+func _confirm_discard(index: int, at: Vector2) -> void:
+	_highlight_targets(-1)
+	_busy = true
+	_refresh()
+	var card: CardData = battle.hands[BattleManager.PLAYER][index]
+	var ask := ConfirmNote.new("Foco no máximo", "Arquivar %s mesmo assim? A carta se perde e você não ganha foco." % card.title, "Arquivar")
+	add_child(ask)
+	var yes: bool = await ask.answered
+	ask.queue_free()
+	_busy = false
+	var done := yes and battle.discard(BattleManager.PLAYER, index)
+	if done:
+		_burn(card, at)
+		_sfx.play(&"queimar")
+	_refresh()
+	if done:
+		progressed.emit()
+
+
+# Compra manual: a carta sai do monte e vai para a mão.
+func _click_pile() -> void:
+	var player := BattleManager.PLAYER
+	var pile: DeckPile = _pile_counts[player]
+	if not _can_click_pile() or not battle.draw_pending(player):
+		pile.refuse()
+		_sfx.play(&"negado", 0.0)
+		return
+	_hover(null)
+	_busy = true
+	_sfx.play(&"comprar")
+	_refresh()
+	if _hand.get_child_count() > 0:
+		var card: CardSprite = _hand.get_child(_hand.get_child_count() - 1)
+		var home := card.position
+		var turn := card.rotation
+		card.position = Vector2(PILE_X, PILE_Y[player]) - FACE_SIZE / 2
+		card.scale = Vector2.ONE * CARD_SCALE
+		card.rotation = PILE_TILT[player]
+		card.lift = 1.0
+		var flight := card.create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+		flight.tween_property(card, "position", home, 0.32)
+		flight.tween_property(card, "scale", Vector2.ONE * HAND_SCALE, 0.32)
+		flight.tween_property(card, "rotation", turn, 0.32)
+		await get_tree().create_timer(0.34, false).timeout
+	_busy = false
+	_refresh()
+	progressed.emit()
+
+
+func _highlight_targets(hand_index: int) -> void:
+	for target in _slots.size():
+		var valid := false
+		if hand_index >= 0 and _is_allowed(hand_index, target):
+			if target == DISCARD_TARGET:
+				valid = battle.can_discard(BattleManager.PLAYER, hand_index)
+			else:
+				valid = battle.can_play(BattleManager.PLAYER, hand_index, target)
+		_slots[target].highlighted = valid
+
+
+func _on_end_turn() -> void:
+	if _dragged or _busy or not _can_end_turn() or battle.can_draw(BattleManager.PLAYER):
+		return
+	_busy = true
+	_sfx.play(&"carimbo")
+	await _resolve_turn()
+	if not battle.is_over():
+		await _enemy_draw()
+		await get_tree().create_timer(ENEMY_DELAY, false).timeout
+		await _play_enemy_turn()
+		_refresh()
+		await get_tree().create_timer(ENEMY_DELAY, false).timeout
+		_enemy_target = ENEMY_REST
+		await _resolve_turn()
+	_busy = false
+	_refresh()
+	progressed.emit()
+
+
+func _enemy_lanes() -> Array:
+	var used: Array = []
+	for lane in Board.LANES:
+		used.append(battle.board.get_creature(BattleManager.ENEMY, lane))
+	return used
+
+
+# A mão tira do monte cada carta comprada e leva para o topo da tela.
+# O número do monte só cai quando ela agarra.
+func _enemy_draw() -> void:
+	var side := BattleManager.ENEMY
+	var pile := Vector2(PILE_X, PILE_Y[side])
+	while _held_draws > 0:
+		_enemy_target = _reach_for(pile)
+		await get_tree().create_timer(0.45, false).timeout
+		_enemy_hand.gripping = true
+		_sfx.play(&"comprar")
+		await get_tree().create_timer(0.15, false).timeout
+		_held_draws -= 1
+		_pile_counts[side].count = battle.decks[side].size() + _held_draws
+		_carry_card()
+		_enemy_target = HAND_TOP
+		await get_tree().create_timer(0.6, false).timeout
+		_enemy_hand.gripping = false
+		_carried.queue_free()
+		_carried = null
+	_enemy_target = ENEMY_REST
+
+
+# Para cada carta jogada: a mão busca no topo da tela, traz à mostra e baixa.
+func _enemy_reach(before: Array) -> void:
+	var after := _enemy_lanes()
+	var side := BattleManager.ENEMY
+	for lane in Board.LANES:
+		if after[lane] == null or after[lane] == before[lane]:
+			continue
+		_enemy_target = HAND_TOP
+		await get_tree().create_timer(0.55, false).timeout
+		_enemy_hand.gripping = true
+		_sfx.play(&"pegar")
+		_carry_card()
+		_enemy_target = _reach_for(_lane_center(side, lane))
+		await get_tree().create_timer(0.65, false).timeout
+		_enemy_hand.gripping = false
+		_carried.queue_free()
+		_carried = null
+		_sfx.play(&"baixar")
+		var creature: Creature = after[lane]
+		var turn: float = SCATTER[side][lane][1] * 1.2
+		_make_card(_table_cards, creature.data, _lane_center(side, lane), creature.hp, turn).flip_in()
+		await get_tree().create_timer(0.3, false).timeout
+	_enemy_target = ENEMY_REST
+	await _enemy_draw() # habilidades que compram cartas
+
+
+# A carta arquivada pega fogo onde foi solta.
+func _burn(card: CardData, at: Vector2) -> void:
+	var ghost := _make_card(self, card, at, -1, DISCARD_TILT, HAND_SCALE)
+	ghost.z_index = 2
+	ghost.lift = 0.4
+	create_tween().tween_property(ghost, "position", DISCARD_POS - FACE_SIZE / 2, 0.2)
+	ghost.burn_away(1.1)
+
+	var sparks := CPUParticles2D.new()
+	sparks.position = DISCARD_POS
+	sparks.z_index = 3
+	sparks.amount = 40
+	sparks.lifetime = 0.9
+	sparks.one_shot = true
+	sparks.explosiveness = 0.25
+	sparks.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	sparks.emission_rect_extents = CARD_SIZE / 2
+	sparks.direction = Vector2.UP
+	sparks.spread = 35.0
+	sparks.gravity = Vector2(0, -90)
+	sparks.initial_velocity_min = 20.0
+	sparks.initial_velocity_max = 80.0
+	sparks.scale_amount_min = 1.5
+	sparks.scale_amount_max = 4.0
+	var heat := Gradient.new()
+	heat.set_color(0, Color("ffd35a"))
+	heat.set_color(1, Color(0.7, 0.15, 0.02, 0.0))
+	sparks.color_ramp = heat
+	add_child(sparks)
+	sparks.finished.connect(sparks.queue_free)
+
+
+# Um ataque por vez, da primeira gaveta à última.
+func _resolve_turn() -> void:
+	battle.begin_combat()
+	_refresh()
+	for lane in Board.LANES:
+		if battle.will_attack(lane):
+			await _animate_attack(lane)
+	battle.finish_turn()
+	_refresh()
+	if not battle.is_over() and battle.active == BattleManager.PLAYER:
+		_candles.new_turn(battle.essence[BattleManager.PLAYER])
+
+
+func _animate_attack(lane: int) -> void:
+	var side := battle.active
+	var card: CardSprite = _table_nodes[Vector2i(side, lane)]
+	var home := card.position
+	var target := _lane_center(1 - side, lane)
+	card.move_to_front()
+	card.lift = 0.8
+
+	_sfx.play(&"ataque", 0.1)
+	var lunge := create_tween()
+	lunge.tween_property(card, "position", home.lerp(target - FACE_SIZE / 2, 0.65), 0.16).set_ease(Tween.EASE_IN)
+	await lunge.finished
+
+	var victim: CardSprite = _table_nodes.get(Vector2i(1 - side, lane))
+	var report := battle.attack(lane)
+	var text := "-%d" % report["damage"]
+	if report["direct"]:
+		text += " memória(s)"
+	_float_text(target, text, Color("ff6b5a"))
+	_sfx.play(&"derrubar" if report["killed"] else &"golpe")
+	if report["direct"]:
+		_sfx.play(&"apagar")
+	if victim:
+		var tear := TearMark.new(CARD_SIZE.y * 0.9)
+		tear.position = target
+		add_child(tear)
+	if report["killed"] and victim:
+		_table_nodes.erase(Vector2i(1 - side, lane))
+		_crumble(victim, target)
+		if side == BattleManager.ENEMY:
+			_react(&"perdeu")
+	_shake(9.0 if report["killed"] or report["direct"] else 4.0)
+	await get_tree().create_timer(HIT_STOP, false).timeout
+
+	var back := create_tween()
+	back.tween_property(card, "position", home, 0.18)
+	card.lift = 0.0
+	await back.finished
+	await get_tree().create_timer(0.25, false).timeout
+	_refresh()
+
+
+func _shake(strength: float) -> void:
+	if not Settings.shake:
+		return
+	var tween := create_tween()
+	for offset in [Vector2(0.6, 1.0), Vector2(-0.8, -0.5), Vector2(0.5, -0.3), Vector2(-0.2, 0.2), Vector2.ZERO]:
+		tween.tween_property(self, "position", offset * strength, 0.035)
+
+
+# A carta derrubada queima no lugar e solta cinzas.
+func _crumble(card: CardSprite, at: Vector2) -> void:
+	card.reparent(self) # sai da mesa antes de ela ser redesenhada
+	card.z_index = 2
+	card.burn_away(1.0)
+
+	var ashes := Ashes.new(CARD_SIZE / 2)
+	ashes.position = at
+	add_child(ashes)
+
+
+func _float_text(at: Vector2, text: String, color: Color) -> void:
+	var label := _add_label(self, at - Vector2(120, 20), 240)
+	label.text = text
+	label.add_theme_font_override("font", UiStyle.title_font(0.6))
+	label.add_theme_font_size_override("font_size", 38)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 8)
+	label.z_index = 3
+	var tween := label.create_tween()
+	tween.tween_property(label, "position:y", label.position.y - 50, 0.8)
+	tween.tween_callback(label.queue_free)
+
+
+func _refresh() -> void:
+	var player := BattleManager.PLAYER
+	var rival := BattleManager.ENEMY
+	_enemy_info.text = enemy.title
+	_candles.set_focus(battle.essence[player])
+	_candles.preview_cost = -1
+	_pile_counts[player].count = battle.decks[player].size()
+	_pile_counts[rival].count = battle.decks[rival].size() + _held_draws
+	var mine: DeckPile = _pile_counts[player]
+	var waiting: bool = battle.active == player and battle.pending_draw > 0 and battle.phase == BattleManager.Phase.PRINCIPAL
+	mine.calling = battle.can_draw(player) and _can_click_pile()
+	mine.note = "compre!" if mine.calling else ("mão cheia" if waiting and battle.hands[player].size() >= BattleManager.MAX_HAND else "")
+	_refresh_table()
+	_refresh_hand()
+	_end_button.disabled = _busy or battle.is_over() or not _can_end_turn() or battle.can_draw(player)
+	if not _low_said and not battle.is_over() and battle.decks[player].size() <= LOW_DECK:
+		_low_said = true
+		_react(&"monte")
+	if battle.is_over() and not _ended:
+		_ended = true
+		_voice.hush()
+		_sfx.play(&"vitoria" if battle.winner == player else &"derrota", 0.0)
+		_show_result()
+
+
+func _refresh_table() -> void:
+	_clear(_table_cards)
+	_table_nodes.clear()
+	_preview.visible = false
+	for side in 2:
+		for lane in Board.LANES:
+			var creature := battle.board.get_creature(side, lane)
+			if creature == null:
+				continue
+			var turn: float = SCATTER[side][lane][1] * 1.2
+			var card := _make_card(_table_cards, creature.data, _lane_center(side, lane), creature.hp, turn)
+			_table_nodes[Vector2i(side, lane)] = card
+			if _evolved.has(Vector2i(side, lane)):
+				card.modulate = Color(3, 3, 2)
+				card.create_tween().tween_property(card, "modulate", Color.WHITE, 0.7)
+	_evolved.clear()
+
+
+func _refresh_hand() -> void:
+	_hovered = null
+	_dragged = null
+	_clear(_hand)
+	var cards: Array = battle.hands[BattleManager.PLAYER]
+	var spacing := minf(FAN_STEP, HAND_WIDTH / maxi(cards.size(), 1))
+	for i in cards.size():
+		var offset := i - (cards.size() - 1) / 2.0
+		# Leque: as pontas descem e inclinam.
+		var center := Vector2(640 + offset * spacing, HAND_Y + offset * offset * 5.0)
+		var view := _make_card(_hand, cards[i], center, -1, offset * FAN_TURN, HAND_SCALE)
+		view.set_meta("hand_index", i)
+		view.set_meta("turn", offset * FAN_TURN)
+
+
+func _clear(node: Node) -> void:
+	for child in node.get_children():
+		node.remove_child(child)
+		child.queue_free()

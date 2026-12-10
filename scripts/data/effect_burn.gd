@@ -1,0 +1,10 @@
+class_name EffectBurn
+extends Effect
+
+
+func on_summon(battle: BattleManager, side: int, _lane: int) -> void:
+	battle.burn(1 - side, amount)
+
+
+func describe() -> String:
+	return "Scare: foe forgets %d" % amount

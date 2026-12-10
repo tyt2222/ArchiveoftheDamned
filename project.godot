@@ -1,0 +1,23 @@
+config_version=5
+
+[application]
+
+config/name="O Arquivo dos Esquecidos"
+run/main_scene="res://scenes/tutorial/tutorial.tscn"
+config/features=PackedStringArray("4.2")
+
+[autoload]
+
+RunState="*res://scripts/run/run_state.gd"
+Settings="*res://scripts/ui/settings_menu.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
