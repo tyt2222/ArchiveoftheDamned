@@ -2,7 +2,6 @@ extends Control
 
 # Tela de título: o nome e as opções como fichas de arquivo sobre a mesa.
 const TABLE := preload("res://art/fundo/mesa.png")
-const LOGO := preload("res://art/logo/mao.png")
 const MAP_SCENE := "res://scenes/map/map.tscn"
 const TUTORIAL_SCENE := "res://scenes/tutorial/tutorial.tscn"
 const LEFT := 350.0 # centro da coluna do nome
@@ -59,7 +58,6 @@ func _ready() -> void:
 	_art.size = Vector2(1280, 720)
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_art.draw.connect(_draw_art)
-	_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS # a mão é grande; reduzida, sem mipmaps a hachura cintila
 	add_child(_art)
 	_build_cards()
 	_deal()
@@ -69,8 +67,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	var flicker := sin(_time * 7.0) * 0.04 + sin(_time * 13.0) * 0.02
 	_light.set_lights([
-		{"at": Vector2(LEFT, 300), "radius": 520.0, "strength": 0.7 + flicker * 0.5},
-		{"at": Vector2(LEFT, 140), "radius": 380.0, "strength": 0.6},
+		{"at": Vector2(LEFT, 330), "radius": 520.0, "strength": 0.9 + flicker * 0.5},
 		{"at": Vector2(CARD_X + 180, 360), "radius": 480.0, "strength": 0.5 + flicker * 0.5},
 	])
 	_art.queue_redraw()
@@ -193,13 +190,12 @@ func _confirm_loss(text: String, action: Callable) -> void:
 
 
 func _draw_art() -> void:
-	_art.draw_texture_rect(LOGO, Rect2(LEFT - 75, 24, 150, 204), false)
 	var font := UiStyle.title_font(0.7)
-	for line in [["Archive", 318.0, 92], ["of the Damned", 372.0, 44]]:
+	for line in [["Archive", 348.0, 92], ["of the Damned", 402.0, 44]]:
 		_art.draw_string_outline(font, Vector2(0, line[1]), line[0], HORIZONTAL_ALIGNMENT_CENTER, LEFT * 2, line[2], 12, Color("140c07"))
 		_art.draw_string(font, Vector2(0, line[1]), line[0], HORIZONTAL_ALIGNMENT_CENTER, LEFT * 2, line[2], UiStyle.CHALK)
 	# Filete com um losango de cera no meio.
-	var rule_y := 400.0
+	var rule_y := 430.0
 	_art.draw_line(Vector2(LEFT - 150, rule_y), Vector2(LEFT - 14, rule_y), Color(UiStyle.CHALK, 0.55), 2.0)
 	_art.draw_line(Vector2(LEFT + 14, rule_y), Vector2(LEFT + 150, rule_y), Color(UiStyle.CHALK, 0.55), 2.0)
 	var mid := Vector2(LEFT, rule_y)
