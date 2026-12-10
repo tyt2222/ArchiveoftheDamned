@@ -78,6 +78,21 @@ func tear_open(heal: bool) -> void:
 		tween.tween_method(set_tear, 1.0, 0.0, 0.2).set_ease(Tween.EASE_IN)
 
 
+# A lembrança que fica mais nítida entra em foco. `done` é quanto do caminho já passou.
+func focus_in(done: float, seconds: float) -> void:
+	var left := 1.0 - done
+	_material.set_shader_parameter("blur", left)
+	modulate = Color.WHITE.lerp(Color(1.7, 1.55, 1.2), left)
+	var tween := create_tween().set_parallel()
+	tween.tween_method(func(value: float) -> void: _material.set_shader_parameter("blur", value), left, 0.0, seconds * left)
+	tween.tween_property(self, "modulate", Color.WHITE, seconds * left)
+
+
+func set_wear(amount: float, seed_value: float) -> void:
+	_material.set_shader_parameter("wear", clampf(amount, 0.0, 1.0))
+	_material.set_shader_parameter("wear_seed", seed_value)
+
+
 func burn_away(seconds: float) -> void:
 	var tween := create_tween()
 	tween.tween_method(func(value: float) -> void: _material.set_shader_parameter("burn", value), 0.0, 1.0, seconds)

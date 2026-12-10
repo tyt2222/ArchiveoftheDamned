@@ -12,7 +12,7 @@ const VOLUME := { # em decibéis
 	&"passar": -32.0, &"pegar": -23.0, &"baixar": -16.0, &"negado": -10.0, &"comprar": -9.0,
 	&"queimar": -4.0, &"carimbo": -5.0, &"golpe": -2.0, &"derrubar": -6.0, &"apagar": -6.0,
 	&"nitida": -9.0, &"vitoria": -13.0, &"derrota": -6.0, &"tapa": 0.0,
-	&"ataque": -12.0, &"virar": -14.0, &"caco": -14.0, &"recolher": -12.0, &"balanca": -16.0, &"mesa": -10.0,
+	&"coracao": -7.0, &"ataque": -12.0, &"virar": -14.0, &"caco": -14.0, &"recolher": -12.0, &"balanca": -16.0, &"mesa": -10.0,
 }
 const MAX_VARIANTS := 8
 
@@ -86,6 +86,12 @@ func _make(sound: StringName) -> AudioStreamWAV:
 			return _soft_tap(0.14, 130.0)
 		&"tapa":
 			return _hit(0.35, 70.0, 14.0, 0.7, 55.0)
+		&"coracao": # duas pancadas graves
+			return _render(0.6, func(t: float) -> float:
+				var first := sin(TAU * 58.0 * t) * exp(-t * 20.0) * minf(t * 150.0, 1.0)
+				var since := t - 0.24
+				var second := 0.0 if since < 0.0 else sin(TAU * 48.0 * since) * exp(-since * 22.0) * minf(since * 150.0, 1.0) * 0.7
+				return first + second)
 		&"carimbo":
 			return _hit(0.22, 105.0, 22.0, 0.35, 90.0)
 		&"golpe":

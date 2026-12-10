@@ -10,6 +10,9 @@ uniform float tear = 0.0; // quanto as duas metades estão afastadas
 uniform float tear_cut = 0.0; // até onde a fenda já desceu (0 = carta inteira)
 uniform float tear_slant = 0.5;
 uniform float tear_seed = 0.0;
+uniform float blur = 0.0; // 1 = lembrança ainda fora de foco
+uniform float wear : hint_range(0.0, 1.0) = 0.0; // quanto da vida já se foi
+uniform float wear_seed = 0.0;
 
 const float GROW = 1.3;
 const float DISTANCE = 900.0;
@@ -70,6 +73,16 @@ void fragment() {
 		discard;
 	}
 	vec4 color = texture(TEXTURE, uv);
+	// Fora de foco: média de pontos em espiral em volta de cada ponto.
+	if (blur > 0.0) {
+		vec4 sum = vec4(0.0);
+		for (int i = 0; i < 32; i++) {
+			float angle = float(i) * 2.39996;
+			float reach = sqrt((float(i) + 0.5) / 32.0) * blur * 0.09;
+			sum += texture(TEXTURE, uv + vec2(cos(angle), sin(angle) * 0.714) * reach);
+		}
+		color = sum / 32.0;
+	}
 
 	// A face que se afasta da luz escurece um pouco.
 	color.rgb *= 1.0 - tilt_y * 0.25 + tilt_x * 0.2;
@@ -87,6 +100,34 @@ void fragment() {
 			color.rgb = mix(color.rgb, vec3(0.97, 0.93, 0.82), shown);
 		} else {
 			color.rgb *= 1.0 - (1.0 - smoothstep(fibre, fibre + 14.0, away)) * 0.45 * shown;
+		}
+	}
+
+	// Carta machucada: rasgos que entram pelas laterais e papel amassado, até ela morrer.
+	if (wear > 0.0) {
+		float crumple = noise(uv * vec2(5.0, 7.0) + wear_seed) - noise(uv * vec2(5.0, 7.0) + wear_seed + vec2(0.12));
+		color.rgb *= 1.0 + crumple * wear * 1.3;
+		for (int i = 0; i < 3; i++) {
+			if (float(i) >= wear * 4.0) {
+				break;
+			}
+			float r = hash(vec2(wear_seed, float(i) + 1.0));
+			float inward = i == 1 ? 1.0 - uv.x : uv.x; // o segundo vem pela direita
+			float reach = (0.18 + wear * 0.36) * (0.8 + 0.4 * r);
+			if (inward < reach) {
+				float line = 0.24 + float(i) * 0.25 + inward * (r - 0.5) * 0.6 + (noise(vec2(inward * 24.0, wear_seed + float(i) * 7.0)) - 0.5) * 0.06;
+				float away = abs(uv.y - line);
+				float taper = 1.0 - inward / reach;
+				float gap = taper * (0.014 + wear * 0.032);
+				if (away < gap) {
+					discard;
+				}
+				if (away < gap + 0.004 + taper * 0.012) {
+					color.rgb = vec3(0.97, 0.93, 0.82);
+				} else if (away < gap + 0.04) {
+					color.rgb *= 0.72;
+				}
+			}
 		}
 	}
 

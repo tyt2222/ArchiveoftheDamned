@@ -9,6 +9,7 @@ const SLOW_SPEED := 0.3 # velocidade do golpe que decide o duelo
 const SLOW_ZOOM := 1.18
 const TIP_DELAY := 0.35 # tempo parado sobre a carta até o bilhete aparecer
 const LOW_DECK := 5
+const FOCUS_TIME := 1.5 # a carta evoluída entrando em foco
 const TABLE := preload("res://art/fundo/mesa.png")
 const FACE_SIZE := CardFace.SIZE
 const CARD_SCALE := 0.28 # cartas na mesa
@@ -53,6 +54,8 @@ var enemy: EnemyData
 var _table: TextureRect
 var _busy := false
 var _evolved: Array = []
+var _focusing := {} # gaveta -> quando a carta dali começou a entrar em foco
+var _danger := DangerPulse.new()
 var _slots: Array = []
 var _table_cards: Control
 var _table_nodes := {}
@@ -459,6 +462,8 @@ func _build_hud() -> void:
 	shade.size = _preview.size - Vector2(12, 12)
 	_preview.add_child(shade)
 	add_child(_preview)
+	add_child(_danger)
+	_danger.beat.connect(func() -> void: _sfx.play(&"coracao", 0.0))
 	add_child(_forecast)
 	add_child(_tip)
 	_enemy_info = _add_tag(Vector2(542, 14), Vector2(200, 42), 18)
@@ -1047,6 +1052,9 @@ func _refresh() -> void:
 	_refresh_table()
 	_refresh_hand()
 	_end_button.disabled = _busy or battle.is_over() or not _can_end_turn() or battle.can_draw(player)
+	var left: int = battle.decks[player].size()
+	_danger.level = 0.0 if battle.is_over() or left > LOW_DECK else 1.0 - (left - 1) * 0.12
+	_danger.period = 1.25 if left > 2 else 0.85
 	if not _low_said and not battle.is_over() and battle.decks[player].size() <= LOW_DECK:
 		_low_said = true
 		_react(&"monte")
@@ -1061,6 +1069,10 @@ func _refresh_table() -> void:
 	_clear(_table_cards)
 	_table_nodes.clear()
 	_preview.visible = false
+	# A mesa é redesenhada várias vezes: o foco continua de onde estava.
+	var now := Time.get_ticks_msec()
+	for spot in _evolved:
+		_focusing[spot] = now
 	for side in 2:
 		for lane in Board.LANES:
 			var creature := battle.board.get_creature(side, lane)
@@ -1069,9 +1081,14 @@ func _refresh_table() -> void:
 			var turn: float = SCATTER[side][lane][1] * 1.2
 			var card := _make_card(_table_cards, creature.data, _lane_center(side, lane), creature.hp, turn)
 			_table_nodes[Vector2i(side, lane)] = card
-			if _evolved.has(Vector2i(side, lane)):
-				card.modulate = Color(3, 3, 2)
-				card.create_tween().tween_property(card, "modulate", Color.WHITE, 0.7)
+			card.set_wear(1.0 - float(creature.hp) / creature.data.hp, float(creature.get_instance_id() % 89))
+			var spot := Vector2i(side, lane)
+			if _focusing.has(spot):
+				var done: float = (now - _focusing[spot]) / (FOCUS_TIME * 1000.0)
+				if done < 1.0:
+					card.focus_in(done, FOCUS_TIME)
+				else:
+					_focusing.erase(spot)
 	_evolved.clear()
 
 

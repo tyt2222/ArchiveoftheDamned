@@ -2,13 +2,13 @@ class_name Mood
 extends RefCounted
 
 # O clima de cada tela: os três tons da mesa, a cor da penumbra e a cor das luzes.
-# Sombras frias, verde-azuladas; o que a luz alcança puxa para o vermelho.
+# A madeira é sempre marrom; cada tela muda só o tom. Os rivais têm fundos próprios.
 const GRADE := preload("res://scripts/ui/table_grade.gdshader")
 const PRESETS := {
-	&"duelo": {"shadow": Color("142420"), "mid": Color("4a7a6e"), "high": Color("d09a68"), "ambient": Color(0.8, 1.08, 1.05), "lamp": Color(1.0, 0.56, 0.4)},
-	&"mapa": {"shadow": Color("121c24"), "mid": Color("456a7a"), "high": Color("c2b394"), "ambient": Color(0.82, 1.0, 1.15), "lamp": Color(1.0, 0.7, 0.48)},
-	&"loja": {"shadow": Color("1e180c"), "mid": Color("6a6238"), "high": Color("dcb070"), "ambient": Color(1.05, 1.0, 0.82), "lamp": Color(1.0, 0.72, 0.45)},
-	&"menu": {"shadow": Color("121e1c"), "mid": Color("3c6058"), "high": Color("b09070"), "ambient": Color(0.85, 1.05, 1.05), "lamp": Color(1.0, 0.72, 0.52)},
+	&"duelo": {"shadow": Color("170e08"), "mid": Color("5c3b25"), "high": Color("c8945e"), "ambient": Color(1.06, 0.95, 0.86), "lamp": Color(1.0, 0.66, 0.45)},
+	&"mapa": {"shadow": Color("120d0a"), "mid": Color("4b3728"), "high": Color("b89a72"), "ambient": Color(1.02, 0.96, 0.9), "lamp": Color(1.0, 0.72, 0.5)},
+	&"loja": {"shadow": Color("191007"), "mid": Color("664523"), "high": Color("d8a864"), "ambient": Color(1.08, 0.97, 0.82), "lamp": Color(1.0, 0.72, 0.45)},
+	&"menu": {"shadow": Color("110a07"), "mid": Color("412a1b"), "high": Color("a87c54"), "ambient": Color(1.05, 0.95, 0.88), "lamp": Color(1.0, 0.72, 0.52)},
 }
 
 

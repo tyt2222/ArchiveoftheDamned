@@ -1,11 +1,11 @@
 shader_type canvas_item;
 
 // Acabamento da tela inteira, como uma estampa: traço a tinta nos contornos,
-// sombras verde-azuladas, luzes cor de pergaminho, vermelho em destaque e grão de papel.
+// sombras amarronzadas, luzes cor de pergaminho, vermelho em destaque e grão de papel.
 uniform sampler2D screen : hint_screen_texture, filter_linear;
 uniform float strength : hint_range(0.0, 1.0) = 1.0;
 uniform float ink = 0.28; // quanto os contornos escurecem
-uniform vec3 shadow_tint = vec3(0.0, 0.032, 0.036); // somado às sombras
+uniform vec3 shadow_tint = vec3(0.022, 0.012, 0.006); // somado às sombras
 uniform vec3 light_tint = vec3(1.035, 0.99, 0.9); // multiplica as luzes
 uniform float muted = 0.84; // saturação do que não é vermelho
 uniform float blotch = 0.07; // manchas largas de tinta
