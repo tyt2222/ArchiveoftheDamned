@@ -88,11 +88,6 @@ func focus_in(done: float, seconds: float) -> void:
 	tween.tween_property(self, "modulate", Color.WHITE, seconds * left)
 
 
-func set_wear(amount: float, seed_value: float) -> void:
-	_material.set_shader_parameter("wear", clampf(amount, 0.0, 1.0))
-	_material.set_shader_parameter("wear_seed", seed_value)
-
-
 func burn_away(seconds: float) -> void:
 	var tween := create_tween()
 	tween.tween_method(func(value: float) -> void: _material.set_shader_parameter("burn", value), 0.0, 1.0, seconds)

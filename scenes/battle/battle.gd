@@ -1081,7 +1081,6 @@ func _refresh_table() -> void:
 			var turn: float = SCATTER[side][lane][1] * 1.2
 			var card := _make_card(_table_cards, creature.data, _lane_center(side, lane), creature.hp, turn)
 			_table_nodes[Vector2i(side, lane)] = card
-			card.set_wear(1.0 - float(creature.hp) / creature.data.hp, float(creature.get_instance_id() % 89))
 			var spot := Vector2i(side, lane)
 			if _focusing.has(spot):
 				var done: float = (now - _focusing[spot]) / (FOCUS_TIME * 1000.0)
