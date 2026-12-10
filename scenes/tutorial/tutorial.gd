@@ -25,7 +25,7 @@ var _enemy_turns := 0
 var _waiting_click := false
 var _line := 0 # conta as falas, para um fim automático não atingir a seguinte
 var _draws_taught := 0
-var _cover: TextureRect
+var _cover := ColorRect.new() # o escuro dos olhos fechados
 var _bubble: SpeechBubble
 var _choices: VBoxContainer
 var _spot := Spotlight.new()
@@ -67,10 +67,13 @@ func _build_overlay() -> void:
 	add_child(_spot)
 	_preview.z_index = 6
 
-	# A mesa vazia, que começa no escuro.
-	_cover = _make_table_picture()
-	_cover.material.set_shader_parameter("own_light", 1.0)
-	_cover.modulate = Color.BLACK
+	# A mesa vazia, com a mesma luz da luta, que começa no escuro.
+	for item in _board_items():
+		item.visible = false
+	_cover.color = Color.BLACK
+	_cover.position = Vector2(-24, -24)
+	_cover.size = Vector2(1328, 768)
+	_cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_cover.z_index = 5
 	add_child(_cover)
 
@@ -114,7 +117,7 @@ func _wake_up() -> void:
 	var blink := create_tween()
 	# Os olhos abrem e fecham até a mesa entrar em foco.
 	for light in [0.45, 0.05, 0.75, 0.2, 1.0]:
-		blink.tween_property(_cover, "modulate", Color(light, light, light), 0.35)
+		blink.tween_property(_cover, "color:a", 1.0 - light, 0.35)
 	await blink.finished
 	await _wait(0.3)
 
@@ -141,6 +144,13 @@ func _slap() -> void:
 	await _wait(0.4)
 
 
+# O que está sobre a mesa e só aparece quando o jogo começa.
+func _board_items() -> Array:
+	var items: Array = get_children().filter(func(node: Node) -> bool: return node is SlotView or node is DeckPile)
+	items.append_array([_table_cards, _hand, _candles])
+	return items
+
+
 # A mão se recolhe para o canto e o tabuleiro aparece.
 func _reveal_board() -> void:
 	_bubble.visible = false
@@ -151,10 +161,13 @@ func _reveal_board() -> void:
 	back.tween_property(_enemy_hand, "scale", Vector2.ONE * HAND_ART_SCALE, 0.6)
 	await back.finished
 	_hand_scripted = false
-	var fade := create_tween()
-	fade.tween_property(_cover, "modulate:a", 0.0, 0.9)
-	await fade.finished
 	_cover.visible = false
+	var fade := create_tween().set_parallel()
+	for item in _board_items():
+		item.visible = true
+		item.modulate.a = 0.0
+		fade.tween_property(item, "modulate:a", 1.0, 0.9)
+	await fade.finished
 	_enemy_hand.z_index = 5 # a mão que ensina fica sempre iluminada
 	_actions.visible = true
 

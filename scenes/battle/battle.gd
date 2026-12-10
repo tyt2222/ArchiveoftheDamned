@@ -302,7 +302,7 @@ func _build_table() -> void:
 func _process(delta: float) -> void:
 	var lamps: Array = [{"at": Vector2(640, 330), "radius": 640.0, "strength": 0.62}, {"at": Vector2(640, 660), "radius": 400.0, "strength": 0.34}]
 	if is_instance_valid(_candles):
-		_light.set_lights(lamps + _candles.light_points())
+		_light.set_lights(lamps + (_candles.light_points() if _candles.visible else []))
 	if _tip_card != null and _tip_wait > 0.0:
 		_tip_wait -= delta
 		if _tip_wait <= 0.0:
