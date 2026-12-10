@@ -7,6 +7,7 @@ const TEXTURE := preload("res://art/maos/npc.png")
 const POINTING := preload("res://art/maos/npc_apontando.png") # mesmo enquadramento
 const POINT_TIP := Vector2(578, 1625) # ponta do indicador na imagem apontando
 const SHADOW := preload("res://scenes/hand/hand_shadow.gdshader")
+static var INKED := Mood.engraving(0.2, 0.7, Color(0.89, 0.8, 0.62), 26.0) # a foto da mão vira gravura, como o logo
 const SHADOW_OFFSET := Vector2(38, 48) # na tela, com a mão na altura normal
 const CELL := 24.0
 # Distância do fim do braço até a ponta dos dedos: a mão nunca desce mais que isso.
@@ -68,6 +69,7 @@ func _ready() -> void:
 	_shadow_pointer.material = _dark
 	body.add_child(_shadow_pointer)
 	_mesh = _build_mesh()
+	_mesh.material = INKED
 	body.add_child(_mesh)
 	body.add_child(skeleton)
 	_bind(_mesh, skeleton, arm)
@@ -76,6 +78,7 @@ func _ready() -> void:
 	_pointer.texture = POINTING
 	_pointer.centered = false
 	_pointer.visible = false
+	_pointer.material = INKED
 	body.add_child(_pointer)
 	_last_position = position
 

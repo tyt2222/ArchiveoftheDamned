@@ -78,7 +78,7 @@ func _write(font: Font, text: String, at: Vector2, width: float, font_size: int,
 	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, color)
 
 
-# Folha com borda irregular, manchas, fibras e beiradas queimadas de tempo.
+# Folha com borda irregular, poucas manchas e beiradas queimadas de tempo.
 func _draw_paper(color: Color) -> void:
 	var edge := PackedVector2Array()
 	var corners := [Vector2(5, 5), Vector2(SIZE.x - 5, 5), SIZE - Vector2(5, 5), Vector2(5, SIZE.y - 5)]
@@ -89,16 +89,11 @@ func _draw_paper(color: Color) -> void:
 	edge.append(edge[0])
 	for layer in [[26.0, 0.07], [16.0, 0.10], [8.0, 0.16]]:
 		draw_polyline(edge, Color(0.35, 0.18, 0.06, layer[1]), layer[0], true)
-	for i in 34:
-		var at := Vector2(_random.randf_range(24, SIZE.x - 24), _random.randf_range(24, SIZE.y - 24))
-		draw_circle(at, _random.randf_range(4, 28), Color(0.45, 0.25, 0.08, _random.randf_range(0.02, 0.07)))
-	for i in 900:
-		var dot := Vector2(_random.randf_range(8, SIZE.x - 8), _random.randf_range(8, SIZE.y - 8))
-		var shade := Color(0.25, 0.13, 0.04, 0.2) if i % 3 > 0 else Color(1.0, 0.93, 0.75, 0.25)
-		draw_rect(Rect2(dot, Vector2(2, 2)), shade)
-	for i in 40:
-		var fiber := Vector2(_random.randf_range(16, SIZE.x - 30), _random.randf_range(16, SIZE.y - 16))
-		draw_line(fiber, fiber + Vector2(_random.randf_range(5, 16), _random.randf_range(-3, 3)), Color(0.3, 0.16, 0.05, 0.18), 1.0)
+	# Duas ou três manchas largas e fracas de umidade; nada de pontinhos espalhados.
+	for i in 3:
+		var at := Vector2(_random.randf_range(60, SIZE.x - 60), _random.randf_range(60, SIZE.y - 60))
+		for ring in 6:
+			draw_circle(at, 70.0 - ring * 9.0, Color(0.45, 0.27, 0.1, 0.018))
 	draw_polyline(edge, INK, 4.0, true)
 
 

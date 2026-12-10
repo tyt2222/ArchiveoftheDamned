@@ -51,8 +51,10 @@ func _ready() -> void:
 	table.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	table.size = Vector2(1280, 720)
+	table.material = Mood.grade(&"menu")
 	add_child(table)
 	add_child(_light)
+	Mood.light(_light, &"menu")
 	_add_dust()
 	_art.size = Vector2(1280, 720)
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -26,6 +26,9 @@ const MAX_ON_PAN := 12
 const PAN_ZONE := Vector2(112, 76)
 
 var _meta := {}
+# As fotos do mercador e o render da balança viram gravura, como o logo.
+var _skin := Mood.engraving(0.05, 0.62, Color(0.89, 0.8, 0.62), 26.0)
+var _brass := Mood.engraving(0.28, 0.9, Color(0.98, 0.84, 0.56), 9.0)
 var _faces := CardFaces.new()
 var _sfx := Sfx.new()
 var _scale_root := Node2D.new()
@@ -59,8 +62,10 @@ func _ready() -> void:
 	theme = UiStyle.theme()
 	add_child(_faces)
 	add_child(_sfx)
+	add_child(Mood.backdrop(BACKGROUND, &"loja"))
 	var light := TableLight.new(0.4)
-	add_child(light) # o fundo fica na penumbra; a balança e as mãos ficam por cima
+	add_child(light)
+	Mood.light(light, &"loja") # o fundo fica na penumbra; a balança e as mãos ficam por cima
 	light.set_lights([
 		{"at": SCALE_AT + Vector2(0, 120), "radius": 560.0, "strength": 0.65},
 		{"at": Vector2(150, 320), "radius": 300.0, "strength": 0.5},
@@ -92,6 +97,7 @@ func _piece(name: String) -> Sprite2D:
 	var sprite := Sprite2D.new()
 	sprite.texture = load(PART % name)
 	sprite.centered = false
+	sprite.material = _brass
 	return sprite
 
 
@@ -163,6 +169,7 @@ func _build_hands() -> void:
 	for side in 2:
 		var hand := Sprite2D.new()
 		hand.texture = HAND
+		hand.material = _skin
 		hand.centered = false
 		hand.offset = -HAND_TIP
 		hand.scale = Vector2(HAND_SCALE * (1.0 if side == 0 else -1.0), HAND_SCALE)
@@ -501,7 +508,6 @@ func _leave_shop() -> void:
 
 
 func _draw() -> void:
-	draw_texture_rect(BACKGROUND, Rect2(-24, -24, 1328, 768), false)
 	for offer: Dictionary in _offers:
 		if offer["sold"] or _offers.find(offer) == _on_left:
 			continue

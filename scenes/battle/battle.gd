@@ -211,6 +211,7 @@ func _build_table() -> void:
 		_add_pile(side)
 	_slots.append(_add_slot(DISCARD_POS, "Arquivar\n+1 foco", DISCARD_TILT))
 	add_child(_light) # a mesa fica na penumbra; as cartas e as mãos ficam por cima
+	Mood.light(_light, &"duelo")
 
 	_table_cards = _add_layer()
 	_enemy_hand = HandRig.new()
@@ -291,6 +292,7 @@ func _make_table_picture() -> TextureRect:
 	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	table.position = Vector2(-24, -24)
 	table.size = Vector2(1328, 768)
+	table.material = Mood.grade(&"duelo")
 	return table
 
 

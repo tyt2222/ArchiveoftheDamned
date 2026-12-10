@@ -46,7 +46,9 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_back = _faces.texture(null)
 	_build_ink()
+	add_child(Mood.backdrop(TABLE, &"mapa"))
 	add_child(_light)
+	Mood.light(_light, &"mapa")
 	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.size = Vector2(1280, 720)
 	_hud.draw.connect(_draw_hud)
@@ -168,7 +170,6 @@ func _arrived(room: Dictionary) -> float:
 
 
 func _draw() -> void:
-	draw_texture_rect(TABLE, Rect2(-24, -24, 1328, 768), false)
 	var open := RunState.available()
 	var passed := _passed()
 	for room in RunState.map:

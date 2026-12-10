@@ -24,11 +24,21 @@ static func title_font(weight := 0.35) -> Font:
 		return font)
 
 
+# Letra dos botões: condensada e pesada.
+static func button_font() -> Font:
+	return _font("button", func() -> Font:
+		var font := FontVariation.new()
+		font.base_font = load("res://art/fontes/oswald.ttf")
+		font.variation_opentype = {"wght": 600}
+		font.spacing_glyph = 1
+		return font)
+
+
 static func typed_font() -> Font:
 	return _font("typed", func() -> Font: return load("res://art/fontes/maquina.ttf"))
 
 
-static func _font(key: String, make: Callable) -> Font:
+static func _font(key: String, make: Callable) -> Resource:
 	if not _fonts.has(key):
 		_fonts[key] = make.call()
 	return _fonts[key]
@@ -68,42 +78,26 @@ static func draw_paper(canvas: CanvasItem, rect: Rect2, color: Color, seed_value
 	canvas.draw_colored_polygon(edge, Color(0, 0, 0, 0.42))
 	canvas.draw_set_transform(Vector2.ZERO)
 	canvas.draw_colored_polygon(edge, color)
-	for i in int(rect.get_area() / 220.0):
-		var dot := Vector2(random.randf_range(rect.position.x + 4, rect.end.x - 5), random.randf_range(rect.position.y + 4, rect.end.y - 5))
-		canvas.draw_rect(Rect2(dot, Vector2(2, 2)), Color(0.3, 0.16, 0.05, 0.2))
 	edge.append(edge[0])
 	canvas.draw_polyline(edge, Color(0.35, 0.18, 0.06, 0.22), 9.0, true)
 	canvas.draw_polyline(edge, INK, 3.0, true)
 
 
-# Etiqueta de papel mais leve, para botões: sombra curta, borda fina e um filete por dentro.
-# `marked` põe dois losangos de cera nas pontas (opção selecionada).
-static func draw_tag(canvas: CanvasItem, rect: Rect2, color: Color, seed_value: int, lift: float, marked: bool) -> void:
-	var random := RandomNumberGenerator.new()
-	random.seed = seed_value
-	var corners := [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
-	var edge := PackedVector2Array()
-	for i in 4:
-		var from: Vector2 = corners[i]
-		var to: Vector2 = corners[(i + 1) % 4]
-		var steps := maxi(int(from.distance_to(to) / 30.0), 2)
-		for step in steps:
-			edge.append(from.lerp(to, float(step) / steps) + Vector2(random.randf_range(-1.0, 1.0), random.randf_range(-1.0, 1.0)))
-	canvas.draw_set_transform(Vector2(2, 3) + Vector2(2, 3) * lift)
-	canvas.draw_colored_polygon(edge, Color(0, 0, 0, (0.3 + 0.12 * lift) * color.a))
-	canvas.draw_set_transform(Vector2.ZERO)
-	canvas.draw_colored_polygon(edge, color)
-	canvas.draw_rect(Rect2(rect.position + Vector2(3, 3), Vector2(rect.size.x - 6, rect.size.y * 0.42)), Color(1.0, 0.97, 0.86, 0.1))
-	for i in int(rect.get_area() / 420.0):
-		var dot := Vector2(random.randf_range(rect.position.x + 4, rect.end.x - 5), random.randf_range(rect.position.y + 4, rect.end.y - 5))
-		canvas.draw_rect(Rect2(dot, Vector2(2, 2)), Color(0.3, 0.16, 0.05, 0.13))
-	canvas.draw_rect(rect.grow(-5), Color(INK, 0.22), false, 1.0)
-	edge.append(edge[0])
-	canvas.draw_polyline(edge, Color(INK, 0.8 * color.a), 1.6, true)
-	if marked:
+# Placa escura de madeira para botões: a textura da própria mesa, bem escurecida, com filete por dentro.
+# `marked` acende o filete e põe dois losangos nas pontas (opção selecionada).
+static func draw_plate(canvas: CanvasItem, rect: Rect2, accent: Color, lift: float, marked: bool, dim: bool) -> void:
+	canvas.draw_rect(Rect2(rect.position + Vector2(3, 4) + Vector2(2, 3) * lift, rect.size), Color(0, 0, 0, 0.5))
+	var wood: Texture2D = _font("wood", func() -> Texture2D: return load("res://art/fundo/mesa.png"))
+	var region := Rect2(Vector2(fposmod(rect.size.x * 37.0, 900.0), fposmod(rect.size.y * 53.0, 600.0)), rect.size * 1.6)
+	var shade := 0.3 if dim else 0.5 + 0.18 * lift
+	canvas.draw_texture_rect_region(wood, rect, region, Color(shade, shade * 0.93, shade * 0.86))
+	canvas.draw_rect(rect, Color(0.02, 0.01, 0.0), false, 2.0)
+	var rule := Color(accent, (0.75 if marked else 0.4) * (0.4 if dim else 1.0))
+	canvas.draw_rect(rect.grow(-4), rule, false, 1.0)
+	if marked and not dim:
 		for x in [rect.position.x + 11, rect.end.x - 11]:
 			var at := Vector2(x, rect.get_center().y)
-			canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -5), at + Vector2(4, 0), at + Vector2(0, 5), at + Vector2(-4, 0)]), WAX)
+			canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -4), at + Vector2(3.5, 0), at + Vector2(0, 4), at + Vector2(-3.5, 0)]), accent)
 
 
 # Duas setas de cera dos lados de `center`: o controle que o teclado está ajustando.
