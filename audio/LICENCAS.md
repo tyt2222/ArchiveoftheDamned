@@ -2,10 +2,11 @@
 
 Todos os sons e trilhas abaixo são de domínio público (CC0). Não exigem crédito; ficam listados para referência.
 Foram apenas aparados, nivelados e convertidos para .ogg (ver `tools/preparar_audio.py`).
+A carta destruída (derrubar) é uma mistura dos sons de golpe, papel rasgando e fogo.
 
 - Cartas (passar, pegar, baixar, comprar, caco, recolher): Kenney, "Casino Audio" — https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips
 - Livro e golpe de carimbo (virar, carimbo, balança, recolher): Kenney, "RPG Audio" — https://opengameart.org/content/50-rpg-sound-effects
-- Madeira e metal (golpe, tapa, derrubar, negado, nitida, balanca, mesa): rubberduck, "100 CC0 metal and wood SFX" — https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+- Madeira e metal (golpe, tapa, negado, nitida, balanca, mesa): rubberduck, "100 CC0 metal and wood SFX" — https://opengameart.org/content/100-cc0-metal-and-wood-sfx
 - Papel (apagar, queimar): Luckius, "Various Paper Sound Effects" — https://opengameart.org/content/various-paper-sound-effects
 - Fogo (queimar): AntumDeluge, "Fire Crackling" — https://opengameart.org/node/16327
 - Golpes (golpe): qubodup, "Punch" e "Impact" — https://opengameart.org/content/punch e https://opengameart.org/content/impact
