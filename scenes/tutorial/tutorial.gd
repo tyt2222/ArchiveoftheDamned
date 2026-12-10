@@ -69,6 +69,7 @@ func _build_overlay() -> void:
 
 	# A mesa vazia, que começa no escuro.
 	_cover = _make_table_picture()
+	_cover.material.set_shader_parameter("own_light", 1.0)
 	_cover.modulate = Color.BLACK
 	_cover.z_index = 5
 	add_child(_cover)
