@@ -25,3 +25,8 @@ func direct_bonus() -> int:
 
 func describe() -> String:
 	return ""
+
+
+# A mesma habilidade explicada por extenso, para o bilhete que aparece sobre a carta.
+func explain() -> String:
+	return describe()

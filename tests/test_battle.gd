@@ -19,6 +19,7 @@ func _init() -> void:
 	_test_rival_rules()
 	_test_ai()
 	_test_known_rivals()
+	_test_forecast()
 	_test_save()
 	print("OK" if _failures == 0 else "%d falha(s)" % _failures)
 	quit(_failures)
@@ -247,6 +248,19 @@ func _test_rival_rules() -> void:
 	for i in 6:
 		tide.end_turn()
 	_check(rises[0] == 1, "a maré sobe a cada 3 turnos do rival")
+
+
+func _test_forecast() -> void:
+	var battle := BattleManager.new()
+	battle.start([_card("husk"), _card("husk"), _card("husk"), _card("husk"), _card("husk"), _card("husk")],
+			[_card("husk"), _card("husk"), _card("husk"), _card("husk"), _card("husk"), _card("husk")], false)
+	var open := PlayForecast.of(battle, _card("rust"), 0)
+	_check(open["lines"][0][0].begins_with("Já: Apaga 2"), "com Embalo e gaveta vazia, ataca já o monte")
+	battle.board.place(BattleManager.ENEMY, 0, Creature.new(_card("husk")))
+	var husk: Creature = battle.board.get_creature(BattleManager.ENEMY, 0)
+	husk.hp = 1
+	_check(PlayForecast.of(battle, _card("rust"), 0)["kills"], "avisa que a carta da frente cai")
+	_check(battle.board.get_creature(BattleManager.ENEMY, 0).hp == 1, "a prévia não mexe no duelo")
 
 
 func _test_known_rivals() -> void:

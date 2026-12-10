@@ -5,6 +5,9 @@ const ENEMY_DELAY := 0.8
 const RESULT_DELAY := 1.3
 const MAP_SCENE := "res://scenes/map/map.tscn"
 const HIT_STOP := 0.11 # a pausa no instante do impacto
+const SLOW_SPEED := 0.3 # velocidade do golpe que decide o duelo
+const SLOW_ZOOM := 1.18
+const TIP_DELAY := 0.35 # tempo parado sobre a carta até o bilhete aparecer
 const LOW_DECK := 5
 const TABLE := preload("res://art/fundo/mesa.png")
 const FACE_SIZE := CardFace.SIZE
@@ -60,6 +63,13 @@ var _faces := CardFaces.new()
 var _sfx := Sfx.new()
 var _ended := false
 var _preview: TextureRect
+var _forecast := HintNote.new() # o que a carta arrastada vai fazer
+var _tip := HintNote.new() # o que a carta sob o mouse faz
+var _tip_card: CardSprite
+var _tip_wait := 0.0
+var _doomed: CardSprite # a carta rival que cairia com a jogada em vista
+var _slowed := false
+var _music_db := 0.0
 var _pile_counts: Array = [null, null]
 var _enemy_info: Label
 var _rule_info: Label
@@ -293,6 +303,10 @@ func _process(delta: float) -> void:
 	var lamps: Array = [{"at": Vector2(640, 330), "radius": 640.0, "strength": 0.62}, {"at": Vector2(640, 660), "radius": 400.0, "strength": 0.34}]
 	if is_instance_valid(_candles):
 		_light.set_lights(lamps + _candles.light_points())
+	if _tip_card != null and _tip_wait > 0.0:
+		_tip_wait -= delta
+		if _tip_wait <= 0.0:
+			_show_tip()
 	if _hand_scripted:
 		_hand_velocity = Vector2.ZERO
 		return
@@ -445,6 +459,8 @@ func _build_hud() -> void:
 	shade.size = _preview.size - Vector2(12, 12)
 	_preview.add_child(shade)
 	add_child(_preview)
+	add_child(_forecast)
+	add_child(_tip)
 	_enemy_info = _add_tag(Vector2(542, 14), Vector2(200, 42), 18)
 	_rule_info = _add_tag(Vector2(462, 62), Vector2(360, 20), 11)
 
@@ -467,6 +483,8 @@ func _make_card(parent: Control, card: CardData, center: Vector2, hp := -1, turn
 	var foil := 0.0 if card == null or card.stage == CardData.Stage.VAGA else 0.3
 	var view := CardSprite.new(_faces.texture(card, hp), foil)
 	parent.add_child(view)
+	if card != null:
+		view.set_meta("card", card)
 	view.scale = Vector2.ONE * card_scale
 	view.rotation = turn
 	view.position = center - FACE_SIZE / 2
@@ -480,6 +498,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		if _dragged:
 			_dragged.position = at - FACE_SIZE / 2
+			_update_forecast(at)
 		else:
 			_hover(_pick_hand_card(at))
 			if _hovered:
@@ -487,6 +506,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				var offset := (at - _hovered.position - FACE_SIZE / 2) / (FACE_SIZE * HAND_SCALE)
 				_hovered.look = Vector2(offset.y, -offset.x) * 0.7
 			_show_preview(at)
+			_aim_tip(at)
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed and not _busy and not battle.is_over():
 			if _contains(_pile_counts[BattleManager.PLAYER], at):
@@ -494,6 +514,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 			_dragged = _pick_hand_card(at)
 			if _dragged:
+				_aim_tip(Vector2.INF)
 				_hovered = null
 				_dragged.look = Vector2.ZERO
 				_dragged.move_to_front()
@@ -515,6 +536,69 @@ func _show_preview(at: Vector2) -> void:
 		if _contains(card, at):
 			_preview.texture = card.texture
 			_preview.visible = true
+
+
+# Enquanto a carta é arrastada sobre uma gaveta livre, conta o que vai acontecer ali.
+func _update_forecast(at: Vector2) -> void:
+	_clear_forecast()
+	var player := BattleManager.PLAYER
+	var index: int = _dragged.get_meta("hand_index")
+	var lane := _target_at(at)
+	if lane < 0 or lane == DISCARD_TARGET or not _is_allowed(index, lane) or not battle.can_play(player, index, lane):
+		return
+	var outcome := PlayForecast.of(battle, battle.hands[player][index], lane)
+	var tones := {PlayForecast.GOOD: Color("2f5a2a"), PlayForecast.NEUTRAL: UiStyle.INK, PlayForecast.BAD: UiStyle.WAX}
+	var lines: Array = []
+	for line in outcome["lines"]:
+		lines.append([line[0], tones[line[1]]])
+	_forecast.present("Se jogar aqui", lines)
+	_forecast.position = Vector2(1000, 250)
+	if outcome["kills"]:
+		_doomed = _table_nodes.get(Vector2i(BattleManager.ENEMY, lane))
+		if _doomed:
+			_doomed.modulate = Color(1.5, 0.55, 0.5)
+
+
+func _clear_forecast() -> void:
+	_forecast.visible = false
+	if is_instance_valid(_doomed):
+		_doomed.modulate = Color.WHITE
+	_doomed = null
+
+
+# A carta sob o mouse, da mão ou da mesa; depois de um instante aparece a explicação.
+func _aim_tip(at: Vector2) -> void:
+	var card: CardSprite = null
+	if at != Vector2.INF:
+		card = _hovered
+		if card == null:
+			for other: CardSprite in _table_cards.get_children():
+				if _contains(other, at):
+					card = other
+	if card == _tip_card:
+		return
+	_tip_card = card
+	_tip_wait = TIP_DELAY
+	_tip.visible = false
+
+
+func _show_tip() -> void:
+	if not is_instance_valid(_tip_card) or not _tip_card.has_meta("card"):
+		return
+	var data: CardData = _tip_card.get_meta("card")
+	var lines: Array = []
+	for effect in data.effects:
+		lines.append([effect.explain(), UiStyle.INK])
+	if data.is_gap:
+		lines.append(["Um buraco na memória. Não ataca: serve de escudo ou para arquivar e ganhar foco.", UiStyle.INK])
+	if lines.is_empty():
+		return
+	_tip.present(data.title, lines)
+	if _tip_card.get_parent() == _hand:
+		var middle := _tip_card.position.x + FACE_SIZE.x / 2
+		_tip.position = Vector2(clampf(middle - _tip.size.x / 2, 10.0, 1270.0 - _tip.size.x), 482.0 - _tip.size.y)
+	else:
+		_tip.position = Vector2(1020, 428) # embaixo da carta ampliada
 
 
 func _pick_hand_card(at: Vector2) -> CardSprite:
@@ -565,6 +649,7 @@ func _drop(at: Vector2) -> void:
 	var index: int = _dragged.get_meta("hand_index")
 	var target := _target_at(at)
 	_dragged = null
+	_clear_forecast()
 	_candles.preview_cost = -1
 	if target == DISCARD_TARGET and _is_allowed(index, target) and battle.can_discard(BattleManager.PLAYER, index) \
 			and battle.essence[BattleManager.PLAYER] >= BattleManager.MAX_ESSENCE:
@@ -781,12 +866,23 @@ func _animate_attack(lane: int) -> void:
 	var card: CardSprite = _table_nodes[Vector2i(side, lane)]
 	var home := card.position
 	var target := _lane_center(1 - side, lane)
+	var along := (target - _lane_center(side, lane)).normalized()
 	card.move_to_front()
 	card.lift = 0.8
+	var finishing := _ends_duel(lane)
+	if finishing:
+		_slow_down(target)
+
+	# Antes de bater, a carta recua e toma impulso.
+	var windup := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	windup.tween_property(card, "position", home - along * 26.0, 0.17)
+	windup.tween_property(card, "scale", Vector2.ONE * CARD_SCALE * 1.14, 0.17)
+	await windup.finished
 
 	_sfx.play(&"ataque", 0.1)
-	var lunge := create_tween()
-	lunge.tween_property(card, "position", home.lerp(target - FACE_SIZE / 2, 0.65), 0.16).set_ease(Tween.EASE_IN)
+	var lunge := create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	lunge.tween_property(card, "position", home.lerp(target - FACE_SIZE / 2, 0.65), 0.1)
+	lunge.tween_property(card, "scale", Vector2.ONE * CARD_SCALE, 0.1)
 	await lunge.finished
 
 	var victim: CardSprite = _table_nodes.get(Vector2i(1 - side, lane))
@@ -808,8 +904,14 @@ func _animate_attack(lane: int) -> void:
 		victim.tear_open(false)
 		if side == BattleManager.ENEMY:
 			_react(&"perdeu")
+	if victim:
+		_knock_back(victim, along, report["killed"])
 	_shake(9.0 if report["killed"] or report["direct"] else 4.0)
 	await get_tree().create_timer(HIT_STOP, false).timeout
+	if finishing:
+		# Segura o instante em tempo real antes de o jogo voltar ao normal.
+		await get_tree().create_timer(0.9, false, false, true).timeout
+		_normal_speed()
 
 	var back := create_tween()
 	back.tween_property(card, "position", home, 0.18)
@@ -817,6 +919,54 @@ func _animate_attack(lane: int) -> void:
 	await back.finished
 	await get_tree().create_timer(0.25, false).timeout
 	_refresh()
+
+
+# A carta atingida é empurrada; se sobreviver, volta balançando.
+func _knock_back(card: CardSprite, along: Vector2, killed: bool) -> void:
+	var home := card.position
+	var turn := card.rotation
+	var push := card.create_tween()
+	push.tween_property(card, "position", home + along * (38.0 if killed else 26.0), 0.07).set_ease(Tween.EASE_OUT)
+	push.parallel().tween_property(card, "rotation", turn + randf_range(0.1, 0.22) * (1.0 if randf() < 0.5 else -1.0), 0.07)
+	if killed:
+		return
+	push.tween_property(card, "position", home, 0.32).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	push.parallel().tween_property(card, "rotation", turn, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+# Este ataque esvazia o monte de alguém e acaba o duelo?
+func _ends_duel(lane: int) -> bool:
+	var other := 1 - battle.active
+	if battle.board.get_creature(other, lane) != null:
+		return false
+	if other == BattleManager.PLAYER and not battle.revive_pool.is_empty():
+		return false # a carta do Quill ainda salva
+	return battle.decks[other].size() <= BattleManager.direct_damage(battle.board.get_creature(battle.active, lane).data)
+
+
+# Câmera lenta: o tempo arrasta, a tela chega perto do alvo e a música se cala.
+func _slow_down(target: Vector2) -> void:
+	_slowed = true
+	var music := AudioServer.get_bus_index("Musica")
+	_music_db = AudioServer.get_bus_volume_db(music)
+	AudioServer.set_bus_volume_db(music, -60.0)
+	Engine.time_scale = SLOW_SPEED
+	pivot_offset = target
+	create_tween().tween_property(self, "scale", Vector2.ONE * SLOW_ZOOM, 0.22).set_trans(Tween.TRANS_SINE)
+
+
+func _normal_speed() -> void:
+	if not _slowed:
+		return
+	_slowed = false
+	Engine.time_scale = 1.0
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Musica"), _music_db)
+	create_tween().tween_property(self, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_SINE)
+
+
+# Sair no meio da câmera lenta não pode deixar o jogo lento.
+func _exit_tree() -> void:
+	_normal_speed()
 
 
 func _shake(strength: float) -> void:
@@ -928,6 +1078,8 @@ func _refresh_table() -> void:
 func _refresh_hand() -> void:
 	_hovered = null
 	_dragged = null
+	_clear_forecast()
+	_aim_tip(Vector2.INF)
 	_clear(_hand)
 	var cards: Array = battle.hands[BattleManager.PLAYER]
 	var spacing := minf(FAN_STEP, HAND_WIDTH / maxi(cards.size(), 1))

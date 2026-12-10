@@ -8,3 +8,7 @@ func on_turn_start(battle: BattleManager, side: int, _lane: int) -> void:
 
 func describe() -> String:
 	return "Garoa: apaga %d por turno" % amount
+
+
+func explain() -> String:
+	return "Garoa: no começo de cada turno do dono, o adversário perde %d carta do monte." % amount

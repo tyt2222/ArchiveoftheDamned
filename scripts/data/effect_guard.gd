@@ -8,3 +8,7 @@ func damage_reduction() -> int:
 
 func describe() -> String:
 	return "Peso: sofre %d de dano a menos" % amount
+
+
+func explain() -> String:
+	return "Peso: todo golpe que ela recebe causa %d de dano a menos." % amount

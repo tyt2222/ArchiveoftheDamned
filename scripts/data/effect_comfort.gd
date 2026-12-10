@@ -11,3 +11,7 @@ func on_summon(battle: BattleManager, side: int, lane: int) -> void:
 
 func describe() -> String:
 	return "Calor: cura os outros em %d" % amount
+
+
+func explain() -> String:
+	return "Calor: quando entra na mesa, cura em %d as outras cartas do mesmo lado." % amount

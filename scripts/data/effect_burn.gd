@@ -8,3 +8,7 @@ func on_summon(battle: BattleManager, side: int, _lane: int) -> void:
 
 func describe() -> String:
 	return "Susto: o rival esquece %d" % amount
+
+
+func explain() -> String:
+	return "Susto: quando entra na mesa, o adversário perde %d carta do monte." % amount
