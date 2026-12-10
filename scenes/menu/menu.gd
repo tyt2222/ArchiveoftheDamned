@@ -2,7 +2,7 @@ extends Control
 
 # Tela de título: o nome à luz de uma vela e as opções como fichas de arquivo sobre a mesa.
 const TABLE := preload("res://art/fundo/mesa.png")
-const LOGO := preload("res://icon.svg")
+const LOGO := preload("res://art/logo/mao.png")
 const MAP_SCENE := "res://scenes/map/map.tscn"
 const TUTORIAL_SCENE := "res://scenes/tutorial/tutorial.tscn"
 const LEFT := 350.0 # centro da coluna do nome
@@ -58,6 +58,7 @@ func _ready() -> void:
 	_art.size = Vector2(1280, 720)
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_art.draw.connect(_draw_art)
+	_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS # a mão é grande; reduzida, sem mipmaps a hachura cintila
 	add_child(_art)
 	_build_cards()
 	_deal()
@@ -68,7 +69,7 @@ func _process(delta: float) -> void:
 	var flicker := sin(_time * 7.0) * 0.04 + sin(_time * 13.0) * 0.02
 	_light.set_lights([
 		{"at": CANDLE + Vector2(0, -80), "radius": 540.0, "strength": 0.85 + flicker},
-		{"at": Vector2(LEFT, 210), "radius": 420.0, "strength": 0.4},
+		{"at": Vector2(LEFT, 140), "radius": 380.0, "strength": 0.6},
 		{"at": Vector2(CARD_X + 180, 360), "radius": 480.0, "strength": 0.5 + flicker * 0.5},
 	])
 	_art.queue_redraw()
@@ -191,7 +192,7 @@ func _confirm_loss(text: String, action: Callable) -> void:
 
 
 func _draw_art() -> void:
-	_art.draw_texture_rect(LOGO, Rect2(LEFT - 82, 58, 164, 164), false)
+	_art.draw_texture_rect(LOGO, Rect2(LEFT - 75, 24, 150, 204), false)
 	var font := UiStyle.title_font(0.7)
 	for line in [["Archive", 318.0, 92], ["of the Damned", 372.0, 44]]:
 		_art.draw_string_outline(font, Vector2(0, line[1]), line[0], HORIZONTAL_ALIGNMENT_CENTER, LEFT * 2, line[2], 12, Color("140c07"))
