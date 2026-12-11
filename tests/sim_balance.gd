@@ -39,6 +39,7 @@ func _measure(rival: String, rewards: int, extra: Array) -> Array:
 		seed(game * 7919 + 13)
 		var battle := BattleManager.new()
 		battle.rule = enemy.rule
+		battle.vault = enemy.vault
 		battle.start(_player_deck(rewards, extra), enemy.cards)
 		for turn in TURN_LIMIT:
 			if battle.is_over():

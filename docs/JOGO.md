@@ -43,10 +43,10 @@ vencer uma sala, ao comprar na loja e quando a carta do Quill rasga. Fechar no m
 | Rival | Regra | Jeito da mão |
 |---|---|---|
 | O Menino | nenhuma | Não para quieta: dedos soltos, pulinhos, bate a carta na mesa. |
-| O Gatuno | As lembranças que ele derruba vão para o fundo do monte dele. | Rápida; rola os dedos em onda e escorrega para o seu lado. |
+| O Gatuno | As lembranças que ele derruba vão para o fundo do monte dele. De vez em quando a mão tenta furtar uma carta sua da mesa: clique nela para dar um tapa. | Rápida; rola os dedos em onda e escorrega para o seu lado. |
 | O Faminto | nenhuma | Treme, fecha em garra, avança depressa e demora para soltar. |
 | O Desenterrado | A Gaveta III fica trancada para os dois. | Anda aos trancos, um dedo pende, outros se contraem; tapa pesado. |
-| O Nobre (último) | A cada 3 turnos dele, você esquece 1 carta. | Lenta e precisa, mínimo erguido, pousa a carta sem bater. |
+| A Nobre (última) | No primeiro turno ela abre a Sala do Tesouro, um terreno que não pode ser trocado. A cada 3 turnos dela, uma carta sua vira ouro: não faz nada e cai com um golpe. Vencida, ela oferece duas gemas e você fica com uma (por enquanto só enfeita a mesa). | Lenta e precisa, mínimo erguido, pousa a carta sem bater. |
 
 Cada rival tem falas e voz próprias (`data/enemies/<id>.tres`) e uma mão (`data/hands/<id>.tres`: arte, juntas e
 movimento). Para uma mão nova: JPEG em fundo preto em `art/maos/fonte/`, rodar `python tools/maos/recortar_maos.py`.
@@ -92,7 +92,7 @@ Custo 1. Há um só em jogo, e o efeito vale para os dois lados.
 | Terreno | id | Efeito |
 |---|---|---|
 | Fogueira | fogueira | todas as cartas causam 1 de dano a mais. A mesa fica em brasa e o fogo sobe a cada golpe |
-| Porão | porao | todo golpe causa 1 de dano a menos. A mesa vira um porão de pedra com um lampião, que balança a cada golpe |
+| Porão | porao | todo golpe entre cartas causa 1 de dano a menos (ataque direto e habilidades não mudam). A mesa vira um porão de pedra com um lampião, que balança a cada golpe |
 | Jardim | jardim | no começo de cada turno, cura 2 nas cartas de quem vai jogar. A mesa se cobre de musgo, folhas e flores |
 | Goteira | goteira | a cada 3 turnos, os dois lados perdem 1 carta do monte. A mesa vira um rio |
 
@@ -123,7 +123,7 @@ Feitas:
 Para mais tarde:
 - **5. Mapa entre combates:** escolher o caminho, com eventos (recuperar uma lembrança, melhorar uma, apagar um Husk). (feito: Combate, Combate difícil, Lembrança, Mercador e Último rival; sem eventos)
 - **6. Objetos na mesa:** itens com efeito permanente (uma vela extra, um relógio que adia um ataque).
-- **7. Rivais com regra própria:** por exemplo, uma gaveta trancada. (feito: Gatuno, Desenterrado e Nobre)
+- **7. Rivais com regra própria:** por exemplo, uma gaveta trancada. (feito: Gatuno, Desenterrado e a Nobre)
 - **8. Fragmentos:** cada lembrança recuperada revela uma frase do passado; o jogador monta a história.
 - **9. Ambiente:** luz de lampião com bordas escuras, poeira no ar e som de fundo.
 - **10. Arte dos monstros:** trocar os "?" pelas ilustrações.

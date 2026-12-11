@@ -2,9 +2,9 @@ class_name Murmur
 extends AudioStreamPlayer
 
 # Voz de murmúrio feita por código: sílabas curtas com timbre de vogal.
-# A voz 0 é a do tutorial (grave e sempre igual); de 1 a 5 são as dos duelos.
+# A voz 0 é a do tutorial (grave e sempre igual); de 1 a 6 são as dos duelos.
 const TUTORIAL := 0
-const DUEL_VOICES := 5
+const DUEL_VOICES := 6
 const RATE := 22050
 const VOWELS := [[730.0, 1090.0], [530.0, 1840.0], [390.0, 1990.0], [570.0, 840.0], [440.0, 1020.0]]
 const MAX_HARMONICS := 24
@@ -17,6 +17,7 @@ const PRESETS := [
 	{"pitch": 82.0, "scale": 0.92, "length": 0.125, "rough": 0.4, "odd": false, "wobble": 0.12, "db": -6.0},
 	{"pitch": 195.0, "scale": 1.3, "length": 0.075, "rough": 0.0, "odd": false, "wobble": 0.22, "db": -8.0},
 	{"pitch": 122.0, "scale": 0.85, "length": 0.1, "rough": 0.1, "odd": true, "wobble": 0.15, "db": -6.0},
+	{"pitch": 228.0, "scale": 1.18, "length": 0.14, "rough": 0.07, "odd": false, "wobble": 0.09, "db": -9.0}, # mulher, sem pressa
 ]
 
 # -1 até alguém escolher: então fala com a voz 1.

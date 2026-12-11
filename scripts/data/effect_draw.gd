@@ -2,8 +2,8 @@ class_name EffectDraw
 extends Effect
 
 
-func on_summon(battle: BattleManager, side: int, _lane: int) -> void:
-	battle.draw_cards(side, amount)
+func on_summon(battle: BattleManager, side: int, lane: int) -> void:
+	battle.draw_by_ability(side, lane, amount)
 
 
 func describe() -> String:

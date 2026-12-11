@@ -9,6 +9,9 @@ signal tide(amount: int)
 signal rule_used # o rival acabou de usar a habilidade dele
 signal dripped(amount: int) # a Goteira pingou nos dois montes
 signal bloomed(side: int, lane: int, amount: int) # o Jardim curou uma carta
+# Uma habilidade agiu, para a interface animar: {kind, from, to, amount, killed}.
+# `from` e `to` são Vector2i(lado, gaveta); gaveta -1 é o monte.
+signal acted(event: Dictionary)
 
 enum Phase { INICIO, COMPRA, PRINCIPAL, BATALHA, FIM }
 
@@ -23,6 +26,7 @@ const REVIVE_AMOUNT := 8
 const LOCKED_LANE := 2
 const TIDE_EVERY := 3
 const TIDE_AMOUNT := 1
+const GILD_EVERY := 3 # turnos do rival entre uma carta virar ouro e a próxima
 
 var board := Board.new()
 var terrain: CardData # um só na mesa, valendo para os dois lados
@@ -41,6 +45,9 @@ var revive_pool: Array = []
 # Regra do rival (EnemyData.rule); vazio = duelo comum. Definir antes de start().
 var rule := &""
 var _enemy_turn_count := 0
+# Terreno próprio do rival (EnemyData.vault): entra no primeiro turno dele e não sai mais.
+var vault: CardData
+var _vault_turns := 0
 
 
 func start(player_cards: Array, enemy_cards: Array, shuffle := true) -> void:
@@ -97,6 +104,15 @@ func _terrain_attack() -> int:
 	return bonus
 
 
+# Quanto o terreno soma ao ataque desta carta, para ela mostrar o número novo.
+func attack_bonus(card: CardData) -> int:
+	return _terrain_attack() if card != null and not card.is_terrain and card.atk > 0 else 0
+
+
+func announce(kind: StringName, from: Vector2i, to: Vector2i, amount: int, killed := false) -> void:
+	acted.emit({"kind": kind, "from": from, "to": to, "amount": amount, "killed": killed})
+
+
 static func pierces(card: CardData) -> bool:
 	return card.effects.any(func(effect: Effect) -> bool: return effect.pierces())
 
@@ -125,7 +141,11 @@ func can_play_terrain(side: int, hand_index: int) -> bool:
 	if hand_index < 0 or hand_index >= hands[side].size():
 		return false
 	var card: CardData = hands[side][hand_index]
-	return card.is_terrain and card.cost <= essence[side]
+	return card.is_terrain and card.cost <= essence[side] and not terrain_locked()
+
+
+func terrain_locked() -> bool:
+	return vault != null and terrain == vault
 
 
 # Só há um terreno: o novo toma o lugar do antigo, seja de quem for.
@@ -298,6 +318,36 @@ func burn(side: int, amount: int) -> void:
 	_check_defeat(side)
 
 
+# Compra causada por uma habilidade; só avisa se a carta de fato veio.
+func draw_by_ability(side: int, lane: int, amount: int) -> void:
+	var before: int = hands[side].size()
+	var spot := Vector2i(side, lane)
+	var coming := mini(mini(amount, MAX_HAND - before), decks[side].size())
+	if coming > 0:
+		announce(&"compra", spot, spot, coming)
+	draw_cards(side, amount)
+
+
+# Golpe de uma habilidade contra a carta em `to`.
+func strike(kind: StringName, from: Vector2i, to: Vector2i, amount: int) -> void:
+	var target := board.get_creature(to.x, to.y)
+	if target == null:
+		return
+	announce(kind, from, to, amount, amount >= target.hp)
+	damage_creature(to.x, to.y, amount)
+
+
+# O rival furta uma carta sua da mesa: ela vai para o fundo do monte dele, sem ser derrubada.
+func steal(lane: int) -> CardData:
+	var creature := board.get_creature(PLAYER, lane)
+	if creature == null:
+		return null
+	board.remove(PLAYER, lane)
+	decks[ENEMY].put_bottom(creature.data)
+	logged.emit("O rival furta %s" % creature.data.title, ENEMY)
+	return creature.data
+
+
 # Dano fora do combate, causado por habilidades.
 func damage_creature(side: int, lane: int, amount: int) -> void:
 	var creature := board.get_creature(side, lane)
@@ -337,6 +387,8 @@ func _begin_turn(side: int) -> void:
 			_try_evolve(side, lane)
 		for effect in creature.data.effects:
 			effect.on_turn_start(self, side, lane)
+	if side == ENEMY and vault != null:
+		_run_vault()
 	if terrain != null:
 		terrain_age += 1
 		for effect in terrain.effects:
@@ -356,6 +408,38 @@ func _begin_turn(side: int) -> void:
 	else:
 		draw_cards(side, 1)
 	phase = Phase.PRINCIPAL
+
+
+# No primeiro turno do rival a sala aparece; depois, de tempos em tempos, ela doura uma carta.
+func _run_vault() -> void:
+	_vault_turns += 1
+	if terrain != vault:
+		terrain = vault
+		terrain_age = 0
+		logged.emit("O rival abre a %s" % vault.title, ENEMY)
+		announce(&"cofre", Vector2i(ENEMY, -1), Vector2i(ENEMY, -1), 0)
+	elif _vault_turns % GILD_EVERY == 0:
+		_gild_one()
+
+
+# Uma carta sua ao acaso vira ouro. Só existe uma estátua por vez.
+func _gild_one() -> void:
+	var lanes: Array = []
+	for lane in Board.LANES:
+		var creature := board.get_creature(PLAYER, lane)
+		if creature == null:
+			continue
+		if creature.gilded:
+			return
+		if not creature.data.is_gap:
+			lanes.append(lane)
+	if lanes.is_empty():
+		return
+	var lane: int = lanes.pick_random()
+	var creature := board.get_creature(PLAYER, lane)
+	logged.emit("%s vira ouro" % creature.data.title, ENEMY)
+	creature.gild()
+	announce(&"ouro", Vector2i(ENEMY, -1), Vector2i(PLAYER, lane), 0)
 
 
 # Ataca o alvo com a criatura da gaveta e informa o que aconteceu, para a interface.

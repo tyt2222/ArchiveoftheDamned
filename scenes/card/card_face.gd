@@ -9,7 +9,9 @@ const ART := Rect2(34, 80, 232, 190)
 const INK := Color("1f140e")
 const PAPER := Color("d9bd8c")
 const GAP_PAPER := Color("a89b7f")
+const GOLD_PAPER := Color("e2b53e") # a carta que virou ouro
 const WAX := Color("8a2b20")
+const BUFF := Color("1f7a1f") # ataque aumentado por um terreno
 const TINTS := { # lavagem de cor da emoção, atrás do retrato
 	&"saudade": Color("b98a2e"), &"euforia": Color("c0612c"), &"luto": Color("6a5577"),
 	&"raiva": Color("9c2f20"), &"ansiedade": Color("6f7a2e"), &"medo": Color("35427a"),
@@ -23,6 +25,7 @@ enum Mode { COMPLETA, LAYOUT }
 
 var card: CardData
 var hp := -1
+var atk_bonus := 0
 var mode := Mode.COMPLETA
 
 var _title: Font
@@ -41,7 +44,10 @@ func _draw() -> void:
 		_draw_back()
 		return
 	_random.seed = hash(card.id)
-	_draw_paper(GAP_PAPER if card.is_gap else PAPER)
+	if card.id == &"tesouro" or String(card.id).ends_with("_ouro"):
+		_draw_paper(GOLD_PAPER)
+	else:
+		_draw_paper(GAP_PAPER if card.is_gap else PAPER)
 	_draw_frame()
 	_draw_portrait()
 	_draw_title()
@@ -196,7 +202,7 @@ func _draw_stats() -> void:
 	_ring(seal, 20, 2.0, Color("c0654c"))
 	if mode == Mode.LAYOUT:
 		return
-	_write(_typed, str(card.atk), Vector2(22, 387), 44, 48)
+	_draw_attack()
 	_write(_typed, str(card.hp if hp < 0 else hp), seal + Vector2(-30, 13), 60, 40, Color("f3e3bd"))
 	_draw_symbol(Vector2(150, 367))
 	if card.stage != CardData.Stage.VAGA:
@@ -204,6 +210,18 @@ func _draw_stats() -> void:
 		draw_rect(Rect2(-42, -15, 84, 27), WAX, false, 3.0)
 		_write(_typed, CardData.STAGE_NAMES[card.stage].to_upper(), Vector2(-42, 6), 84, 18, WAX)
 		draw_set_transform(Vector2.ZERO)
+
+
+# Aumentado, o número fica verde e maior, sobre um brilho, para saltar aos olhos na mesa.
+func _draw_attack() -> void:
+	if atk_bonus <= 0:
+		_write(_typed, str(card.atk), Vector2(22, 387), 44, 48)
+		return
+	for i in 5:
+		draw_circle(Vector2(44, 370), 36.0 - i * 5.0, Color(0.45, 0.95, 0.25, 0.14))
+	var text := str(card.atk + atk_bonus)
+	draw_string_outline(_typed, Vector2(18, 390), text, HORIZONTAL_ALIGNMENT_CENTER, 52, 62, 10, Color("e9ffd0"))
+	_write(_typed, text, Vector2(18, 390), 52, 62, BUFF)
 
 
 # Um símbolo próprio para cada habilidade.

@@ -20,7 +20,6 @@ SOUNDS = {
     # Cada arquivo de impacto é uma montagem de 5 golpes a cada 1 s; recorta um a um.
     "golpe": (0.40, [("impacto/punch.ogg", s) for s in (0.47, 1.47, 2.47, 3.47, 4.47)] + [("impacto/impact.ogg", s) for s in (0.47, 1.47)]),
     "ataque": (0.2, ["swish/swishes/swish-%d.wav" % i for i in (3, 4, 5, 8)]),
-    "vitoria": (10.2, ["vitoria/Heavy_ConceptB.wav"]),
     "tapa": (0.5, [WOOD + "wood_slam_0%d.ogg" % i for i in (1, 2, 3, 4)]),
     "queimar": (1.1, ["fogo/fire-1.ogg", "papel/paper_crushed_-_1.mp3"]),
     "apagar": (0.5, ["papel/paper_ripped_-_1.mp3", "papel/paper_sound_-_1.mp3"]),

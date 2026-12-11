@@ -3,7 +3,7 @@ extends Effect
 
 
 func on_summon(battle: BattleManager, side: int, lane: int) -> void:
-	battle.damage_creature(1 - side, lane, amount)
+	battle.strike(&"estrondo", Vector2i(side, lane), Vector2i(1 - side, lane), amount)
 
 
 func describe() -> String:

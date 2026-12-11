@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/effect_treasure.gd" id="2"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+
+[resource]
+script = ExtResource("1")
+id = &"tesouro"
+title = "Sala do Tesouro"
+emotion = &"saudade"
+color = Color(0.55, 0.42, 0.12, 1)
+is_terrain = true
+cost = 1
+atk = 0
+hp = 0
+stage = 0
+effects = [SubResource("e0")]

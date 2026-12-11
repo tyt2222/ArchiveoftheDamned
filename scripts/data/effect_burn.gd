@@ -2,7 +2,8 @@ class_name EffectBurn
 extends Effect
 
 
-func on_summon(battle: BattleManager, side: int, _lane: int) -> void:
+func on_summon(battle: BattleManager, side: int, lane: int) -> void:
+	battle.announce(&"susto", Vector2i(side, lane), Vector2i(1 - side, -1), amount)
 	battle.burn(1 - side, amount)
 
 

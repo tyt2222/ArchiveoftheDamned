@@ -8,7 +8,7 @@ const REWARDS := ["wick", "rust", "slump", "maw", "creak", "lurk", "shriek", "dr
 const CARDS_DIR := "res://data/cards/"
 const SAVE_FILE := "user://run.save"
 # O que vai para o arquivo além do baralho.
-const SAVED := ["active", "map_seed", "node", "cleared", "fragments", "defeated", "sold", "quill", "quill_torn", "quill_pos", "quill_turn", "candle_spots", "known_rules"]
+const SAVED := ["active", "map_seed", "node", "cleared", "fragments", "defeated", "sold", "quill", "quill_torn", "quill_pos", "quill_turn", "candle_spots", "known_rules", "gems", "gem_spots"]
 # Ele acorda quase sem nada: 5 lembranças e 15 buracos.
 const STARTER := {
 	"rust": 1, "wick": 1, "slump": 1,
@@ -37,6 +37,8 @@ var quill_pos := Vector2(1130, 470)
 var quill_turn := -0.12
 var candle_spots: Array = [] # onde o jogador deixou as velas; vazio = lugar de origem
 var known_rules: Array = [] # habilidades de rival já vistas; vale para as próximas runs
+var gems: Array = [] # pedras ganhas; ficam na mesa nas próximas runs
+var gem_spots: Dictionary = {} # número da pedra -> onde o jogador a deixou
 var active := false # há um caminho em andamento (vira falso ao vencer o último rival)
 var save_path := SAVE_FILE
 

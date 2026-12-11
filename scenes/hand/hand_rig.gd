@@ -186,7 +186,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	_run_tic(delta)
 	# A sombra cai sempre para o mesmo lado da tela, mesmo com o braço girado.
-	_dark.set_shader_parameter("shift", (SHADOW_OFFSET * (height + _hop) * (1.0 - minf(hit * 0.8 * profile.slap_force, 1.0))).rotated(-global_rotation) / global_scale.x)
+	_dark.set_shader_parameter("shift", global_transform.affine_inverse().basis_xform(SHADOW_OFFSET * (height + _hop) * (1.0 - minf(hit * 0.8 * profile.slap_force, 1.0))))
 	var velocity := (position - _last_position) / delta
 	_last_position = position
 	var drag := clampf(-velocity.rotated(-global_rotation).x * 0.00022, -0.22, 0.22)

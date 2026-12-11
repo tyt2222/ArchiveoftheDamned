@@ -15,6 +15,8 @@ func _init() -> void:
 	_test_combat_positions()
 	_test_attack_rules()
 	_test_terrains()
+	_test_vault()
+	_test_theft()
 	_test_new_abilities()
 	_test_reward_replaces_husk()
 	_test_limits()
@@ -251,6 +253,46 @@ func _test_terrains() -> void:
 	smart.essence[rival] = 2
 	EnemyAI.play_turn(smart)
 	_check(smart.terrain != null, "a IA usa terreno")
+
+
+func _test_vault() -> void:
+	var battle := _new_battle()
+	var player := BattleManager.PLAYER
+	var rival := BattleManager.ENEMY
+	battle.vault = load("res://data/cards/tesouro.tres")
+	_put(battle, player, 1, "maw")
+	battle.end_turn()
+	_check(battle.terrain == battle.vault, "a sala aparece no primeiro turno dele")
+	_check(battle.terrain_locked(), "a sala fica trancada")
+	battle.end_turn()
+	battle.hands[player][0] = load("res://data/cards/fogueira.tres")
+	battle.essence[player] = 2
+	_check(not battle.can_play_terrain(player, 0), "o jogador não troca a sala")
+	battle.end_turn()
+	battle.end_turn()
+	_check(not battle.board.get_creature(player, 1).gilded, "antes do terceiro turno nada vira ouro")
+	battle.end_turn()
+	var statue := battle.board.get_creature(player, 1)
+	_check(statue.gilded and statue.hp == 1 and statue.data.atk == 0, "a carta vira ouro")
+	battle.end_turn()
+	_check(not statue.can_strike() and not statue.can_change_position(), "o ouro não faz nada")
+	battle.damage_creature(player, 1, 1)
+	_check(battle.board.get_creature(player, 1) == null, "um golpe derruba o ouro")
+	_check(battle.decks[rival].size() > 0, "o duelo segue")
+	_check(load("res://data/enemies/nobre.tres").vault != null, "a Nobre tem a sala")
+
+
+func _test_theft() -> void:
+	var battle := _new_battle()
+	var player := BattleManager.PLAYER
+	var rival := BattleManager.ENEMY
+	_put(battle, player, 1, "maw")
+	var theirs: int = battle.decks[rival].size()
+	_check(battle.steal(1).id == &"maw", "o furto leva a carta")
+	_check(battle.board.get_creature(player, 1) == null, "a gaveta fica vazia")
+	_check(battle.decks[rival].size() == theirs + 1, "a carta vai para o monte dele")
+	_check(battle.steal(1) == null, "gaveta vazia não tem o que furtar")
+	_check(load("res://data/enemies/gatuno.tres").steals, "o Gatuno furta")
 
 
 func _test_new_abilities() -> void:

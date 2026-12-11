@@ -13,6 +13,7 @@ FONTES = {
     "faminto": "starving_guy",
     "desenterrado": "morto_vivo",
     "nobre": "nobre",
+    "nobre_esquerda": "nobre_semanel",  # a outra mão; o jogo a espelha
 }
 
 

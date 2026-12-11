@@ -79,6 +79,11 @@ func _init() -> void:
 		_out_for.append(0.0)
 
 
+# Onde cada vela está, na tela, para as moedas darem lugar a elas.
+func centers() -> Array:
+	return _spots.map(func(spot: Vector2) -> Vector2: return position + spot)
+
+
 # Fumaça de partículas moles que sobem, se alargam e somem. `wisp`: fio contínuo; senão, uma baforada.
 func _make_smoke(at: Vector2, wisp: bool) -> CPUParticles2D:
 	var smoke := CPUParticles2D.new()

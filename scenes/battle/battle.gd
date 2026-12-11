@@ -40,6 +40,17 @@ const DISCARD_TARGET := Board.LANES
 const TERRAIN_TARGET := Board.LANES + 1
 const TERRAIN_POS := Vector2(902.0, 298.0) # à direita, no meio das duas fileiras
 const TERRAIN_TILT := -0.04
+# Tons (sombra, meio, luz) para onde a mesa puxa com cada terreno em jogo.
+const TERRAIN_TINTS := {
+	&"fogueira": [Color("1f0a03"), Color("7a3410"), Color("f0a04a")],
+	&"jardim": [Color("0b1207"), Color("3a4a1e"), Color("a9b866")],
+	&"porao": [Color("0b0c0e"), Color("34373c"), Color("8d929a")],
+	&"goteira": [Color("061014"), Color("1d3c46"), Color("6f9ca6")],
+	&"tesouro": [Color("140903"), Color("6a4310"), Color("f2c65a")],
+}
+const TINT_STRENGTH := 0.65 # a cor do rival ainda aparece por baixo
+const TINT_SECONDS := 1.6
+const TINT_PARAMS := ["shadow_color", "mid_color", "high_color"]
 # Mão do adversário: fica no canto superior esquerdo.
 const HAND_ART_SCALE := 0.3
 const HAND_ANGLE := -0.42
@@ -47,6 +58,16 @@ const ENEMY_REST := Vector2(155, 285)
 const HAND_TOP := Vector2(330, -150) # fora da tela: onde o rival guarda as cartas
 const GRIP := 40.0 # a carta sobra além da ponta dos dedos, para aparecer
 const HAND_REACH := 0.3 # quanto ela avança em direção às gavetas
+# O furto: a mão se arrasta até a carta e volta devagar; dá tempo de estapear.
+# As pedras guardadas ficam enfileiradas no canto de baixo, à direita.
+const GEM_SHELF := Vector2(962, 584)
+const GEM_SHELF_STEP := 36.0
+const GEM_SHELF_SIZE := 30.0
+const GEM_GAP := GEM_SHELF_SIZE * 1.1 # uma pedra não fica em cima da outra
+const THEFT_CREEP := 1.3
+const THEFT_ESCAPE := 1.7
+const THEFT_EXIT := Vector2(110, -130) # foge pelo canto, sem passar atrás do balão de fala
+const SLAP_RADIUS := 125.0
 # Para apontar, o braço gira em torno de um ombro fora da tela.
 const SHOULDER := Vector2(-60, -60)
 const POINT_REACH := 470.0
@@ -66,10 +87,19 @@ var _slots: Array = []
 var _table_cards: Control
 var _table_nodes := {}
 var _shown_terrain: CardData # o terreno que está desenhado na mesa
+var _tinted := &"" # terreno cuja cor a mesa está usando
+var _table_tones: Array = [] # as cores da mesa sem terreno
 var _river: River
 var _hearth: Hearth
 var _garden: Garden
 var _cellar: Cellar
+var _treasury: Treasury
+var _other_hand: HandRig # só aparece para oferecer as gemas
+var _shelved: Array = [] # as pedras que o jogador já tem, na mesa
+var _effects: Array = [] # habilidades que agiram e ainda não foram animadas
+var _theft_wait := 2 # turnos do rival até ele tentar furtar
+var _stealing := false # a mão está furtando: o clique nela é um tapa
+var _slapped := false
 var _hand: Control
 var _dragged: CardSprite
 var _hovered: CardSprite
@@ -135,6 +165,7 @@ func _ready() -> void:
 	battle.rule_used.connect(_reveal_rival)
 	battle.dripped.connect(_on_drip)
 	battle.bloomed.connect(_on_bloom)
+	battle.acted.connect(func(event: Dictionary) -> void: _effects.append(event))
 	_setup_battle()
 	_show_rule()
 	if RunState.quill:
@@ -198,8 +229,31 @@ func _show_terrain_mood() -> void:
 	if cellar and not _cellar.closing:
 		_sfx.play(&"porao")
 	_cellar.closing = cellar
+	var treasure := battle.terrain != null and battle.terrain.id == &"tesouro"
+	if treasure and not _treasury.opened:
+		_sfx.play(&"balanca")
+	_treasury.opened = treasure
 	_river.flooded = water
 	_hearth.burning = fire
+	_tint_table()
+
+
+# A cor da mesa acompanha o terreno, mudando aos poucos.
+func _tint_table() -> void:
+	var id: StringName = battle.terrain.id if battle.terrain != null else &""
+	if id == _tinted:
+		return
+	_tinted = id
+	var grade: ShaderMaterial = _table.material
+	if _table_tones.is_empty():
+		for param: String in TINT_PARAMS:
+			_table_tones.append(grade.get_shader_parameter(param))
+	var tween := create_tween().set_parallel()
+	for i in TINT_PARAMS.size():
+		var goal: Color = _table_tones[i]
+		if TERRAIN_TINTS.has(id):
+			goal = goal.lerp(TERRAIN_TINTS[id][i], TINT_STRENGTH)
+		tween.tween_property(grade, "shader_parameter/" + TINT_PARAMS[i], goal, TINT_SECONDS)
 
 
 # O monte acabou e a carta do Quill rasgou: o jogador ganha mais uma vida.
@@ -221,6 +275,9 @@ func _setup_battle() -> void:
 	_voice.voice = enemy.voice
 	_voice.lines = enemy.lines
 	battle.rule = enemy.rule
+	battle.vault = enemy.vault
+	if enemy.vault != null:
+		_treasury.prepare()
 	battle.start(RunState.deck, enemy.cards)
 	_dress_table()
 
@@ -338,6 +395,8 @@ func _next_enemy_attack() -> Array:
 
 func _show_result() -> void:
 	await get_tree().create_timer(RESULT_DELAY, false).timeout
+	if battle.winner == BattleManager.PLAYER and enemy.other_hand != null:
+		await _offer_gems()
 	var screen := ResultScreen.new(_sfx)
 	add_child(screen)
 	screen.retry.connect(func() -> void: Transition.reload())
@@ -371,6 +430,9 @@ func _build_table() -> void:
 	add_child(_garden)
 	_cellar = Cellar.new(Rect2(_table.position, _table.size), TERRAIN_POS)
 	add_child(_cellar)
+	_treasury = Treasury.new(Rect2(_table.position, _table.size), TERRAIN_POS)
+	_treasury.items = _things_on_table
+	add_child(_treasury)
 	_river.landed.connect(_sfx.play.bind(&"pingo", 0.15))
 
 	for side in 2:
@@ -384,6 +446,9 @@ func _build_table() -> void:
 	_slots.append(_add_slot(TERRAIN_POS, "Terreno", TERRAIN_TILT))
 	add_child(_light) # a mesa fica na penumbra; as cartas e as mãos ficam por cima
 	Mood.light(_light, &"duelo")
+	for i in RunState.gems.size():
+		_shelve_gem(StringName(RunState.gems[i]), i)
+	_separate_gems()
 
 	_table_cards = _add_layer()
 	_enemy_hand = HandRig.new()
@@ -595,17 +660,29 @@ func _build_hud() -> void:
 
 func _make_card(parent: Control, card: CardData, center: Vector2, hp := -1, turn := 0.0, card_scale := CARD_SCALE) -> CardSprite:
 	var foil := 0.0 if card == null or card.stage == CardData.Stage.VAGA else 0.3
-	var view := CardSprite.new(_faces.texture(card, hp), foil)
+	var view := CardSprite.new(_face_of(card, hp), foil)
 	parent.add_child(view)
 	if card != null:
 		view.set_meta("card", card)
 	view.scale = Vector2.ONE * card_scale
 	view.rotation = turn
 	view.position = center - FACE_SIZE / 2
+	if card != null and card.id == &"tesouro": # a sala da Nobre vem dourada
+		view.set_gold(1.0)
 	return view
 
 
+# A face com o ataque que a carta tem agora, contando o terreno.
+func _face_of(card: CardData, hp := -1) -> Texture2D:
+	return _faces.texture(card, hp, battle.attack_bonus(card) if battle != null else 0)
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if _stealing:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT \
+				and make_input_local(event).position.distance_to(_held_point()) < SLAP_RADIUS:
+			_slapped = true
+		return
 	if _aiming >= 0 and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_cancel_aim()
@@ -757,10 +834,15 @@ func _open_actions(lane: int) -> void:
 		return
 	_sfx.play(&"baixar" if action == "virar" else &"passar", 0.0)
 	_busy = true
-	_refresh()
+	if _effects.is_empty():
+		_refresh()
+	else:
+		_end_button.disabled = true
+		_redraw_card(BattleManager.PLAYER, lane) # o alvo continua na mesa até o efeito chegar
 	if _table_nodes.has(spot):
 		_animate_turn(_table_nodes[spot], before)
 		await get_tree().create_timer(CardSprite.TURN_TIME, false).timeout
+	await _play_effects()
 	_busy = false
 	_refresh()
 	progressed.emit()
@@ -882,12 +964,26 @@ func _player_attack(lane: int, target: int) -> void:
 	progressed.emit()
 
 
+# Uma carta de ouro aparece na lupa com o mesmo metal que tem na mesa.
+func _preview_look(card: CardSprite) -> Material:
+	var shine: ShaderMaterial = card.material
+	var gold: Variant = shine.get_shader_parameter("gold")
+	if gold == null or gold <= 0.0:
+		return null
+	var look: ShaderMaterial = shine.duplicate()
+	look.set_shader_parameter("card_size", _preview.size)
+	look.set_shader_parameter("tilt_x", 0.0)
+	look.set_shader_parameter("tilt_y", 0.0)
+	return look
+
+
 # Lupa: a carta da mesa sob o mouse aparece grande à direita. As suas viradas também.
 func _show_preview(at: Vector2) -> void:
 	_preview.visible = false
 	for card: CardSprite in _table_cards.get_children():
 		if _contains(card, at):
 			_preview.texture = card.get_meta("front", card.texture)
+			_preview.material = _preview_look(card)
 			_preview.visible = true
 
 
@@ -955,7 +1051,7 @@ func _show_tip() -> void:
 	var lines: Array = []
 	for effect in data.effects:
 		lines.append([effect.explain(), UiStyle.INK])
-	if data.is_gap:
+	if data.is_gap and not String(data.id).ends_with("_ouro"):
 		lines.append(["Um buraco na memória. Não ataca: serve de escudo ou para arquivar e ganhar foco.", UiStyle.INK])
 	if _tip_card.has_meta("front"):
 		lines.append(["Virada: o rival não sabe o que é. As habilidades disparam quando ela virar.", UiStyle.INK])
@@ -1035,6 +1131,9 @@ func _drop(at: Vector2) -> void:
 		done = battle.discard(BattleManager.PLAYER, index)
 		if done:
 			_burn(card, at)
+	elif target == TERRAIN_TARGET and battle.terrain_locked() and battle.hands[BattleManager.PLAYER][index].is_terrain:
+		_refuse_terrain()
+		target = -1 # a recusa tem o próprio som
 	elif target == TERRAIN_TARGET and _is_allowed(index, target):
 		done = battle.play_terrain(BattleManager.PLAYER, index)
 	elif target >= 0 and target < Board.LANES and battle.is_locked(target):
@@ -1064,9 +1163,19 @@ func _ask_position(index: int, lane: int) -> void:
 	var action := await _ask_action(card.title, options, center - Vector2(0, CARD_SIZE.y / 2 + 8))
 	ghost.queue_free()
 	var done := action != "" and battle.play_card(player, index, lane, action == "virada")
-	_refresh()
 	if done:
 		_sfx.play(&"baixar")
+	if not _effects.is_empty():
+		# A carta aparece primeiro; só depois a habilidade dela age.
+		_busy = true
+		_end_button.disabled = true
+		_refresh_hand()
+		_redraw_card(player, lane)
+		await get_tree().create_timer(0.3, false).timeout
+		await _play_effects()
+		_busy = false
+	_refresh()
+	if done:
 		progressed.emit()
 
 
@@ -1141,10 +1250,12 @@ func _on_end_turn() -> void:
 	_sfx.play(&"carimbo")
 	battle.end_turn()
 	_refresh()
+	await _play_effects()
 	if not battle.is_over():
 		await _show_lock()
 		await _enemy_draw()
 		await get_tree().create_timer(ENEMY_DELAY, false).timeout
+		await _try_theft()
 		await _play_enemy_turn()
 		_refresh()
 		await get_tree().create_timer(ENEMY_DELAY, false).timeout
@@ -1152,6 +1263,7 @@ func _on_end_turn() -> void:
 		await _enemy_attacks()
 		battle.end_turn()
 		_refresh()
+		await _play_effects()
 		if not battle.is_over():
 			_candles.new_turn(battle.essence[BattleManager.PLAYER])
 	_busy = false
@@ -1218,19 +1330,28 @@ func _enemy_reach(before: Array) -> void:
 		_animate_turn(_redraw_card(side, lane), old)
 		_sfx.play(&"baixar" if before[lane][1] and not after[lane][1] else &"passar", 0.0)
 		await get_tree().create_timer(CardSprite.TURN_TIME, false).timeout
+		await _play_effects([], Vector2i(side, lane))
 		await _hand_pause(0.2)
 	for lane in Board.LANES:
 		if after[lane] == null or (before[lane] != null and after[lane][0] == before[lane][0]):
 			continue
 		await _hand_places(_lane_center(side, lane))
 		_redraw_card(side, lane).flip_in()
+		if not _effects.is_empty():
+			await get_tree().create_timer(0.35, false).timeout
+			await _play_effects([], Vector2i(side, lane))
 		await _hand_pause(0.3 + _enemy_hand.profile.linger)
 	if battle.terrain != null and battle.terrain != _shown_terrain:
 		await _hand_places(TERRAIN_POS)
 		_shown_terrain = battle.terrain
 		_make_card(_table_cards, battle.terrain, TERRAIN_POS, -1, TERRAIN_TILT).flip_in()
 		_show_terrain_mood()
+		# As cartas que já estavam na mesa passam a mostrar o ataque com o terreno novo.
+		for spot: Vector2i in _table_nodes.keys():
+			if battle.board.get_creature(spot.x, spot.y) != null:
+				_redraw_card(spot.x, spot.y)
 		await _hand_pause(0.3 + _enemy_hand.profile.linger)
+	await _play_effects()
 	_enemy_target = ENEMY_REST
 	await _enemy_draw() # habilidades que compram cartas
 
@@ -1253,6 +1374,319 @@ func _hand_places(center: Vector2) -> void:
 	_carried.queue_free()
 	_carried = null
 	_sfx.play(&"baixar")
+
+
+# ---- a mão que furta ----
+
+
+# De tempos em tempos, o rival que tem esse costume tenta levar uma carta sua da mesa.
+func _try_theft() -> void:
+	if not enemy.steals or battle.is_over():
+		return
+	_theft_wait -= 1
+	if _theft_wait > 0:
+		return
+	var lanes: Array = []
+	for lane in Board.LANES:
+		var creature := battle.board.get_creature(BattleManager.PLAYER, lane)
+		if creature != null and not creature.data.is_gap:
+			lanes.append(lane)
+	if lanes.is_empty():
+		return # nada que valha o risco: tenta no próximo turno
+	_theft_wait = randi_range(2, 3)
+	await _steal_from(lanes.pick_random())
+
+
+func _steal_from(lane: int) -> void:
+	var spot := Vector2i(BattleManager.PLAYER, lane)
+	var card: CardSprite = _table_nodes[spot]
+	var center := _lane_center(BattleManager.PLAYER, lane)
+	_slapped = false
+	_stealing = true
+	_react(&"furto")
+	var hint := _add_label(self, center + Vector2(-140, CARD_SIZE.y / 2 + 8), 280)
+	hint.text = "clique na mão para dar um tapa!"
+	hint.add_theme_color_override("font_color", Color("ffd35a"))
+	hint.add_theme_color_override("font_outline_color", Color.BLACK)
+	hint.add_theme_constant_override("outline_size", 7)
+	hint.z_index = 3
+	# Vai se arrastando, sem pressa, para não chamar atenção.
+	await _hand_travel(_reach_for(center), THEFT_CREEP)
+	if not _slapped:
+		_enemy_hand.gripping = true
+		_sfx.play(&"pegar")
+		card.reparent(_table_cards)
+		card.lift = 1.0
+		_carried = card
+		await _hand_travel(THEFT_EXIT, THEFT_ESCAPE)
+	hint.queue_free()
+	_stealing = false
+	_enemy_hand.gripping = false
+	var took := _carried != null
+	_carried = null
+	_enemy_target = ENEMY_REST
+	if _slapped:
+		_enemy_hand.slap()
+		_sfx.play(&"tapa")
+		_shake(11.0)
+		_voice.hush()
+		_react(&"pego")
+		if took: # a carta cai de volta no lugar
+			var back := card.create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			back.tween_property(card, "position", center - FACE_SIZE / 2, 0.35)
+			back.tween_property(card, "rotation", SCATTER[BattleManager.PLAYER][lane][1] * 1.2, 0.35)
+			card.lift = 0.0
+	else:
+		var stolen := battle.steal(lane)
+		_table_nodes.erase(spot)
+		card.queue_free()
+		_voice.hush()
+		_react(&"levou")
+		_float_text(center, "%s foi furtado" % stolen.title, Color("ff6b5a"))
+		_sfx.play(&"apagar")
+	await get_tree().create_timer(0.8, false).timeout
+	_refresh()
+
+
+# Leva a mão até `goal` em `seconds`; para no instante em que ela apanha.
+func _hand_travel(goal: Vector2, seconds: float) -> void:
+	var start := _enemy_target
+	var done := 0.0
+	while done < 1.0 and not _slapped:
+		await get_tree().process_frame
+		if not get_tree().paused:
+			done = minf(done + get_process_delta_time() / seconds, 1.0)
+			_enemy_target = start.lerp(goal, smoothstep(0.0, 1.0, done))
+
+
+# ---- as gemas ----
+
+
+func _shelve_gem(kind: StringName, index: int) -> void:
+	if not Gem.KINDS.has(kind):
+		return
+	var gem := Gem.new(kind, GEM_SHELF_SIZE)
+	gem.place(RunState.gem_spots.get(index, GEM_SHELF + Vector2(index % 6 * GEM_SHELF_STEP, index / 6 * GEM_SHELF_STEP)))
+	gem.make_movable()
+	gem.dragged.connect(_separate_gems.bind(gem))
+	gem.moved.connect(_save_gem_spots)
+	add_child(gem)
+	_shelved.append(gem)
+
+
+# Como as velas: a pedra levada empurra as outras; se uma já encostou na borda, a levada para.
+func _separate_gems(held: Gem = null) -> void:
+	for step in 6: # uma empurrada pode encostar em outra: repassa até assentar
+		for i in _shelved.size():
+			for j in range(i + 1, _shelved.size()):
+				var a: Gem = _shelved[i]
+				var b: Gem = _shelved[j]
+				if b == held: # a que está na mão manda
+					b = a
+					a = held
+				var gap := b.center() - a.center()
+				if gap.length() >= GEM_GAP - 0.1:
+					continue
+				var direction := gap.normalized() if gap.length() > 0.01 else Vector2.RIGHT
+				var overlap := GEM_GAP - gap.length()
+				if a != held:
+					overlap /= 2.0
+					a.place((a.center() - direction * overlap).clamp(Gem.BOUNDS.position, Gem.BOUNDS.end))
+				b.place((b.center() + direction * overlap).clamp(Gem.BOUNDS.position, Gem.BOUNDS.end))
+				if b.center().distance_to(a.center()) < GEM_GAP - 0.1:
+					a.place((b.center() - direction * GEM_GAP).clamp(Gem.BOUNDS.position, Gem.BOUNDS.end))
+
+
+func _save_gem_spots() -> void:
+	for i in _shelved.size():
+		RunState.gem_spots[i] = _shelved[i].center()
+	RunState.autosave()
+
+
+# Vencida, a Nobre põe as duas mãos na mesa e deixa o jogador ficar com uma pedra.
+func _offer_gems() -> void:
+	_busy = true
+	_end_button.disabled = true
+	_aim_tip(Vector2.INF)
+	_preview.visible = false
+	_hand_scripted = true # as mãos agora seguem a cena, não o jogo
+	_carried = null
+	_enemy_hand.pointing = false
+	_enemy_hand.z_index = 1
+	_enemy_hand.height = 1.0
+	# A mesa se esvazia para sobrar espaço.
+	var clear := create_tween().set_parallel()
+	for thing: CanvasItem in [_table_cards, _hand, _end_button] + _lane_slots + _slots:
+		clear.tween_property(thing, "modulate:a", 0.0, 0.6)
+	_other_hand = HandRig.new()
+	_other_hand.profile = enemy.other_hand
+	_other_hand.scale = Vector2(-HAND_ART_SCALE, HAND_ART_SCALE) # espelhada: é a mão esquerda
+	_other_hand.rotation = -HAND_ANGLE
+	_other_hand.position = Vector2(1280 - ENEMY_REST.x, GemGift.AWAY.y + 300)
+	_other_hand.z_index = 1
+	add_child(_other_hand)
+	_voice.hush()
+	_react(&"gemas")
+	var gift := GemGift.new(_enemy_hand, _other_hand, _sfx, Gem.offer(RunState.gems))
+	add_child(gift)
+	var kind: StringName = await gift.finished
+	_voice.hush()
+	_react(&"escolheu")
+	# A escolhida desliza até o canto onde vai ficar.
+	var gem := gift.chosen_gem()
+	var spot := GEM_SHELF + Vector2(RunState.gems.size() % 6 * GEM_SHELF_STEP, RunState.gems.size() / 6 * GEM_SHELF_STEP)
+	RunState.gems.append(String(kind))
+	RunState.autosave()
+	var slide := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	slide.tween_property(gem, "position", spot - gem.size / 2, 0.9)
+	slide.tween_property(gem, "scale", Vector2.ONE * (GEM_SHELF_SIZE / GemGift.SIZE), 0.9)
+	gem.set_glow(0.0)
+	await slide.finished
+	await get_tree().create_timer(1.6, false).timeout
+
+
+# ---- a sala da Nobre ----
+
+
+# Tudo o que empurra as moedas: velas, montes, cartas e a mão dela. [centro, meia medida, é redondo]
+func _things_on_table() -> Array:
+	var things: Array = []
+	for gem: Gem in _shelved:
+		things.append([gem.center(), Vector2.ONE * GEM_SHELF_SIZE * 0.55, true])
+	for center: Vector2 in _candles.centers():
+		things.append([center, Vector2.ONE * (FocusCandles.DIAMETER * 0.55), true])
+	for side in 2:
+		things.append([Vector2(PILE_X, PILE_Y[side]), CARD_SIZE / 2 + Vector2(6, 6), false])
+	var cards: Array = _table_cards.get_children()
+	if is_instance_valid(_dragged):
+		cards.append(_dragged)
+	for card in cards:
+		if card is CardSprite:
+			var half: Vector2 = card.size * card.scale.abs() / 2
+			if absf(sin(card.rotation)) > 0.7: # deitada
+				half = Vector2(half.y, half.x)
+			things.append([card.position + card.size / 2, half, false])
+	var up := Vector2(0, -1).rotated(_enemy_hand.rotation)
+	things.append([_enemy_hand.position + up * 40.0, Vector2.ONE * 52.0, true])
+	things.append([_enemy_hand.position + up * 125.0, Vector2.ONE * 58.0, true])
+	if _other_hand != null:
+		var other_up := Vector2(0, -1).rotated(_other_hand.rotation)
+		things.append([_other_hand.position + other_up * 40.0, Vector2.ONE * 52.0, true])
+		things.append([_other_hand.position + other_up * 125.0, Vector2.ONE * 58.0, true])
+	return things
+
+
+# O jogador tentou trocar o terreno: a mão da Nobre corre até lá e dá um tapa.
+func _refuse_terrain() -> void:
+	_voice.hush()
+	_react(&"recusa")
+	_sfx.play(&"negado", 0.0)
+	_enemy_target = _reach_for(TERRAIN_POS)
+	await get_tree().create_timer(0.5, false).timeout
+	_enemy_hand.slap()
+	_sfx.play(&"tapa")
+	_shake(10.0)
+	_float_text(TERRAIN_POS - Vector2(0, 60), "a Nobre não deixa", Color("ffd35a"))
+	await get_tree().create_timer(0.55, false).timeout
+	if _enemy_target != ENEMY_REST and not _busy:
+		_enemy_target = ENEMY_REST
+
+
+# ---- habilidades agindo ----
+
+
+# Anima, uma de cada vez, o que as habilidades fizeram. Chamado antes de redesenhar a mesa,
+# para a carta atingida ainda estar lá. `handled`: cartas cuja queda quem chamou anima.
+# `only`: anima só as que saíram desta carta.
+func _play_effects(handled: Array = [], only := Vector2i(-1, -1)) -> void:
+	var i := 0
+	while i < _effects.size():
+		if only.x >= 0 and _effects[i]["from"] != only:
+			i += 1
+			continue
+		await _play_effect(_effects.pop_at(i), handled)
+
+
+func _play_effect(event: Dictionary, handled: Array) -> void:
+	var from: Vector2i = event["from"]
+	var to: Vector2i = event["to"]
+	var amount: int = event["amount"]
+	var start := _lane_center(from.x, from.y)
+	var goal := Vector2(PILE_X, PILE_Y[to.x]) if to.y < 0 else _lane_center(to.x, to.y)
+	var source: CardSprite = _table_nodes.get(from)
+	if is_instance_valid(source):
+		_pulse(source)
+	match event["kind"]:
+		&"cofre":
+			_voice.hush()
+			_react(&"cofre")
+			await get_tree().create_timer(1.6, false).timeout
+		&"ouro":
+			var statue: CardSprite = _table_nodes.get(to)
+			if is_instance_valid(statue):
+				statue.set_gold(0.0)
+			_voice.hush()
+			_react(&"ouro")
+			await _send(TERRAIN_POS, goal, event["kind"])
+			_sfx.play(&"nitida", 0.0)
+			_float_text(goal, "virou ouro!", Color("ffd35a"))
+			if is_instance_valid(statue):
+				statue.turn_to_gold(1.1)
+			await get_tree().create_timer(1.3, false).timeout
+		&"estrondo", &"emboscada":
+			_float_text(start, "%s!" % event["kind"], Color("ffd35a"))
+			_sfx.play(&"ataque", 0.1)
+			await _send(start, goal, event["kind"])
+			_float_text(goal, "-%d" % amount, Color("ff6b5a"))
+			_sfx.play(&"derrubar" if event["killed"] else &"golpe")
+			_shake(8.0 if event["killed"] else 4.0)
+			var victim: CardSprite = _table_nodes.get(to)
+			if is_instance_valid(victim):
+				_paper_scraps(goal)
+				if not handled.has(to):
+					if event["killed"]:
+						_table_nodes.erase(to)
+						_crumble(victim, goal)
+						victim.tear_open(false)
+					else:
+						victim.tear_open(true)
+						_knock_back(victim, (goal - start).normalized(), false)
+			await get_tree().create_timer(0.7 if event["killed"] else 0.45, false).timeout
+		&"susto", &"garoa":
+			_float_text(start, "%s!" % event["kind"], Color("9fd0f0"))
+			_sfx.play(&"ataque", 0.1)
+			await _send(start, goal, event["kind"])
+			_float_text(goal, "-%d memória(s)" % amount, Color("9fd0f0"))
+			_sfx.play(&"apagar")
+			# A lembrança sai do monte e queima no ar.
+			var lost := _make_card(self, null, goal)
+			lost.z_index = 2
+			lost.create_tween().tween_property(lost, "position", lost.position + Vector2(-46, -34), 0.35)
+			lost.burn_away(0.8)
+			await get_tree().create_timer(0.45, false).timeout
+		&"cura":
+			await _send(start, goal, event["kind"])
+			_float_text(goal, "+%d" % amount, Color("a8d671"))
+			_sfx.play(&"florescer")
+			await get_tree().create_timer(0.3, false).timeout
+		&"compra":
+			_float_text(start, "+%d carta" % amount, Color("f3e3bd"))
+			_sfx.play(&"comprar")
+			await get_tree().create_timer(0.45, false).timeout
+
+
+# A carta que está usando a habilidade incha por um instante.
+func _pulse(card: CardSprite) -> void:
+	var size_now := card.scale
+	var beat := card.create_tween()
+	beat.tween_property(card, "scale", size_now * 1.18, 0.12).set_ease(Tween.EASE_OUT)
+	beat.tween_property(card, "scale", size_now, 0.18)
+
+
+func _send(from: Vector2, to: Vector2, kind: StringName) -> void:
+	var wave := Shockwave.new(from, to, kind)
+	add_child(wave)
+	await wave.arrived
 
 
 # A carta arquivada pega fogo onde foi solta.
@@ -1305,7 +1739,7 @@ func _animate_attack(lane: int, target: int) -> void:
 	# Carta virada se revela antes de apanhar.
 	if defender != null and defender.face_down:
 		victim.set_meta("card", defender.data)
-		victim.turn_to(_faces.texture(defender.data, defender.hp), victim.rotation, victim.scale.x)
+		victim.turn_to(_face_of(defender.data, defender.hp), victim.rotation, victim.scale.x)
 		_sfx.play(&"baixar")
 		await get_tree().create_timer(0.7, false).timeout
 	var finishing := _ends_duel(lane, target)
@@ -1327,8 +1761,8 @@ func _animate_attack(lane: int, target: int) -> void:
 	var report := battle.attack(lane, target)
 	# A emboscada pode derrubar quem atacou antes de o golpe chegar.
 	var stopped: bool = report["flipped"] and report["attacker_killed"] and report["damage"] == 0
-	if report["flipped"] and defender_card.effects.any(func(effect: Effect) -> bool: return effect is EffectAmbush):
-		_float_text(from, "emboscada!", Color("ffd35a"))
+	# Quem atacou e quem apanhou caem junto com o golpe, mais abaixo.
+	await _play_effects([Vector2i(side, lane), Vector2i(other, target)])
 	if not stopped:
 		_hearth.flare(goal)
 		if _hearth.burning:
@@ -1440,6 +1874,7 @@ func _exit_tree() -> void:
 
 
 func _shake(strength: float) -> void:
+	_treasury.jolt(strength)
 	if not Settings.shake:
 		return
 	var tween := create_tween()
@@ -1571,10 +2006,12 @@ func _redraw_card(side: int, lane: int) -> CardSprite:
 	var card := _make_card(_table_cards, null if creature.face_down else creature.data, _lane_center(side, lane),
 			creature.hp, turn, DEFENSE_SCALE if defending else CARD_SCALE)
 	card.set_meta("defending", defending)
+	if creature.gilded:
+		card.set_gold(1.0)
 	# A sua carta virada continua legível para você, na lupa e no bilhete.
 	if creature.face_down and side == BattleManager.PLAYER:
 		card.set_meta("card", creature.data)
-		card.set_meta("front", _faces.texture(creature.data, creature.hp))
+		card.set_meta("front", _face_of(creature.data, creature.hp))
 	_table_nodes[spot] = card
 	return card
 

@@ -86,6 +86,16 @@ func turn_to(face: Texture2D, angle: float, size_scale: float, seconds := TURN_T
 	create_tween().tween_method(step, 0.0, 1.0, seconds)
 
 
+func set_gold(value: float) -> void:
+	_material.set_shader_parameter("gold", value)
+
+
+# O metal sobe pela carta até cobrir tudo.
+func turn_to_gold(seconds: float) -> void:
+	set_gold(0.0)
+	create_tween().tween_method(set_gold, 0.0, 1.0, seconds).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+
+
 # O golpe rasga a carta. Com `heal`, as metades se juntam de novo e fica só a marca.
 func tear_open(heal: bool) -> void:
 	_material.set_shader_parameter("tear_seed", randf() * 50.0)

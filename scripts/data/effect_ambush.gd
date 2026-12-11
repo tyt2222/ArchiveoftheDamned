@@ -2,9 +2,9 @@ class_name EffectAmbush
 extends Effect
 
 
-func on_flip(battle: BattleManager, side: int, _lane: int, cause_lane: int) -> void:
+func on_flip(battle: BattleManager, side: int, lane: int, cause_lane: int) -> void:
 	if cause_lane >= 0:
-		battle.damage_creature(1 - side, cause_lane, amount)
+		battle.strike(&"emboscada", Vector2i(side, lane), Vector2i(1 - side, cause_lane), amount)
 
 
 func describe() -> String:

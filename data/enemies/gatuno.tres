@@ -16,6 +16,7 @@
 [resource]
 script = ExtResource("1")
 title = "O Gatuno"
+steals = true
 rule = &"colecionador"
 rule_text = "As lembranças que ele derruba vão para o monte dele."
 backgrounds = [ExtResource("bg0"), ExtResource("bg1"), ExtResource("bg2")]
@@ -29,5 +30,8 @@ lines = {
 &"entrada": ["Senta. Guarda bem os bolsos.", "Cartas bonitas. Seria uma pena sumirem."],
 &"perdeu": ["Essa agora é minha.", "Você nem ia usar mesmo.", "Achado não é roubado."],
 &"nitida": ["Opa. Essa vale mais agora.", "Cuida bem dela pra mim."],
+&"furto": ["Olha ali, atrás de você!", "Vou só pegar emprestado.", "Nem vai sentir falta."],
+&"pego": ["Ai! Foi sem querer.", "Mão pesada, hein.", "Tá, tá. Devolvido."],
+&"levou": ["Obrigado pela doação.", "Quem não cuida, perde."],
 &"monte": ["Seus bolsos estão ficando leves.", "Quase não sobrou o que levar."]
 }

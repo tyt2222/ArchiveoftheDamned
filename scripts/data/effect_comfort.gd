@@ -6,7 +6,10 @@ func on_summon(battle: BattleManager, side: int, lane: int) -> void:
 	for other in Board.LANES:
 		var creature := battle.board.get_creature(side, other)
 		if other != lane and creature != null:
-			creature.hp = mini(creature.hp + amount, creature.data.hp)
+			var healed := mini(creature.hp + amount, creature.data.hp) - creature.hp
+			if healed > 0:
+				creature.hp += healed
+				battle.announce(&"cura", Vector2i(side, lane), Vector2i(side, other), healed)
 
 
 func describe() -> String:

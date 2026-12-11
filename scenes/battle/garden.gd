@@ -10,6 +10,10 @@ const BLOOM_LIFE := 2.4
 const PETALS := [Color("d9cdb0"), Color("b9737a"), Color("9d8ab0"), Color("d2a34c")]
 const AMBIENT := preload("res://audio/ambiente_jardim.ogg")
 const AMBIENT_DB := -17.0 # pássaros e vento ao longe
+const CELL := 64 # lado de cada desenho na folha de flores
+const DRAWN := 23.0 # raio com que a flor é desenhada ali
+
+static var _sheet: ImageTexture # uma flor de cada cor e número de pétalas, e a sombra no fim
 
 var growing := false
 var amount := 0.0
@@ -33,6 +37,7 @@ func _init(area: Rect2, origin: Vector2) -> void:
 	visible = false
 	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_top.size = area.size
+	_top.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_top.draw.connect(_draw_flowers)
 	add_child(_top)
 	add_child(_ambient)
@@ -54,7 +59,7 @@ func _plant() -> void:
 
 func _flower(at: Vector2, radius: float, rng: RandomNumberGenerator) -> Dictionary:
 	return {"at": at, "size": radius, "petals": rng.randi_range(5, 6),
-			"color": PETALS[rng.randi_range(0, PETALS.size() - 1)], "turn": rng.randf() * TAU, "wait": rng.randf()}
+			"color": rng.randi_range(0, PETALS.size() - 1), "turn": rng.randf() * TAU, "wait": rng.randf()}
 
 
 # Flores brotam em volta de uma carta que acabou de ser curada.
@@ -97,16 +102,50 @@ func _draw_flowers() -> void:
 func _draw_flower(flower: Dictionary, open: float) -> void:
 	if open <= 0.0:
 		return
+	if _sheet == null:
+		_sheet = _paint_sheet()
 	var at: Vector2 = flower["at"]
 	var radius: float = flower["size"] * ease(open, 0.4)
 	var turn: float = flower["turn"] + sin(_time * 0.9 + flower["turn"] * 3.0) * 0.08
-	var color: Color = flower["color"]
-	_top.draw_circle(at + Vector2(3.5, 4.5), radius * 1.15, Color(0.02, 0.05, 0.0, 0.38 * open))
-	for i in flower["petals"]:
-		var angle: float = turn + TAU * i / flower["petals"]
-		_top.draw_set_transform(at + Vector2.from_angle(angle) * radius * 0.62, angle, Vector2(1.0, 0.68))
-		_top.draw_circle(Vector2.ZERO, radius * 0.68, color.darkened(0.28), true, -1.0, true)
-		_top.draw_circle(Vector2(radius * 0.08, -radius * 0.08), radius * 0.52, color, true, -1.0, true)
+	var half := Vector2.ONE * radius * (CELL / 2.0) / DRAWN
+	var shadow := Rect2(PETALS.size() * 2 * CELL, 0, CELL, CELL)
 	_top.draw_set_transform(Vector2.ZERO)
-	_top.draw_circle(at, radius * 0.38, Color("6d4a14"), true, -1.0, true)
-	_top.draw_circle(at + Vector2(-0.1, -0.1) * radius, radius * 0.24, Color("e0b338"), true, -1.0, true)
+	_top.draw_texture_rect_region(_sheet, Rect2(at + Vector2(3.5, 4.5) - half, half * 2), shadow, Color(1, 1, 1, open))
+	var cell: int = flower["color"] * 2 + flower["petals"] - 5
+	_top.draw_set_transform(at, turn)
+	_top.draw_texture_rect_region(_sheet, Rect2(-half, half * 2), Rect2(cell * CELL, 0, CELL, CELL))
+	_top.draw_set_transform(Vector2.ZERO)
+
+
+static func _paint_sheet() -> ImageTexture:
+	var cells := PETALS.size() * 2 + 1
+	var image := Image.create(CELL * cells, CELL, false, Image.FORMAT_RGBA8)
+	var middle := Vector2(CELL, CELL) / 2
+	for color_index in PETALS.size():
+		var color: Color = PETALS[color_index]
+		for extra in 2:
+			var left := (color_index * 2 + extra) * CELL
+			var petals := 5 + extra
+			for i in petals:
+				var angle := TAU * i / petals
+				var center := middle + Vector2.from_angle(angle) * DRAWN * 0.62
+				_paint_oval(image, left, center, Vector2(1.0, 0.68) * DRAWN * 0.68, angle, color.darkened(0.28))
+				var light := center + (Vector2(DRAWN * 0.08, -DRAWN * 0.08) * Vector2(1.0, 0.68)).rotated(angle)
+				_paint_oval(image, left, light, Vector2(1.0, 0.68) * DRAWN * 0.52, angle, color)
+			_paint_oval(image, left, middle, Vector2.ONE * DRAWN * 0.38, 0.0, Color("6d4a14"))
+			_paint_oval(image, left, middle - Vector2.ONE * DRAWN * 0.1, Vector2.ONE * DRAWN * 0.24, 0.0, Color("e0b338"))
+	_paint_oval(image, (cells - 1) * CELL, middle, Vector2.ONE * DRAWN * 1.15, 0.0, Color(0.02, 0.05, 0.0, 0.38))
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
+
+# Uma elipse de borda lisa, pintada por cima do que já está na célula.
+static func _paint_oval(image: Image, left: int, center: Vector2, radius: Vector2, angle: float, color: Color) -> void:
+	for y in CELL:
+		for x in CELL:
+			var local := (Vector2(x + 0.5, y + 0.5) - center).rotated(-angle)
+			var out := ((local / radius).length() - 1.0) * minf(radius.x, radius.y)
+			var cover := clampf(0.5 - out, 0.0, 1.0)
+			if cover > 0.0:
+				var under := image.get_pixel(left + x, y)
+				image.set_pixel(left + x, y, under.blend(Color(color, color.a * cover)))

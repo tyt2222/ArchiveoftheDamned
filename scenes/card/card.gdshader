@@ -11,6 +11,7 @@ uniform float tear_cut = 0.0; // até onde a fenda já desceu (0 = carta inteira
 uniform float tear_slant = 0.5;
 uniform float tear_seed = 0.0;
 uniform float blur = 0.0; // 1 = lembrança ainda fora de foco
+uniform float gold = 0.0; // quanto da carta já virou ouro, de baixo para cima
 
 const float GROW = 1.3;
 const float DISTANCE = 900.0;
@@ -80,6 +81,29 @@ void fragment() {
 			sum += texture(TEXTURE, uv + vec2(cos(angle), sin(angle) * 0.714) * reach);
 		}
 		color = sum / 32.0;
+	}
+
+	// Virando ouro: o metal sobe pela carta com a borda derretida e incandescente.
+	if (gold > 0.0) {
+		float grain = noise(uv * vec2(6.0, 8.0)) * 0.22 + noise(uv * vec2(19.0, 27.0)) * 0.08;
+		float level = (1.0 - uv.y) + grain - gold * 1.35;
+		if (level < 0.0) {
+			float ink = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+			// Relevo: o desenho da carta vira gravação no metal.
+			float beside = dot(texture(TEXTURE, uv + vec2(0.0032, 0.0032)).rgb, vec3(0.299, 0.587, 0.114));
+			float emboss = (ink - beside) * 0.65;
+			float hammered = noise(uv * vec2(11.0, 15.0)) * 0.6 + noise(uv * vec2(34.0, 47.0)) * 0.4;
+			float sheen = noise(vec2((uv.x + uv.y * 0.7) * 3.2 + tilt_x + tilt_y, 0.5));
+			float tone = clamp(ink * 0.62 + sheen * 0.34 + hammered * 0.18 - 0.10, 0.0, 1.0);
+			vec3 metal = mix(vec3(0.17, 0.085, 0.01), vec3(0.76, 0.52, 0.10), smoothstep(0.05, 0.55, tone));
+			metal = mix(metal, vec3(1.0, 0.88, 0.48), smoothstep(0.58, 0.95, tone));
+			metal += emboss;
+			float sweep = fract(TIME * 0.22) * 2.6 - 0.5;
+			metal += vec3(0.55, 0.48, 0.28) * exp(-pow((uv.x + uv.y * 0.6 - sweep) / 0.07, 2.0));
+			color.rgb = metal;
+		}
+		float molten = exp(-pow(level / 0.045, 2.0)) * (1.0 - smoothstep(0.92, 1.0, gold));
+		color.rgb = mix(color.rgb, vec3(1.0, 0.82, 0.30), molten);
 	}
 
 	// A face que se afasta da luz escurece um pouco.

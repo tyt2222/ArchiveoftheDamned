@@ -11,4 +11,4 @@ func describe() -> String:
 
 
 func explain() -> String:
-	return "Abrigo: todo golpe, em qualquer lado, causa %d de dano a menos." % amount
+	return "Abrigo: todo golpe entre cartas, dos dois lados, causa %d de dano a menos. Ataque direto e habilidades não mudam." % amount

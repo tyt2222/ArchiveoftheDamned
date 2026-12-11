@@ -2,7 +2,8 @@ class_name EffectRain
 extends Effect
 
 
-func on_turn_start(battle: BattleManager, side: int, _lane: int) -> void:
+func on_turn_start(battle: BattleManager, side: int, lane: int) -> void:
+	battle.announce(&"garoa", Vector2i(side, lane), Vector2i(1 - side, -1), amount)
 	battle.burn(1 - side, amount)
 
 
