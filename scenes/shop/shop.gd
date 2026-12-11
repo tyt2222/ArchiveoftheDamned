@@ -14,6 +14,7 @@ const SCALE_SIZE := 0.75
 const MAX_TILT := 0.2
 const TILT_PER_UNIT := 0.05
 const HAND_SCALE := 0.36
+const HAND_TINT := Color(0.98, 0.84, 0.7)
 const HAND_TIP := Vector2(520, 1685) # ponta do dedo médio na imagem da mão
 const HAND_REST := [Vector2(330, 215), Vector2(950, 215)]
 const SHELF := [Vector2(116, 150), Vector2(116, 320), Vector2(116, 490)]
@@ -169,6 +170,15 @@ func _build_hands() -> void:
 		hand.offset = -HAND_TIP
 		hand.scale = Vector2(HAND_SCALE * (1.0 if side == 0 else -1.0), HAND_SCALE)
 		hand.z_index = 6
+		hand.modulate = HAND_TINT # a pele pega a luz de vela da mesa, como a balança
+		var shade := Sprite2D.new() # a sombra que a mão joga na madeira
+		shade.texture = HAND
+		shade.centered = false
+		shade.offset = -HAND_TIP
+		shade.modulate = Color(0.06, 0.03, 0.01, 0.45)
+		shade.position = Vector2(12.0 * (1.0 if side == 0 else -1.0), 26.0) / HAND_SCALE
+		shade.show_behind_parent = true
+		hand.add_child(shade)
 		hand.position = HAND_REST[side] + Vector2(0, -330)
 		add_child(hand)
 		_hands.append(hand)
@@ -280,6 +290,13 @@ func _card_center(sprite: CardSprite) -> Vector2:
 	return sprite.get_global_transform() * sprite.pivot_offset
 
 
+# Vector2 compara só o X quando eles diferem, então o retângulo é conferido eixo a eixo.
+func _over_card(sprite: CardSprite, at: Vector2) -> bool:
+	var offset := (at - _card_center(sprite)).abs()
+	var half := _card_half(sprite)
+	return offset.x < half.x and offset.y < half.y
+
+
 func _card_half(sprite: CardSprite) -> Vector2:
 	return CardFace.SIZE / 2.0 * sprite.get_global_transform().get_scale()
 
@@ -311,7 +328,7 @@ func _pick(at: Vector2) -> void:
 			return
 	if _on_left >= 0:
 		var onto: CardSprite = _offers[_on_left]["sprite"]
-		if (at - _card_center(onto)).abs() < _card_half(onto):
+		if _over_card(onto, at):
 			_grab_card(_on_left, at)
 			return
 	for i in _offers.size():
@@ -319,7 +336,7 @@ func _pick(at: Vector2) -> void:
 		if offer["sold"] or i == _on_left or not RunState.has_gap():
 			continue
 		var sprite: CardSprite = offer["sprite"]
-		if (at - _card_center(sprite)).abs() < _card_half(sprite):
+		if _over_card(sprite, at):
 			_grab_card(i, at)
 			return
 	if _tray_available() > 0 and at.distance_to(TRAY) < TRAY_RADIUS:

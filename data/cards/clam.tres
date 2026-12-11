@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"clam"
+title = "Clam"
+emotion = &"timidez"
+color = Color(0.541, 0.435, 0.525, 1)
+cost = 1
+atk = 0
+hp = 6
+stage = 0
+effects = []

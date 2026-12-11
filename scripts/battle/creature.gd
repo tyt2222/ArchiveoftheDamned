@@ -15,6 +15,7 @@ var attacked := false # já atacou neste turno
 var moved := false # já virou ou mudou de posição neste turno
 var fresh := false # entrou neste turno
 var gilded := false # virou ouro: enfeite que cai com um golpe
+var bond: Creature # a aliada que esta protege com o Elo
 
 
 func _init(card: CardData) -> void:

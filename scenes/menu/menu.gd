@@ -38,6 +38,7 @@ var _cards: Array = []
 var _dealt := false
 var _credits: Control
 var _credits_card: MenuCard
+var _book: CardBook
 var _time := 0.0
 
 
@@ -95,6 +96,7 @@ func _build_cards() -> void:
 		entries.append(["Tutorial", "", _tutorial, false])
 	else:
 		entries.append(["Começar", "O jogo começa pelo tutorial.", _tutorial, true])
+	entries.append(["Livro", "", _open_book, false])
 	entries.append(["Ajustes", "", func() -> void: Settings.open(), false])
 	entries.append(["Créditos", "", _open_credits, false])
 	entries.append(["Sair", "", func() -> void: get_tree().quit(), false])
@@ -132,6 +134,21 @@ func _build_cards() -> void:
 		card.focus_neighbor_bottom = card.get_path_to(_cards[(i + 1) % _cards.size()])
 		card.focus_previous = card.focus_neighbor_top
 		card.focus_next = card.focus_neighbor_bottom
+
+
+func _open_book() -> void:
+	if _book != null:
+		return
+	_book = CardBook.new(_sfx)
+	add_child(_book)
+	var opener := get_viewport().gui_get_focus_owner()
+	if opener != null:
+		opener.release_focus()
+	_book.closed.connect(func() -> void:
+		_book.queue_free()
+		_book = null
+		if opener != null:
+			opener.grab_focus())
 
 
 func _run_note() -> String:
@@ -194,12 +211,6 @@ func _draw_art() -> void:
 	for line in [["Archive", 348.0, 92], ["of the Damned", 402.0, 44]]:
 		_art.draw_string_outline(font, Vector2(0, line[1]), line[0], HORIZONTAL_ALIGNMENT_CENTER, LEFT * 2, line[2], 12, Color("140c07"))
 		_art.draw_string(font, Vector2(0, line[1]), line[0], HORIZONTAL_ALIGNMENT_CENTER, LEFT * 2, line[2], UiStyle.CHALK)
-	# Filete com um losango de cera no meio.
-	var rule_y := 430.0
-	_art.draw_line(Vector2(LEFT - 150, rule_y), Vector2(LEFT - 14, rule_y), Color(UiStyle.CHALK, 0.55), 2.0)
-	_art.draw_line(Vector2(LEFT + 14, rule_y), Vector2(LEFT + 150, rule_y), Color(UiStyle.CHALK, 0.55), 2.0)
-	var mid := Vector2(LEFT, rule_y)
-	_art.draw_colored_polygon(PackedVector2Array([mid + Vector2(0, -7), mid + Vector2(7, 0), mid + Vector2(0, 7), mid + Vector2(-7, 0)]), UiStyle.WAX)
 	var version: String = ProjectSettings.get_setting("application/config/version", "")
 	if not version.is_empty():
 		_art.draw_string(UiStyle.text_font(), Vector2(24, 700), "v" + version, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(UiStyle.CHALK, 0.45))

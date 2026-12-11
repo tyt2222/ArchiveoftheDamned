@@ -25,8 +25,6 @@ var _spent_mark := 0 # acesas mais as gastas neste turno
 var _time := 0.0
 var _wake := 0.8 # no começo todas aparecem apagadas
 var _flames: Array = []
-var _glow: GradientTexture2D
-var _light := Control.new() # somada por cima das velas
 var _wisps: Array = [] # fio de fumaça das velas apagadas neste turno
 var _puffs: Array = [] # baforada no instante em que a vela se apaga
 var _was_lit: Array = []
@@ -42,22 +40,6 @@ func _init() -> void:
 	size = Vector2(210, 255)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-
-	var fade := Gradient.new()
-	fade.set_color(0, Color(1, 1, 1, 0.34))
-	fade.set_color(1, Color(1, 1, 1, 0.0))
-	_glow = GradientTexture2D.new()
-	_glow.gradient = fade
-	_glow.fill = GradientTexture2D.FILL_RADIAL
-	_glow.fill_from = Vector2(0.5, 0.5)
-	_glow.fill_to = Vector2(0.5, 0.0)
-
-	var add := CanvasItemMaterial.new()
-	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	_light.material = add
-	_light.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_light.draw.connect(_draw_light)
-	add_child(_light)
 
 	for i in MAX:
 		var flame := ColorRect.new()
@@ -197,7 +179,6 @@ func _process(delta: float) -> void:
 		# O fio de fumaça dura só alguns segundos depois que a vela apaga.
 		(_wisps[i] as CPUParticles2D).emitting = not lit and _wake <= 0.0 and i < _spent_mark and _out_for[i] < SMOKE_SECONDS
 	queue_redraw()
-	_light.queue_redraw()
 
 
 # A fumaça que ainda está no ar esmaece rápido e some.
@@ -217,20 +198,8 @@ func _spending(i: int) -> bool:
 	return preview_cost > 0 and i < _focus and i >= _focus - preview_cost
 
 
-func _draw_light() -> void:
-	for i in (0 if _wake > 0.0 else _focus):
-		var radius := DIAMETER * (0.74 + sin(_time * 7.0 + i * 1.9) * 0.03)
-		var light := Color(0.25, 0.45, 0.9) if _spending(i) else Color(0.85, 0.5, 0.16)
-		_light.draw_texture_rect(_glow, Rect2(_spots[i] - Vector2.ONE * radius, Vector2.ONE * radius * 2), false, light)
-
-
 func _draw() -> void:
 	var lit_count := 0 if _wake > 0.0 else _focus
-	# Primeiro a luz de todas na madeira, para uma não cobrir a outra.
-	for i in lit_count:
-		var radius := DIAMETER * (1.0 + sin(_time * 7.0 + i * 1.9) * 0.04)
-		var light := Color(0.3, 0.55, 1.0) if _spending(i) else Color(1.0, 0.6, 0.18)
-		draw_texture_rect(_glow, Rect2(_spots[i] - Vector2.ONE * radius, Vector2.ONE * radius * 2), false, light)
 	for i in MAX:
 		var flame: ColorRect = _flames[i]
 		var lit := i < lit_count

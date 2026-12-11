@@ -70,6 +70,15 @@ static func glyph(kind: int, seed_value: int) -> Array:
 				strokes.append(dish)
 				strokes.append(_line(Vector2(side * 13, -8), Vector2(side * 17, 3), random, 0.6))
 				strokes.append(_line(Vector2(side * 13, -8), Vector2(side * 6, 3), random, 0.6))
+		MapGen.Kind.TREASURE: # um baú com a tampa levantada
+			strokes.append(PackedVector2Array([Vector2(-12, -1), Vector2(-12, 11), Vector2(12, 11), Vector2(12, -1), Vector2(-12, -1)]))
+			var lid := PackedVector2Array()
+			for i in 9:
+				var t := lerpf(-1.0, 1.0, i / 8.0)
+				lid.append(Vector2(12.0 * t, -2.0 - 8.5 * (1.0 - t * t)) + _jitter(random, 0.4))
+			strokes.append(lid)
+			strokes.append(_line(Vector2(-12, -2), Vector2(12, -2), random, 0.6))
+			strokes.append(ring(2.0, seed_value + 11, 1.0))
 		MapGen.Kind.BOSS:
 			var head := ring(5.5, seed_value + 3, 1.0)
 			for i in head.size():

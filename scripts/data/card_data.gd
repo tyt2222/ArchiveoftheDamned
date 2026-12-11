@@ -18,6 +18,7 @@ const STAGE_NAMES := ["Vaga", "Nítida", "Vívida", "Eterna"]
 @export var stage: Stage = Stage.VAGA
 @export var evolves_to: CardData
 @export var effects: Array = []
+@export var gem: StringName = &"" # pedra cravada nesta cópia; vazio = nenhuma
 
 
 func effects_text() -> String:

@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="EnemyData" format=3]
 
+[ext_resource type="Resource" path="res://data/cards/pebble.tres" id="pebble"]
 [ext_resource type="Resource" path="res://data/cards/lurk.tres" id="lurk"]
 [ext_resource type="Resource" path="res://data/cards/drip.tres" id="drip"]
 [ext_resource type="Resource" path="res://data/cards/slump.tres" id="slump"]
@@ -22,7 +23,7 @@ backgrounds = [ExtResource("bg0"), ExtResource("bg1"), ExtResource("bg2")]
 table_shadow = Color(0.08, 0.035, 0.025, 1)
 table_mid = Color(0.36, 0.19, 0.12, 1)
 table_high = Color(0.83, 0.62, 0.34, 1)
-cards = [ExtResource("husk"), ExtResource("husk"), ExtResource("lurk"), ExtResource("drip"), ExtResource("drip"), ExtResource("husk"), ExtResource("slump"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
+cards = [ExtResource("pebble"), ExtResource("husk"), ExtResource("lurk"), ExtResource("drip"), ExtResource("drip"), ExtResource("husk"), ExtResource("slump"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
 hand = ExtResource("hand")
 other_hand = ExtResource("hand2")
 voice = 6

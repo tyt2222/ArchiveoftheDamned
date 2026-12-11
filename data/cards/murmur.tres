@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/effect_comfort.gd" id="comfort"]
+
+[sub_resource type="Resource" id="comfort_e"]
+script = ExtResource("comfort")
+amount = 1
+
+[resource]
+script = ExtResource("1")
+id = &"murmur"
+title = "Murmur"
+emotion = &"saudade"
+color = Color(0.604, 0.478, 0.188, 1)
+cost = 2
+atk = 1
+hp = 5
+stage = 0
+effects = [SubResource("comfort_e")]

@@ -4,6 +4,7 @@ extends Control
 const TABLE := preload("res://art/fundo/mesa.png")
 const BATTLE := "res://scenes/battle/battle.tscn"
 const SHOP := "res://scenes/shop/shop.tscn"
+const TREASURE := "res://scenes/treasure/treasure.tscn"
 const SHARDS := preload("res://art/loja/fragmentos.png")
 const START := Vector2(150, 360)
 const LEFT := 262.0 # x da primeira fileira
@@ -53,6 +54,10 @@ func _ready() -> void:
 	_hud.size = Vector2(1280, 720)
 	_hud.draw.connect(_draw_hud)
 	add_child(_hud)
+	var pack := DeckButton.new(_back)
+	pack.position = Vector2(1190, 570)
+	pack.pressed.connect(_open_deck)
+	add_child(pack)
 	# Na primeira vez o mapa se desenha devagar; ao voltar de um combate, depressa.
 	var draw_time := 2.8 if RunState.cleared == -1 else 1.1
 	create_tween().tween_property(self, "_reveal", REVEAL_ROWS, draw_time)
@@ -145,8 +150,23 @@ func _enter(id: int) -> void:
 		_open_memory()
 	elif kind == MapGen.Kind.SHOP:
 		Transition.to(SHOP)
+	elif kind == MapGen.Kind.TREASURE:
+		Transition.to(TREASURE)
 	else:
 		Transition.to(BATTLE)
+
+
+func _open_deck() -> void:
+	if _locked or _moving:
+		return
+	_locked = true
+	_hovered = -1
+	_sfx.play(&"comprar")
+	var view := DeckView.new(_faces, _sfx)
+	add_child(view)
+	view.closed.connect(func() -> void:
+		view.queue_free()
+		_locked = false)
 
 
 func _open_memory() -> void:
@@ -313,6 +333,8 @@ func _draw_token() -> void:
 # Por cima da luz: legível mesmo no escuro.
 func _draw_hud() -> void:
 	var seed_text := Idioma.t("Semente %d") % RunState.map_seed
+	if RunState.loop > 0:
+		seed_text = Idioma.t("Modo infinito · volta %d") % RunState.loop
 	_hud.draw_string_outline(UiStyle.title_font(0.7), Vector2(24, 700), seed_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, Color("140c07"))
 	_hud.draw_string(UiStyle.title_font(0.7), Vector2(24, 700), seed_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiStyle.CHALK)
 	_draw_label()

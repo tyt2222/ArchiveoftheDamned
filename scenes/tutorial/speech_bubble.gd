@@ -6,6 +6,8 @@ const LETTERS_PER_SECOND := 45.0
 
 # Mostra a marca de "continuar" quando espera um clique.
 var waiting := false
+# A ponta sai pela esquerda (quem fala está ao lado) em vez de por cima.
+var tail_left := false
 
 # Nome na etiqueta de quem fala.
 var speaker := "???":
@@ -75,6 +77,8 @@ func finish() -> void:
 func _draw() -> void:
 	# Ponta para cima: a voz vem de quem está do outro lado da mesa.
 	var tip := [Vector2(size.x / 2 - 30, 6), Vector2(size.x / 2 + 6, -32), Vector2(size.x / 2 + 26, 6)]
+	if tail_left:
+		tip = [Vector2(6, size.y * 0.5 - 12), Vector2(-30, size.y * 0.5 + 16), Vector2(6, size.y * 0.5 + 16)]
 	draw_colored_polygon(PackedVector2Array([tip[0] + Vector2(5, 7), tip[1] + Vector2(5, 7), tip[2] + Vector2(5, 7)]), Color(0, 0, 0, 0.42))
 	draw_polyline(PackedVector2Array(tip), UiStyle.INK, 6.0, true)
 	UiStyle.draw_paper(self, Rect2(Vector2.ZERO, size), UiStyle.PAPER, 11)

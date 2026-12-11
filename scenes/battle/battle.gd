@@ -23,6 +23,8 @@ const ROW_Y := [388.0, 212.0] # centro das fileiras: jogador, rival
 const PILE_Y := [404.0, 212.0] # o seu monte fica um pouco abaixo da fileira
 const DISCARD_POS := Vector2(908.0, 450.0)
 const PILE_X := 348.0
+const GUARD_RADIUS := 150.0 # quão perto da sala da Nobre um terreno seu consegue chegar
+const MILL_SHOWN := 6 # no máximo, quantas cartas apagadas aparecem de uma vez
 # Nada fica numa grade perfeita: [deslocamento, giro] de cada gaveta, por lado.
 const SCATTER := [
 	[[Vector2(-4, 9), -0.045], [Vector2(2, -5), 0.018], [Vector2(5, 7), 0.052]],
@@ -87,6 +89,7 @@ var _slots: Array = []
 var _table_cards: Control
 var _table_nodes := {}
 var _shown_terrain: CardData # o terreno que está desenhado na mesa
+var _vault_pending := false # a sala já vale na regra, mas a mão ainda não a baixou
 var _tinted := &"" # terreno cuja cor a mesa está usando
 var _table_tones: Array = [] # as cores da mesa sem terreno
 var _river: River
@@ -127,6 +130,8 @@ var _candles := FocusCandles.new()
 var _light := TableLight.new(0.42)
 # Cartas que o rival já comprou mas a mão ainda não tirou do monte.
 var _held_draws := 0
+var _rival_hand := 0 # cartas na mão do rival, como a mesa já mostrou
+var _threads: Array = [] # os fios vermelhos do Elo
 var _quill: QuillCard
 var _voice := HandVoice.new()
 var _low_said := false
@@ -164,8 +169,11 @@ func _ready() -> void:
 		_sfx.play(&"apagar"))
 	battle.rule_used.connect(_reveal_rival)
 	battle.dripped.connect(_on_drip)
+	battle.milled.connect(_on_milled)
 	battle.bloomed.connect(_on_bloom)
-	battle.acted.connect(func(event: Dictionary) -> void: _effects.append(event))
+	battle.acted.connect(func(event: Dictionary) -> void:
+		_vault_pending = _vault_pending or event["kind"] == &"cofre"
+		_effects.append(event))
 	_setup_battle()
 	_show_rule()
 	if RunState.quill:
@@ -187,6 +195,22 @@ func _place_quill(at: Vector2, turn: float) -> void:
 		RunState.quill_pos = pos
 		RunState.quill_turn = angle)
 	add_child(_quill)
+
+
+# As memórias apagadas queimam em cima do próprio monte, uma atrás da outra, como as arquivadas.
+func _on_milled(side: int, cards: Array) -> void:
+	var pile: DeckPile = _pile_counts[side]
+	for i in mini(cards.size(), MILL_SHOWN):
+		get_tree().create_timer(i * 0.22, false).timeout.connect(_burn_top.bind(pile))
+
+
+# Queima a carta de cima: de verso (não se vê o que se perdeu), igual às outras do monte.
+func _burn_top(pile: DeckPile) -> void:
+	var top := pile.top_center()
+	var ghost := _burn(null, top, top, pile.rotation, CARD_SCALE)
+	ghost.z_index = pile.z_index
+	ghost.lift = 0.0
+	move_child(ghost, pile.get_index() + 1) # sob a mesma luz do monte
 
 
 # A Goteira pingou: um respingo grande em cada monte.
@@ -215,6 +239,8 @@ func _bob_cards() -> void:
 
 # O terreno em jogo muda a mesa.
 func _show_terrain_mood() -> void:
+	if _vault_pending:
+		return
 	var water := battle.terrain != null and battle.terrain.id == &"goteira"
 	var fire := battle.terrain != null and battle.terrain.id == &"fogueira"
 	if water and not _river.flooded:
@@ -278,7 +304,7 @@ func _setup_battle() -> void:
 	battle.vault = enemy.vault
 	if enemy.vault != null:
 		_treasury.prepare()
-	battle.start(RunState.deck, enemy.cards)
+	battle.start(RunState.deck, RunState.empowered(enemy.cards))
 	_dress_table()
 
 
@@ -405,6 +431,9 @@ func _show_result() -> void:
 		Transition.to(MAP_SCENE))
 	screen.next_fight.connect(func(reward: CardData) -> void:
 		RunState.take_reward(reward)
+		Transition.to(MAP_SCENE))
+	screen.endless.connect(func() -> void:
+		RunState.enter_endless()
 		Transition.to(MAP_SCENE))
 	if battle.winner == BattleManager.PLAYER:
 		RunState.defeated += 1
@@ -641,6 +670,9 @@ func _build_hud() -> void:
 	add_child(_forecast)
 	add_child(_tip)
 	_enemy_info = _add_tag(Vector2(542, 14), Vector2(200, 42), 18)
+	var held := HandCount.new(func() -> int: return _rival_hand)
+	held.position = Vector2(212, 4)
+	_enemy_info.add_child(held)
 	_rule_info = _add_tag(Vector2(462, 62), Vector2(360, 20), 11)
 
 	_voice.z_index = 6
@@ -669,6 +701,8 @@ func _make_card(parent: Control, card: CardData, center: Vector2, hp := -1, turn
 	view.position = center - FACE_SIZE / 2
 	if card != null and card.id == &"tesouro": # a sala da Nobre vem dourada
 		view.set_gold(1.0)
+	if card != null and card.gem != &"":
+		view.set_gem(card.gem)
 	return view
 
 
@@ -693,7 +727,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		if _dragged:
 			_dragged.position = at - FACE_SIZE / 2
-			_update_forecast(at)
+			if _near_vault(at):
+				_guard_vault(at)
+			else:
+				_update_forecast(at)
 		elif _aiming >= 0:
 			_update_aim(at)
 		elif _pressed_lane >= 0:
@@ -886,6 +923,7 @@ func _start_aim(lane: int) -> void:
 	card.position.y -= 14.0
 	card.lift = 0.8
 	card.z_index = 5
+	card.set_meta("rest", card.rotation)
 	for target in battle.attack_targets(lane):
 		if not _is_attack_allowed(lane, target):
 			continue
@@ -916,6 +954,8 @@ func _update_aim(at: Vector2) -> void:
 	_clear_forecast()
 	var target := _aim_at(at)
 	var from := _lane_center(BattleManager.PLAYER, _aiming) - Vector2(0, 14)
+	var aimer: CardSprite = _table_nodes[Vector2i(BattleManager.PLAYER, _aiming)]
+	_turn_card(aimer, _pile_angle(BattleManager.PLAYER, _aiming) if target == BattleManager.DIRECT else aimer.get_meta("rest"))
 	if at == Vector2.INF:
 		_arrow.visible = false
 	elif target == NO_TARGET:
@@ -937,6 +977,8 @@ func _update_aim(at: Vector2) -> void:
 func _cancel_aim() -> void:
 	if _aiming < 0:
 		return
+	var aimer: CardSprite = _table_nodes[Vector2i(BattleManager.PLAYER, _aiming)]
+	_turn_card(aimer, aimer.get_meta("rest"))
 	_stop_aim()
 	_refresh()
 
@@ -968,7 +1010,8 @@ func _player_attack(lane: int, target: int) -> void:
 func _preview_look(card: CardSprite) -> Material:
 	var shine: ShaderMaterial = card.material
 	var gold: Variant = shine.get_shader_parameter("gold")
-	if gold == null or gold <= 0.0:
+	var jewel: Variant = shine.get_shader_parameter("jewel")
+	if (gold == null or gold <= 0.0) and (jewel == null or jewel <= 0.0):
 		return null
 	var look: ShaderMaterial = shine.duplicate()
 	look.set_shader_parameter("card_size", _preview.size)
@@ -1313,6 +1356,7 @@ func _enemy_draw() -> void:
 		_enemy_hand.gripping = false
 		_carried.queue_free()
 		_carried = null
+		_rival_hand += 1 # a carta chegou à mão
 	_enemy_target = ENEMY_REST
 
 
@@ -1373,7 +1417,73 @@ func _hand_places(center: Vector2) -> void:
 	_enemy_hand.gripping = false
 	_carried.queue_free()
 	_carried = null
+	_rival_hand = maxi(_rival_hand - 1, 0) # só cai quando a carta bate na mesa
 	_sfx.play(&"baixar")
+
+
+# A Nobre traz a Sala do Tesouro à mostra, ergue sobre o lugar e bate na mesa.
+func _place_vault() -> void:
+	_enemy_target = HAND_TOP
+	await _hand_pause(0.7)
+	_enemy_hand.gripping = true
+	_sfx.play(&"pegar")
+	_carried = _make_card(_table_cards, battle.vault, _held_point(), -1, _enemy_hand.rotation)
+	_carried.z_index = 1
+	_carried.lift = 1.0
+	_enemy_target = _reach_for(TERRAIN_POS) + Vector2(-30, -90)
+	await _hand_pause(0.8)
+	# Cresce um instante, no alto, antes de descer de uma vez.
+	_carried.create_tween().tween_property(_carried, "scale", Vector2.ONE * CARD_SCALE * 1.35, 0.35)
+	_sfx.play(&"nitida", 0.0)
+	await _hand_pause(0.6)
+	_carried.create_tween().tween_property(_carried, "scale", Vector2.ONE * CARD_SCALE, 0.15)
+	_enemy_target = _reach_for(TERRAIN_POS)
+	await _hand_pause(0.22)
+	_enemy_hand.slap()
+	_enemy_hand.gripping = false
+	_carried.queue_free()
+	_carried = null
+	_vault_pending = false
+	_sfx.play(&"tapa")
+	_shake(12.0)
+	_refresh_table()
+	await get_tree().create_timer(1.2, false).timeout
+	_enemy_target = ENEMY_REST
+
+
+# Um terreno seu chegando perto da sala dela.
+func _near_vault(at: Vector2) -> bool:
+	return battle.terrain_locked() and not _vault_pending and at.distance_to(TERRAIN_POS) < GUARD_RADIUS \
+			and battle.hands[BattleManager.PLAYER][_dragged.get_meta("hand_index")].is_terrain
+
+
+# Ela não espera você soltar: dá um tapa na carta, que volta para a sua mão.
+func _guard_vault(at: Vector2) -> void:
+	var card := _dragged
+	_dragged = null
+	_busy = true
+	_clear_forecast()
+	_candles.preview_cost = -1
+	_highlight_targets(-1)
+	_voice.hush()
+	_react(&"recusa")
+	var depth := _enemy_hand.z_index
+	_enemy_hand.z_index = 6 # por cima da carta na sua mão
+	_enemy_target = _reach_for(at)
+	await get_tree().create_timer(0.48, false).timeout
+	_enemy_hand.slap()
+	_sfx.play(&"tapa")
+	_shake(11.0)
+	_float_text(at - Vector2(0, 80), "a Nobre não deixa", Color("ffd35a"))
+	card.lift = 0.0
+	var back := card.create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	back.tween_property(card, "position", Vector2(640, HAND_Y) - FACE_SIZE / 2, 0.45)
+	back.tween_property(card, "rotation", TAU, 0.45)
+	await get_tree().create_timer(0.6, false).timeout
+	_enemy_target = ENEMY_REST
+	_enemy_hand.z_index = depth
+	_busy = false
+	_refresh()
 
 
 # ---- a mão que furta ----
@@ -1617,10 +1727,12 @@ func _play_effect(event: Dictionary, handled: Array) -> void:
 	if is_instance_valid(source):
 		_pulse(source)
 	match event["kind"]:
+		&"elo":
+			await _break_bond(from, to)
 		&"cofre":
 			_voice.hush()
 			_react(&"cofre")
-			await get_tree().create_timer(1.6, false).timeout
+			await _place_vault()
 		&"ouro":
 			var statue: CardSprite = _table_nodes.get(to)
 			if is_instance_valid(statue):
@@ -1690,35 +1802,91 @@ func _send(from: Vector2, to: Vector2, kind: StringName) -> void:
 
 
 # A carta arquivada pega fogo onde foi solta.
-func _burn(card: CardData, at: Vector2) -> void:
-	var ghost := _make_card(self, card, at, -1, DISCARD_TILT, HAND_SCALE)
+func _burn(card: CardData, at: Vector2, to := DISCARD_POS, tilt := DISCARD_TILT, card_scale := HAND_SCALE) -> CardSprite:
+	var ghost := _make_card(self, card, at, -1, tilt, card_scale)
 	ghost.z_index = 2
 	ghost.lift = 0.4
-	create_tween().tween_property(ghost, "position", DISCARD_POS - FACE_SIZE / 2, 0.2)
+	create_tween().tween_property(ghost, "position", to - FACE_SIZE / 2, 0.2)
 	ghost.burn_away(1.1)
 
-	var sparks := CPUParticles2D.new()
-	sparks.position = DISCARD_POS
-	sparks.z_index = 3
-	sparks.amount = 40
-	sparks.lifetime = 0.9
-	sparks.one_shot = true
-	sparks.explosiveness = 0.25
-	sparks.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	sparks.emission_rect_extents = CARD_SIZE / 2
-	sparks.direction = Vector2.UP
-	sparks.spread = 35.0
-	sparks.gravity = Vector2(0, -90)
-	sparks.initial_velocity_min = 20.0
-	sparks.initial_velocity_max = 80.0
-	sparks.scale_amount_min = 1.5
-	sparks.scale_amount_max = 4.0
-	var heat := Gradient.new()
-	heat.set_color(0, Color("ffd35a"))
-	heat.set_color(1, Color(0.7, 0.15, 0.02, 0.0))
-	sparks.color_ramp = heat
-	add_child(sparks)
-	sparks.finished.connect(sparks.queue_free)
+	Embers.burst(self, to, FACE_SIZE * card_scale, tilt)
+	return ghost
+
+
+# Um fio vermelho, um pouco frouxo, entre cada carta com Elo e a que ela protege.
+func _draw_threads() -> void:
+	for thread: Line2D in _threads:
+		thread.queue_free()
+	_threads.clear()
+	for side in 2:
+		for lane in Board.LANES:
+			var keeper := battle.board.get_creature(side, lane)
+			if keeper == null or keeper.face_down or keeper.bond == null:
+				continue
+			for other in Board.LANES:
+				if battle.board.get_creature(side, other) == keeper.bond:
+					_threads.append(_thread(_lane_center(side, lane), _lane_center(side, other)))
+
+
+func _thread(from: Vector2, to: Vector2) -> Line2D:
+	var thread := Line2D.new()
+	var start := from + Vector2(0, CARD_SIZE.y * 0.36)
+	var end := to + Vector2(0, CARD_SIZE.y * 0.36)
+	for i in 21:
+		var t := i / 20.0
+		thread.add_point(start.lerp(end, t) + Vector2(0, sin(t * PI) * 26.0))
+	thread.width = 3.0
+	thread.default_color = Color("c8323c")
+	thread.antialiased = true
+	thread.z_index = 1
+	for point in [start, end]:
+		var knot := Polygon2D.new()
+		var ring := PackedVector2Array()
+		for i in 10:
+			ring.append(point + Vector2.from_angle(i * TAU / 10) * 4.5)
+		knot.polygon = ring
+		knot.color = Color("e0555a")
+		thread.add_child(knot)
+	add_child(thread)
+	return thread
+
+
+# O fio puxa: quem tem o Elo se desfaz e a outra fica.
+func _break_bond(from: Vector2i, to: Vector2i) -> void:
+	var start := _lane_center(from.x, from.y)
+	var goal := _lane_center(to.x, to.y)
+	var thread := _thread(start, goal)
+	var pull := thread.create_tween()
+	pull.tween_property(thread, "width", 9.0, 0.25)
+	pull.tween_property(thread, "modulate:a", 0.0, 0.5)
+	pull.tween_callback(thread.queue_free)
+	_sfx.play(&"apagar", 0.0)
+	_float_text(goal, "no lugar dela!", Color("ff8a8f"))
+	await get_tree().create_timer(0.3, false).timeout
+	var keeper: CardSprite = _table_nodes.get(from)
+	if is_instance_valid(keeper):
+		_table_nodes.erase(from)
+		_crumble(keeper, start)
+		_sfx.play(&"derrubar")
+	var saved: CardSprite = _table_nodes.get(to)
+	if is_instance_valid(saved):
+		saved.modulate = Color(1.8, 1.2, 1.2)
+		saved.create_tween().tween_property(saved, "modulate", Color.WHITE, 0.6)
+	await get_tree().create_timer(0.8, false).timeout
+
+
+# Quanto a carta gira para apontar para o monte do outro lado, sem nunca ficar de cabeça para baixo.
+func _pile_angle(side: int, lane: int) -> float:
+	var along := Vector2(PILE_X, PILE_Y[1 - side]) - _lane_center(side, lane)
+	return wrapf(along.angle() + PI / 2, -PI / 2, PI / 2)
+
+
+func _turn_card(card: CardSprite, angle: float) -> void:
+	if card.has_meta("turning"):
+		(card.get_meta("turning") as Tween).kill()
+	var turning := card.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	turning.tween_property(card, "rotation", angle, 0.2)
+	card.set_meta("turning", turning)
 
 
 # O golpe da carta na gaveta `lane` contra `target` (gaveta rival ou o monte).
@@ -1728,6 +1896,9 @@ func _animate_attack(lane: int, target: int) -> void:
 	var direct := target == BattleManager.DIRECT
 	var card: CardSprite = _table_nodes[Vector2i(side, lane)]
 	var home := card.position
+	var rest: float = card.get_meta("rest", card.rotation)
+	if card.has_meta("turning"):
+		(card.get_meta("turning") as Tween).kill()
 	var from := _lane_center(side, lane)
 	var goal := Vector2(PILE_X, PILE_Y[other]) if direct else _lane_center(other, target)
 	var along := (goal - from).normalized()
@@ -1750,6 +1921,8 @@ func _animate_attack(lane: int, target: int) -> void:
 	var windup := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	windup.tween_property(card, "position", home - along * 26.0, 0.17)
 	windup.tween_property(card, "scale", Vector2.ONE * CARD_SCALE * 1.14, 0.17)
+	if direct: # vira de frente para o monte que vai atingir
+		windup.tween_property(card, "rotation", _pile_angle(side, lane), 0.17)
 	await windup.finished
 
 	_sfx.play(&"ataque", 0.1)
@@ -1812,6 +1985,7 @@ func _animate_attack(lane: int, target: int) -> void:
 			card.tear_open(true)
 		var back := create_tween()
 		back.tween_property(card, "position", home, 0.18)
+		back.parallel().tween_property(card, "rotation", rest, 0.18)
 		card.lift = 0.0
 		await back.finished
 	await get_tree().create_timer(0.25, false).timeout
@@ -1946,6 +2120,13 @@ func _refresh() -> void:
 	_candles.preview_cost = -1
 	_pile_counts[player].count = battle.decks[player].size()
 	_pile_counts[rival].count = battle.decks[rival].size() + _held_draws
+	var jewels := {}
+	for i in battle.decks[player].size():
+		var held: CardData = battle.decks[player].cards[i]
+		if held.gem != &"":
+			jewels[i] = held.gem
+	_pile_counts[player].gems = jewels
+	_rival_hand = maxi(battle.hands[rival].size() - _held_draws, 0)
 	var mine: DeckPile = _pile_counts[player]
 	var waiting: bool = battle.active == player and battle.pending_draw > 0 and battle.phase == BattleManager.Phase.PRINCIPAL
 	mine.calling = battle.can_draw(player) and _can_click_pile()
@@ -1987,9 +2168,11 @@ func _refresh_table() -> void:
 				else:
 					_focusing.erase(spot)
 	_evolved.clear()
-	if battle.terrain != null:
-		_make_card(_table_cards, battle.terrain, TERRAIN_POS, -1, TERRAIN_TILT)
-	_shown_terrain = battle.terrain
+	_draw_threads()
+	var terrain := _shown_terrain if _vault_pending else battle.terrain
+	if terrain != null:
+		_make_card(_table_cards, terrain, TERRAIN_POS, -1, TERRAIN_TILT)
+	_shown_terrain = terrain
 	_show_terrain_mood()
 
 
@@ -2012,6 +2195,7 @@ func _redraw_card(side: int, lane: int) -> CardSprite:
 	if creature.face_down and side == BattleManager.PLAYER:
 		card.set_meta("card", creature.data)
 		card.set_meta("front", _face_of(creature.data, creature.hp))
+		card.set_gem(creature.data.gem)
 	_table_nodes[spot] = card
 	return card
 

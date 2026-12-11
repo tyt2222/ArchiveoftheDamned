@@ -3,12 +3,13 @@ extends RefCounted
 
 # Mapa de salas em losangos: começa no alto e desce, com caminhos que se cruzam.
 # O mesmo número de semente sempre dá o mesmo mapa.
-enum Kind { FIGHT, HARD, MEMORY, BOSS, SHOP }
+enum Kind { FIGHT, HARD, MEMORY, BOSS, SHOP, TREASURE }
 
 const COLS := 5
 const ROWS := 6 # fileiras de salas; o chefe fica numa fileira a mais
 const PATHS := 3
-const KIND_NAMES := ["Combate", "Combate difícil", "Lembrança", "Último rival", "Mercador"]
+const KIND_NAMES := ["Combate", "Combate difícil", "Lembrança", "Último rival", "Mercador", "Tesouro"]
+const TREASURES := 2 # salas do tesouro por mapa
 
 
 # Cada sala: id, row, col, kind, enemy (índice em RunState.ENEMIES), voice (1 a 5) e next (ids).
@@ -56,7 +57,20 @@ static func generate(seed_value: int) -> Array:
 		if node["kind"] != Kind.BOSS:
 			_decide(node, rng)
 	_ensure_shop(nodes, rng)
+	_place_treasures(nodes, seed_value)
 	return nodes
+
+
+# Algumas salas viram tesouro. Sorteio à parte, para o resto do mapa ficar como estava.
+static func _place_treasures(nodes: Array, seed_value: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value + 9157
+	var candidates: Array = nodes.filter(func(n: Dictionary) -> bool:
+		return n["row"] >= 1 and n["row"] < ROWS - 1 and (n["kind"] == Kind.FIGHT or n["kind"] == Kind.MEMORY))
+	for i in mini(TREASURES, candidates.size()):
+		var pick := rng.randi_range(0, candidates.size() - 1)
+		candidates[pick]["kind"] = Kind.TREASURE
+		candidates.remove_at(pick)
 
 
 # Todo mapa tem ao menos um mercador, no meio do caminho.

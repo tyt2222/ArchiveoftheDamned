@@ -29,11 +29,7 @@ static func of_summon(battle: BattleManager, card: CardData, lane: int) -> Dicti
 		elif effect is EffectBurn:
 			lines.append([Idioma.t("O rival esquece %d") % effect.amount, GOOD])
 		elif effect is EffectDraw:
-			var left: int = battle.decks[BattleManager.PLAYER].size()
-			if left > 0 and left <= effect.amount and battle.revive_pool.is_empty():
-				lines.append(["Compra a última carta: você perde", BAD])
-			else:
-				lines.append([Idioma.t("Você compra %d") % effect.amount, GOOD])
+			lines.append([Idioma.t("Você compra %d") % effect.amount, GOOD])
 		elif effect is EffectComfort:
 			lines.append([Idioma.t("Cura as suas outras em %d") % effect.amount, GOOD])
 		elif effect is EffectRain:

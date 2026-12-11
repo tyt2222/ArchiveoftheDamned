@@ -5,7 +5,9 @@ extends Control
 signal moved(position: Vector2, turn: float)
 
 const CARD_SIZE := Vector2(98, 136)
-const REST := Color("cdb184")
+const REST := Color("221a24") # cartão escuro, para não se confundir com as cartas de jogo
+const BONE := Color("e9dcc0")
+const GILT := Color("c39a52")
 const SCENE_SCALE := 2.6 # tamanho da carta no meio da tela, ao rasgar
 const TEXTURE_SCALE := 4 # a imagem da carta é maior, para não perder nitidez ao crescer
 
@@ -198,19 +200,45 @@ class QuillFace extends Control:
 	func _draw() -> void:
 		var area := Rect2(Vector2(4, 4), QuillCard.CARD_SIZE - Vector2(8, 8))
 		UiStyle.draw_paper(self, area, QuillCard.REST, 42, Vector2(7, 10) if lifted else Vector2(4, 6))
-		var inner := area.grow(-8.0)
-		draw_rect(inner, Color(UiStyle.INK, 0.5), false, 1.5)
+		var inner := area.grow(-7.0)
+		draw_rect(inner, Color(QuillCard.GILT, 0.85), false, 1.2)
+		draw_rect(inner.grow(-3.0), Color(QuillCard.GILT, 0.35), false, 0.8)
+		# Lua de cera atrás da pena.
+		draw_circle(Vector2(52, 53), 27, UiStyle.WAX.darkened(0.15))
+		draw_arc(Vector2(52, 53), 31, 0.0, TAU, 48, Color(QuillCard.GILT, 0.4), 0.8, true)
+		_draw_feather()
 		var font := UiStyle.title_font(0.6)
-		draw_string(font, Vector2(inner.position.x, inner.position.y + 20), "QUILL", HORIZONTAL_ALIGNMENT_CENTER, inner.size.x, 17, UiStyle.INK)
-		# Uma pena de escrever, inclinada, sobre um selo de cera.
-		var middle := Vector2(QuillCard.CARD_SIZE.x / 2, 74)
-		draw_circle(middle, 21, UiStyle.WAX)
-		draw_arc(middle, 17, 0.0, TAU, 28, Color(1, 1, 1, 0.25), 1.5, true)
-		var feather := PackedVector2Array([Vector2(-9, 13), Vector2(-4, -2), Vector2(3, -12), Vector2(10, -13), Vector2(7, -4), Vector2(2, 5), Vector2(-5, 11)])
-		for i in feather.size():
-			feather[i] += middle
-		draw_colored_polygon(feather, Color("e9d9b4"))
-		draw_line(middle + Vector2(-10, 15), middle + Vector2(9, -12), Color("e9d9b4"), 1.6, true)
-		var low := inner.end.y - 14.0
-		draw_line(Vector2(inner.position.x + 14, low), Vector2(inner.end.x - 14, low), Color(UiStyle.INK, 0.55), 1.2, true)
-		draw_colored_polygon(PackedVector2Array([Vector2(middle.x, low - 4), Vector2(middle.x + 4, low), Vector2(middle.x, low + 4), Vector2(middle.x - 4, low)]), Color(UiStyle.INK, 0.7))
+		var middle := QuillCard.CARD_SIZE.x / 2
+		draw_line(Vector2(middle - 22, 102), Vector2(middle + 22, 102), Color(QuillCard.GILT, 0.6), 0.8, true)
+		draw_string(font, Vector2(inner.position.x, 117), "Quill", HORIZONTAL_ALIGNMENT_CENTER, inner.size.x, 19, QuillCard.BONE)
+
+	# Uma pena de verdade: a haste em curva, os fios um a um, com falhas, e a ponta suja de tinta.
+	func _draw_feather() -> void:
+		var random := RandomNumberGenerator.new()
+		random.seed = 8
+		var spine := func(t: float) -> Vector2:
+			var base := Vector2(29, 86)
+			var bend := Vector2(38, 42)
+			var tip := Vector2(77, 19)
+			return base.lerp(bend, t).lerp(bend.lerp(tip, t), t)
+		for i in 30:
+			var t := 0.2 + 0.8 * i / 30.0
+			var root: Vector2 = spine.call(t)
+			var along: Vector2 = (spine.call(t + 0.02) - spine.call(t - 0.02)).normalized()
+			var width := pow(sin(clampf((t - 0.13) / 0.9, 0.0, 1.0) * PI), 0.6) * 14.0
+			for side: float in [-1.0, 1.0]:
+				if (side < 0.0 and i in [9, 10]) or (side > 0.0 and i == 19):
+					continue # as falhas de uma pena usada
+				var reach := width * (1.0 if side < 0.0 else 0.78) * random.randf_range(0.85, 1.12)
+				var out := along.orthogonal() * side
+				var points := PackedVector2Array([root, root + out * reach * 0.65 + along * reach * 0.3,
+						root + out * reach + along * reach * 0.85])
+				draw_polyline(points, Color(QuillCard.BONE, random.randf_range(0.7, 1.0)), 1.3, true)
+		var shaft := PackedVector2Array()
+		for i in 17:
+			shaft.append(spine.call(i / 16.0))
+		draw_polyline(shaft, UiStyle.INK, 3.2, true)
+		draw_polyline(shaft, QuillCard.BONE, 1.7, true)
+		# A ponta de pena e o pingo que acabou de cair dela.
+		draw_colored_polygon(PackedVector2Array([Vector2(27.4, 85), Vector2(31.4, 85.6), Vector2(27.6, 95)]), QuillCard.GILT)
+		draw_circle(Vector2(26.6, 98.4), 1.9, QuillCard.GILT)

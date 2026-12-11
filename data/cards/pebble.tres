@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pebble"
+title = "Pebble"
+emotion = &"tedio"
+color = Color(0.490, 0.459, 0.408, 1)
+cost = 1
+atk = 2
+hp = 4
+stage = 0
+effects = []

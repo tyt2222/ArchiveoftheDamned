@@ -10,7 +10,7 @@ A história além disso ainda será escrita.
 
 ## Combate
 - Três gavetas por lado. A gaveta só diz onde a carta fica: quem ataca escolhe o alvo.
-- **Deck = memórias = vida.** Ataque direto apaga cartas do topo do deck. Sem cartas no deck, perde.
+- **Deck = memórias = vida.** Ataque direto apaga cartas do topo do deck. Perde quem tiver o deck zerado por um golpe ou efeito, ou começar o turno sem carta para comprar, ou terminar o turno sem monte e sem cartas na mão. Comprar a última carta não acaba o duelo, e quem ainda tem carta na mesa não perde só por isso: elas seguem lutando, e qualquer golpe no monte vazio decide.
 - **Turno:** compra, fase principal (baixar, virar, mudar posição), batalha e fim. O primeiro ataque encerra a fase principal.
 - **Baixar:** em **ataque** (aberta, as habilidades de entrada disparam) ou **virada** (de costas, em defesa, nada dispara).
 - **Virar:** a partir do turno seguinte. A carta fica em ataque e as habilidades de entrada disparam.
@@ -59,6 +59,12 @@ sala de novo ou recomeçar com um mapa novo.
 
 **Mercador:** vende 3 cartas por fragmentos; a comprada substitui um Husk. Você começa com 3 fragmentos e ganha 2 por
 combate (4 no difícil). Cartas fortes custam mais; um terreno custa 2.
+
+**Tesouro:** 2 por mapa, a partir da segunda fileira. Um baú pequeno (modelo 3D em `tools/bau/`) chega fechado; um clique
+abre a tampa. Dentro há 4 a 7 fragmentos, uma pedra ou um terreno, sempre o mesmo para a mesma semente e sala. O terreno fica
+encostado no fundo do baú (passe o mouse para vê-lo inteiro): **Levar** (substitui um Husk) ou **Passar** (ele queima). Sem Husk
+para trocar, o baú traz fragmentos. Terrenos só saem dos baús e do mercador, que sempre guarda um na última prateleira.
+As pedras são 3D em todo o jogo (`GemMesh`).
 
 ## Vozes
 Seis vozes de murmúrio: a 0 é a do tutorial (grave, sempre igual) e de 1 a 5 são as dos rivais, uma para cada.
@@ -127,3 +133,42 @@ Para mais tarde:
 - **8. Fragmentos:** cada lembrança recuperada revela uma frase do passado; o jogador monta a história.
 - **9. Ambiente:** luz de lampião com bordas escuras, poeira no ar e som de fundo.
 - **10. Arte dos monstros:** trocar os "?" pelas ilustrações.
+
+## Pedras e modo infinito
+- Vencer a Nobre dá uma pedra e abre o **modo infinito**: um mapa novo com o mesmo baralho, pedras e fragmentos (+6).
+  A cada volta, as cartas dos rivais ganham +1 de vida, e +1 de ataque a cada duas voltas.
+- No mapa, o montinho no canto direito abre o baralho. Arrastar uma pedra até uma lembrança a crava nela para sempre
+  (uma por carta; Husks e terrenos não aceitam). A carta passa a brilhar na cor da pedra, inclusive de costas no monte.
+
+| Pedra | Efeito |
+|---|---|
+| Rubi | +1 de ataque e +2 de vida |
+| Safira | +4 de vida |
+| Esmeralda | custa 1 vela a menos e +2 de vida |
+| Ametista | +1 de ataque e +3 de vida |
+| Topázio | +3 de ataque e +1 de vida |
+| Diamante | +2 de ataque e +3 de vida |
+
+## Cartas de força bruta e Elo
+
+| Monstro | Velas | Ataque/Vida | Habilidade |
+|---|---|---|---|
+| Pebble | 1 | 2/4 | nenhuma |
+| Clam | 1 | 0/6 | nenhuma |
+| Fang | 1 | 3/1 | nenhuma |
+| Bellow | 2 | 5/2 | nenhuma |
+| Oaf | 2 | 2/6 | nenhuma |
+| Loom | 2 | 4/4 | nenhuma |
+| Mope | 2 | 1/7 | nenhuma |
+| Thorn | 2 | 2/5 | Emboscada 2 |
+| Murmur | 2 | 1/5 | Calor 1 |
+| Jolt | 1 | 3/2 | Embalo |
+| Gloom | 2 | 2/5 | Peso 1 |
+| Pry | 1 | 1/3 | Eco |
+| Quake | 2 | 3/4 | Estrondo 1 |
+| Spite | 2 | 4/3 | Perfurar |
+| Tether | 1 | 1/3 | Elo: liga-se à sua outra carta de maior ataque e cai no lugar dela (ela fica com 1 de vida) |
+
+## O livro
+No menu principal, **Livro** mostra as cartas e habilidades que o jogador já viu, em qualquer run
+(guardado em `user://colecao.cfg`). As que ainda não apareceram ficam de costas.

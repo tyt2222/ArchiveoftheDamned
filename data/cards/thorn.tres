@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/effect_ambush.gd" id="ambush"]
+
+[sub_resource type="Resource" id="ambush_e"]
+script = ExtResource("ambush")
+amount = 2
+
+[resource]
+script = ExtResource("1")
+id = &"thorn"
+title = "Thorn"
+emotion = &"rancor"
+color = Color(0.365, 0.420, 0.173, 1)
+cost = 2
+atk = 2
+hp = 5
+stage = 0
+effects = [SubResource("ambush_e")]

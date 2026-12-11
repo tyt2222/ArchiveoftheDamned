@@ -1,5 +1,7 @@
 [gd_resource type="Resource" script_class="EnemyData" format=3]
 
+[ext_resource type="Resource" path="res://data/cards/loom.tres" id="loom"]
+[ext_resource type="Resource" path="res://data/cards/bellow.tres" id="bellow"]
 [ext_resource type="Resource" path="res://data/cards/maw.tres" id="maw"]
 [ext_resource type="Resource" path="res://data/cards/slump.tres" id="slump"]
 [ext_resource type="Resource" path="res://data/cards/rust.tres" id="rust"]
@@ -18,7 +20,7 @@ backgrounds = [ExtResource("bg0"), ExtResource("bg1"), ExtResource("bg2")]
 table_shadow = Color(0.08, 0.065, 0.03, 1)
 table_mid = Color(0.36, 0.28, 0.14, 1)
 table_high = Color(0.74, 0.64, 0.42, 1)
-cards = [ExtResource("maw"), ExtResource("maw"), ExtResource("slump"), ExtResource("slump"), ExtResource("slump"), ExtResource("rust"), ExtResource("gnash"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
+cards = [ExtResource("maw"), ExtResource("maw"), ExtResource("slump"), ExtResource("slump"), ExtResource("slump"), ExtResource("rust"), ExtResource("gnash"), ExtResource("bellow"), ExtResource("loom"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
 hand = ExtResource("hand")
 voice = 3
 lines = {

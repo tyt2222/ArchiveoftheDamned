@@ -3,6 +3,7 @@ extends RefCounted
 
 signal logged(text: String, side: int)
 signal drew(side: int, amount: int)
+signal milled(side: int, cards: Array) # cartas apagadas do monte
 signal evolved(side: int, lane: int)
 signal revived(side: int)
 signal tide(amount: int)
@@ -177,6 +178,7 @@ func play_card(side: int, hand_index: int, lane: int, face_down := false) -> boo
 	logged.emit("%s invoca %s" % [_side_name(side), card.title], side)
 	for effect in card.effects:
 		effect.on_summon(self, side, lane)
+	tie(side)
 	return true
 
 
@@ -224,6 +226,7 @@ func _reveal(side: int, lane: int, cause_lane: int) -> void:
 	for effect in creature.data.effects:
 		effect.on_summon(self, side, lane)
 		effect.on_flip(self, side, lane, cause_lane)
+	tie(side)
 
 
 func can_discard(side: int, hand_index: int) -> bool:
@@ -268,6 +271,11 @@ func end_turn() -> void:
 		return
 	phase = Phase.FIM
 	pending_draw = 0
+	# Sem monte, sem mão e sem nada na mesa, não há com que continuar.
+	if decks[active].is_empty() and hands[active].is_empty() and not _has_creatures(active):
+		_check_defeat(active)
+		if is_over():
+			return
 	_begin_turn(1 - active)
 
 
@@ -280,7 +288,6 @@ func draw_cards(side: int, amount: int) -> void:
 		drawn += 1
 	if drawn > 0:
 		drew.emit(side, drawn)
-	_check_defeat(side)
 
 
 # Mão cheia não compra: a carta continua no monte.
@@ -315,6 +322,7 @@ func burn(side: int, amount: int) -> void:
 		if not names.is_empty():
 			text += ": " + ", ".join(names)
 		logged.emit(text, side)
+		milled.emit(side, burned)
 	_check_defeat(side)
 
 
@@ -354,9 +362,52 @@ func damage_creature(side: int, lane: int, amount: int) -> void:
 	if creature == null:
 		return
 	creature.hp -= amount
-	if creature.hp <= 0:
+	if creature.hp <= 0 and not _rescue(side, lane):
 		board.remove(side, lane)
 		_farewell(side, lane, creature.data)
+
+
+# Cada carta com Elo que está sem par se liga à outra aliada de maior ataque.
+func tie(side: int) -> void:
+	for lane in Board.LANES:
+		var keeper := board.get_creature(side, lane)
+		if keeper == null or keeper.face_down or not _bonds(keeper.data) or _lane_of(side, keeper.bond) >= 0:
+			continue
+		keeper.bond = null
+		for other in Board.LANES:
+			var friend := board.get_creature(side, other)
+			if friend == null or friend == keeper or _bonds(friend.data):
+				continue
+			if keeper.bond == null or friend.data.atk > keeper.bond.data.atk:
+				keeper.bond = friend
+
+
+# A carta em `lane` ia cair: se alguém tem Elo com ela, cai no lugar.
+func _rescue(side: int, lane: int) -> bool:
+	var saved := board.get_creature(side, lane)
+	for other in Board.LANES:
+		var keeper := board.get_creature(side, other)
+		if keeper == null or keeper == saved or keeper.face_down or keeper.bond != saved or not _bonds(keeper.data):
+			continue
+		saved.hp = 1
+		board.remove(side, other)
+		logged.emit("%s cai no lugar de %s" % [keeper.data.title, saved.data.title], side)
+		announce(&"elo", Vector2i(side, other), Vector2i(side, lane), 0)
+		_farewell(side, other, keeper.data)
+		return true
+	return false
+
+
+static func _bonds(card: CardData) -> bool:
+	return card.effects.any(func(effect: Effect) -> bool: return effect is EffectBond)
+
+
+func _lane_of(side: int, creature: Creature) -> int:
+	if creature != null:
+		for lane in Board.LANES:
+			if board.get_creature(side, lane) == creature:
+				return lane
+	return -1
 
 
 # Habilidades de quem acabou de sair da mesa.
@@ -387,6 +438,7 @@ func _begin_turn(side: int) -> void:
 			_try_evolve(side, lane)
 		for effect in creature.data.effects:
 			effect.on_turn_start(self, side, lane)
+	tie(side)
 	if side == ENEMY and vault != null:
 		_run_vault()
 	if terrain != null:
@@ -402,6 +454,12 @@ func _begin_turn(side: int) -> void:
 			burn(PLAYER, TIDE_AMOUNT)
 	if is_over():
 		return
+	# Comprar a última carta não acaba o duelo; começar o turno sem ter o que comprar, sim,
+	# a menos que ainda haja cartas na mesa: elas seguem lutando, e um golpe no monte vazio decide.
+	if decks[side].is_empty() and not _has_creatures(side):
+		_check_defeat(side)
+		if is_over():
+			return
 	phase = Phase.COMPRA
 	if side == manual_side:
 		pending_draw = 1
@@ -482,6 +540,12 @@ func attack(lane: int, target: int) -> Dictionary:
 	defender.hp -= damage
 	attacker.hp -= counter
 	logged.emit("%s causa %d em %s" % [attacker_card.title, damage, defender_card.title], side)
+	# O Elo age antes de a carta cair.
+	if report["killed"] and _rescue(other, target):
+		report["killed"] = false
+		report["overflow"] = 0
+	if report["attacker_killed"] and _rescue(side, lane):
+		report["attacker_killed"] = false
 	if report["killed"]:
 		board.remove(other, target)
 	if report["attacker_killed"]:
@@ -530,6 +594,13 @@ func _check_defeat(side: int) -> void:
 		revived.emit(side)
 		return
 	winner = 1 - side
+
+
+func _has_creatures(side: int) -> bool:
+	for lane in Board.LANES:
+		if board.get_creature(side, lane) != null:
+			return true
+	return false
 
 
 func _side_name(side: int) -> String:

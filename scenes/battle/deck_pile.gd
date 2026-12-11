@@ -22,12 +22,35 @@ var note := "":
 	set(value):
 		note = value
 		queue_redraw()
+# Posição no monte (0 = fundo) -> pedra: dá para ver onde estão as cartas cravadas.
+var gems := {}:
+	set(value):
+		gems = value
+		queue_redraw()
 var _time := 0.0
 var _shake := 0.0
+var _jewel: CardSprite # a carta do topo, quando tem pedra
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+# O verso com o brilho da pedra, por cima da folha do topo.
+func _show_jewel(gem: StringName, center: Vector2, turn: float) -> void:
+	if _jewel == null:
+		_jewel = CardSprite.new(back)
+		add_child.call_deferred(_jewel)
+	_jewel.set_gem(gem)
+	_jewel.scale = Vector2.ONE * (size.x / CardFace.SIZE.x)
+	_jewel.position = center - CardFace.SIZE / 2
+	_jewel.rotation = turn
+	_jewel.visible = true
+
+
+# Onde está a carta de cima, na mesa.
+func top_center() -> Vector2:
+	return position + size / 2 + (BASE + STEP * maxi(mini(count, MAX_SHEETS) - 1, 0)).rotated(rotation)
 
 
 # Recusa o clique balançando.
@@ -57,6 +80,13 @@ func _draw() -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = hash(position)
 	var jolt := Vector2(sin(_shake * 28.0) * 9.0 * _shake, 0)
+	var marked := {} # folha -> pedra
+	for at: int in gems:
+		if at < count and sheets > 0:
+			marked[at * (sheets - 1) / maxi(count - 1, 1)] = gems[at]
+	var top: StringName = marked.get(sheets - 1, &"")
+	if _jewel != null:
+		_jewel.visible = top != &""
 	var beat := 0.5 + 0.5 * sin(_time * 5.0)
 	if sheets > 0:
 		# A sombra cresce junto com a pilha.
@@ -83,10 +113,15 @@ func _draw() -> void:
 		var turn := random.randf_range(-0.032, 0.032) * loose
 		draw_set_transform(size / 2 + BASE + STEP * i + offset + jolt, turn)
 		if i < sheets - 1:
-			_card(Rect2(-size / 2, size), SIDE[i % 2], 1)
+			var side: Color = SIDE[i % 2]
+			if marked.has(i): # a beirada da carta cravada brilha na cor da pedra
+				side = (Gem.KINDS[marked[i]][1] as Color).lightened(0.45)
+			_card(Rect2(-size / 2, size), side, 1)
 		else:
 			_card(Rect2(-size / 2 - Vector2(2, 2), size + Vector2(4, 4)), EDGE)
 			draw_texture_rect(back, Rect2(-size / 2, size), false)
+			if top != &"":
+				_show_jewel(top, size / 2 + BASE + STEP * i + offset + jolt, turn)
 	draw_set_transform(Vector2.ZERO)
 	var font := UiStyle.title_font()
 	var label := Vector2(0, size.y + 38)

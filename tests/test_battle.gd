@@ -21,6 +21,7 @@ func _init() -> void:
 	_test_reward_replaces_husk()
 	_test_limits()
 	_test_map()
+	_test_bond()
 	_test_revive()
 	_test_shop()
 	_test_rival_rules()
@@ -374,11 +375,57 @@ func _test_map() -> void:
 			_check(node["row"] != 0 or node["kind"] == MapGen.Kind.FIGHT, "primeira fileira é combate")
 
 
+func _test_bond() -> void:
+	var battle := _new_battle()
+	var side := battle.active
+	var friend := Creature.new(load("res://data/cards/maw.tres"))
+	var keeper := Creature.new(load("res://data/cards/tether.tres"))
+	battle.board.place(side, 0, friend)
+	battle.board.place(side, 1, keeper)
+	battle.tie(side)
+	_check(keeper.bond == friend, "o Elo se liga à aliada")
+	battle.damage_creature(side, 0, 99)
+	_check(battle.board.get_creature(side, 0) == friend and friend.hp == 1, "a ligada sobrevive com 1")
+	_check(battle.board.get_creature(side, 1) == null, "quem tem o Elo cai no lugar")
+	battle.damage_creature(side, 0, 99)
+	_check(battle.board.get_creature(side, 0) == null, "o Elo só salva uma vez")
+
+
 func _test_revive() -> void:
 	# Sem a carta, o monte vazio é derrota.
 	var plain := _new_battle()
 	plain.burn(BattleManager.PLAYER, 99)
 	_check(plain.winner == BattleManager.ENEMY, "sem segunda vida, o monte vazio perde")
+	# Comprar a última carta não acaba o duelo; o turno seguinte sem monte, sim.
+	var last := _new_battle()
+	var side := last.active
+	last.draw_cards(side, 99)
+	last.hands[side] = last.hands[side].slice(0, 1)
+	last.draw_cards(side, 99)
+	_check(not last.is_over(), "comprar a última carta não acaba o duelo")
+	last.decks[side] = Deck.new([])
+	last.end_turn()
+	_check(not last.is_over(), "o rival ainda joga o turno dele")
+	last.end_turn()
+	_check(last.winner == 1 - side, "começar o turno sem monte perde")
+	var empty := _new_battle()
+	var broke := empty.active
+	empty.decks[broke] = Deck.new([])
+	empty.hands[broke] = []
+	empty.end_turn()
+	_check(empty.winner == 1 - broke, "terminar o turno sem monte e sem mão perde")
+	# Sem monte e sem mão, mas com carta na mesa: o duelo segue, e um golpe no monte vazio decide.
+	var field := _new_battle()
+	var holder := field.active
+	field.board.place(holder, 0, Creature.new(load("res://data/cards/wick.tres")))
+	field.decks[holder] = Deck.new([])
+	field.hands[holder] = []
+	field.end_turn()
+	_check(not field.is_over(), "com carta na mesa, terminar o turno sem monte e sem mão não perde")
+	field.end_turn()
+	_check(not field.is_over(), "com carta na mesa, começar o turno sem monte não perde")
+	field.burn(holder, 1)
+	_check(field.winner == 1 - holder, "um golpe no monte vazio ainda decide")
 	# Com a carta, rasga uma vez e o jogo continua com monte novo.
 	var saved := _new_battle()
 	var pool: Array = []

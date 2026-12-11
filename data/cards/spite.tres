@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/effect_pierce.gd" id="pierce"]
+
+[sub_resource type="Resource" id="pierce_e"]
+script = ExtResource("pierce")
+amount = 1
+
+[resource]
+script = ExtResource("1")
+id = &"spite"
+title = "Spite"
+emotion = &"inveja"
+color = Color(0.333, 0.447, 0.165, 1)
+cost = 2
+atk = 4
+hp = 3
+stage = 0
+effects = [SubResource("pierce_e")]

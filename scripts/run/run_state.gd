@@ -4,11 +4,29 @@ extends Node
 const STARTING_FRAGMENTS := 3
 const SHOP_SLOTS := 3
 const REWARDS := ["wick", "rust", "slump", "maw", "creak", "lurk", "shriek", "drip",
-		"knot", "chime", "gnash", "moth", "wail", "dusk", "fogueira", "porao", "jardim", "goteira"]
+		"knot", "chime", "gnash", "moth", "wail", "dusk",
+		"pebble", "clam", "fang", "bellow", "oaf", "loom", "mope",
+		"thorn", "murmur", "jolt", "gloom", "pry", "quake", "spite", "tether"]
+# Terrenos só se acham nos baús do tesouro e no mercador.
+const TERRAINS := ["fogueira", "porao", "jardim", "goteira"]
 const CARDS_DIR := "res://data/cards/"
+# O que cada pedra soma à carta: [ataque, vida, custo].
+const GEM_BUFFS := {
+	&"rubi": [1, 2, 0], &"safira": [0, 4, 0], &"esmeralda": [0, 2, -1],
+	&"ametista": [1, 3, 0], &"topazio": [3, 1, 0], &"diamante": [2, 3, 0],
+}
+const GEM_TEXTS := {
+	&"rubi": "Rubi: +1 de ataque e +2 de vida",
+	&"safira": "Safira: +4 de vida",
+	&"esmeralda": "Esmeralda: custa 1 vela a menos e +2 de vida",
+	&"ametista": "Ametista: +1 de ataque e +3 de vida",
+	&"topazio": "Topázio: +3 de ataque e +1 de vida",
+	&"diamante": "Diamante: +2 de ataque e +3 de vida",
+}
+const ENDLESS_FRAGMENTS := 6 # o que se ganha ao descer mais uma volta
 const SAVE_FILE := "user://run.save"
 # O que vai para o arquivo além do baralho.
-const SAVED := ["active", "map_seed", "node", "cleared", "fragments", "defeated", "sold", "quill", "quill_torn", "quill_pos", "quill_turn", "candle_spots", "known_rules", "gems", "gem_spots"]
+const SAVED := ["active", "map_seed", "node", "cleared", "fragments", "defeated", "sold", "quill", "quill_torn", "quill_pos", "quill_turn", "candle_spots", "known_rules", "gems", "gem_spots", "loop"]
 # Ele acorda quase sem nada: 5 lembranças e 15 buracos.
 const STARTER := {
 	"rust": 1, "wick": 1, "slump": 1,
@@ -29,16 +47,19 @@ var node := -1 # sala em jogo
 var cleared := -1 # última sala vencida; -1 é o começo
 var fragments := 0 # a moeda: cacos de lembrança que caem dos rivais
 var defeated := 0 # rivais vencidos nesta run
+var loop := 0 # voltas do modo infinito; 0 é a descida normal
 var sold: Dictionary = {} # sala do mercador -> ids já comprados
-# A carta do Quill acompanha o jogador entre duelos e runs; rasgada, nunca volta.
+# A carta do Quill: toda run começa com ela; rasgada, só volta na próxima.
 var quill := false
 var quill_torn := false
 var quill_pos := Vector2(1130, 470)
 var quill_turn := -0.12
 var candle_spots: Array = [] # onde o jogador deixou as velas; vazio = lugar de origem
 var known_rules: Array = [] # habilidades de rival já vistas; vale para as próximas runs
-var gems: Array = [] # pedras ganhas; ficam na mesa nas próximas runs
+var gems: Array = [] # pedras ganhas nesta run
 var gem_spots: Dictionary = {} # número da pedra -> onde o jogador a deixou
+var tutorial_skipped := false # o tutorial recarrega direto na cena final; não é salvo
+var tutorial_retry := false # depois de perder, o tutorial recarrega direto no duelo; não é salvo
 var active := false # há um caminho em andamento (vira falso ao vencer o último rival)
 var save_path := SAVE_FILE
 
@@ -55,7 +76,16 @@ func new_run(seed_value := -1) -> void:
 	cleared = -1
 	fragments = STARTING_FRAGMENTS
 	defeated = 0
+	loop = 0
 	sold = {}
+	# A mesa volta arrumada: cada objeto no lugar de origem.
+	candle_spots = []
+	gems = []
+	gem_spots = {}
+	quill = true
+	quill_torn = false
+	quill_pos = Vector2(1130, 470)
+	quill_turn = -0.12
 	active = true
 	deck = []
 	for card_id in STARTER:
@@ -73,6 +103,70 @@ func start_run() -> void:
 func finish_run() -> void:
 	active = false
 	autosave()
+
+
+# Depois do último rival: um mapa novo, o mesmo baralho e rivais mais fortes.
+func enter_endless() -> void:
+	loop += 1
+	map_seed = randi() % 100000000
+	map = MapGen.generate(map_seed)
+	node = -1
+	cleared = -1
+	sold = {}
+	fragments += ENDLESS_FRAGMENTS
+	active = true
+	autosave()
+
+
+# As cartas do rival nesta volta: cada uma dá +1 de vida por volta e +1 de ataque a cada duas.
+func empowered(cards: Array) -> Array:
+	if loop <= 0:
+		return cards
+	return cards.map(func(card: CardData) -> CardData: return _stronger(card))
+
+
+func _stronger(card: CardData) -> CardData:
+	if card.is_gap or card.is_terrain:
+		return card
+	var out: CardData = card.duplicate()
+	out.hp += loop
+	if card.atk > 0:
+		out.atk += (loop + 1) / 2
+	if card.evolves_to != null:
+		out.evolves_to = _stronger(card.evolves_to)
+	return out
+
+
+# ---- pedras ----
+
+
+# Só lembranças aceitam pedra, e uma só.
+static func can_set_gem(card: CardData) -> bool:
+	return not card.is_gap and not card.is_terrain and card.gem == &""
+
+
+# A cópia da carta com a pedra cravada; a forma evoluída herda a pedra.
+static func with_gem(card: CardData, gem: StringName) -> CardData:
+	var buff: Array = GEM_BUFFS[gem]
+	var out: CardData = card.duplicate()
+	out.gem = gem
+	out.atk = maxi(card.atk + buff[0], 0)
+	out.hp = maxi(card.hp + buff[1], 1)
+	out.cost = maxi(card.cost + buff[2], 0)
+	if card.evolves_to != null:
+		out.evolves_to = with_gem(card.evolves_to, gem)
+	return out
+
+
+# Crava uma pedra do jogador numa carta do baralho. Não tem volta.
+func set_gem(index: int, gem: StringName) -> bool:
+	if not gems.has(String(gem)) or not can_set_gem(deck[index]):
+		return false
+	deck[index] = with_gem(deck[index], gem)
+	gems.erase(String(gem))
+	gem_spots = {} # os lugares na mesa eram por ordem das pedras
+	autosave()
+	return true
 
 
 # ---- salvamento ----
@@ -96,7 +190,7 @@ func save_run() -> void:
 	var file := ConfigFile.new()
 	var ids := PackedStringArray()
 	for card in deck:
-		ids.append(String(card.id))
+		ids.append(String(card.id) if card.gem == &"" else "%s+%s" % [card.id, card.gem])
 	file.set_value("run", "deck", ids)
 	for key in SAVED:
 		file.set_value("run", key, get(key))
@@ -109,9 +203,13 @@ func load_run() -> bool:
 		return false
 	var cards: Array = []
 	for card_id in file.get_value("run", "deck", PackedStringArray()):
-		var path: String = CARDS_DIR + card_id + ".tres"
+		var parts: PackedStringArray = card_id.split("+") # "carta" ou "carta+pedra"
+		var path: String = CARDS_DIR + parts[0] + ".tres"
 		if ResourceLoader.exists(path):
-			cards.append(load(path))
+			var card: CardData = load(path)
+			if parts.size() > 1 and GEM_BUFFS.has(StringName(parts[1])):
+				card = with_gem(card, StringName(parts[1]))
+			cards.append(card)
 	if cards.is_empty():
 		return false
 	deck = cards
@@ -190,6 +288,43 @@ func take_reward(reward: CardData) -> void:
 	autosave()
 
 
+# ---- tesouro ----
+
+
+# O que há no baú desta sala; sempre o mesmo para a mesma sala e semente.
+func treasure_reward() -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = map_seed + node * 977 + 13
+	var roll := rng.randf()
+	if roll < 0.4:
+		return {"kind": &"fragments", "amount": rng.randi_range(4, 7)}
+	if roll < 0.65:
+		var kinds := GEM_BUFFS.keys()
+		return {"kind": &"gem", "gem": kinds[rng.randi_range(0, kinds.size() - 1)]}
+	if not has_gap(): # sem lugar no baralho, a lembrança não cabe
+		return {"kind": &"fragments", "amount": rng.randi_range(4, 7)}
+	return {"kind": &"card", "card": load(CARDS_DIR + TERRAINS[rng.randi_range(0, TERRAINS.size() - 1)] + ".tres")}
+
+
+# Quem pega o que veio no baú; a sala fica vencida.
+func take_treasure(reward: Dictionary) -> void:
+	match reward["kind"]:
+		&"fragments":
+			fragments += reward["amount"]
+		&"gem":
+			gems.append(String(reward["gem"]))
+		&"card":
+			take_reward(reward["card"])
+	cleared = node
+	autosave()
+
+
+# A lembrança fica no baú.
+func skip_treasure() -> void:
+	cleared = node
+	autosave()
+
+
 # ---- fragmentos e mercador ----
 
 
@@ -224,8 +359,11 @@ func shop_offers() -> Array:
 		var swap = pool[i]
 		pool[i] = pool[j]
 		pool[j] = swap
+	# Duas lembranças e, na última prateleira, um terreno.
+	var picks: Array = pool.slice(0, SHOP_SLOTS - 1)
+	picks.append(TERRAINS[rng.randi_range(0, TERRAINS.size() - 1)])
 	var offers: Array = []
-	for card_id in pool.slice(0, SHOP_SLOTS):
+	for card_id in picks:
 		if not sold.get(node, []).has(card_id):
 			var card: CardData = load(CARDS_DIR + card_id + ".tres")
 			offers.append({"card": card, "price": price_of(card)})

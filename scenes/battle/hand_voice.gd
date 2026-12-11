@@ -2,7 +2,11 @@ class_name HandVoice
 extends SpeechBubble
 
 # Comentários curtos da mão durante o duelo. Somem sozinhos e não bloqueiam nada.
-const AREA := Rect2(362, 92, 560, 52)
+# Ao lado da mão, no vão entre ela e a placa com o nome, sem cobrir nada.
+const AREA := Rect2(216, 34, 236, 62)
+const TEXT_WIDTH := 182.0
+const FONT_SIZE := 21
+const LINES_MAX := 3
 const SECONDS := 2.8
 const LINES := {
 	&"perdeu": ["Lá se vai mais um.", "Você gostava desse, não gostava?", "Cinzas. Acontece com as melhores.", "Essa doeu. Ou já esqueceu?"],
@@ -14,6 +18,35 @@ var lines: Dictionary = {} # falas do rival; o que faltar sai de LINES
 
 var _left := 0.0
 var _next := {}
+
+
+func _ready() -> void:
+	tail_left = true
+	_label.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+
+
+# A fala quebra em até três linhas; o balão cresce para baixo conforme precisa.
+func _fit_text() -> void:
+	var font := UiStyle.text_font()
+	var font_size := Idioma.fit_lines(font, _label.text, TEXT_WIDTH, FONT_SIZE, LINES_MAX)
+	_label.add_theme_font_size_override("font_size", font_size)
+	_label.text = _wrap(_label.text, font, font_size)
+	var height := font.get_multiline_string_size(_label.text, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size).y
+	custom_minimum_size = Vector2(AREA.size.x, maxf(AREA.size.y, height + 22.0))
+	size = custom_minimum_size
+
+
+# As quebras vão no próprio texto: com a quebra automática do Label, o balão às vezes media
+# o texto antes de saber a largura e esticava até o pé da tela.
+func _wrap(text: String, font: Font, font_size: int) -> String:
+	var paragraph := TextParagraph.new()
+	paragraph.width = TEXT_WIDTH
+	paragraph.add_string(text, font, font_size)
+	var lines := PackedStringArray()
+	for i in paragraph.get_line_count():
+		var span := paragraph.get_line_range(i)
+		lines.append(text.substr(span.x, span.y - span.x).strip_edges())
+	return "\n".join(lines)
 
 
 func react(kind: StringName) -> void:

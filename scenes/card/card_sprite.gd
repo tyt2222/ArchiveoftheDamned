@@ -86,6 +86,13 @@ func turn_to(face: Texture2D, angle: float, size_scale: float, seconds := TURN_T
 	create_tween().tween_method(step, 0.0, 1.0, seconds)
 
 
+# A pedra cravada aparece na carta, de frente ou de costas.
+func set_gem(gem: StringName) -> void:
+	_material.set_shader_parameter("jewel", 0.0 if gem == &"" else 1.0)
+	if gem != &"":
+		_material.set_shader_parameter("jewel_tone", Gem.KINDS[gem][1])
+
+
 func set_gold(value: float) -> void:
 	_material.set_shader_parameter("gold", value)
 
@@ -120,6 +127,8 @@ func focus_in(done: float, seconds: float) -> void:
 
 
 func burn_away(seconds: float) -> void:
+	_material.set_shader_parameter("burn_seed", randf() * 30.0)
+	_material.set_shader_parameter("burn_origin", Vector2(randf_range(0.15, 0.85), 1.05))
 	var tween := create_tween()
 	tween.tween_method(func(value: float) -> void: _material.set_shader_parameter("burn", value), 0.0, 1.0, seconds)
 	tween.parallel().tween_property(_shadow, "modulate:a", 0.0, seconds * 0.8)

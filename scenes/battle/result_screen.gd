@@ -5,6 +5,7 @@ extends Control
 signal next_fight(reward: CardData)
 signal retry
 signal restart
+signal endless
 
 const SHEET := Rect2(260, 60, 760, 600)
 const CARD_SCALE := 0.64
@@ -81,7 +82,8 @@ func show_run_won() -> void:
 	_subtitle = "Você venceu o último rival."
 	_stamp = "completo"
 	_ledger = _summary()
-	_add_button("Jogar de novo", Color("c08a3c"), 520, func() -> void: restart.emit())
+	_add_button("Modo infinito", Color("c08a3c"), 458, func() -> void: endless.emit())
+	_add_button("Jogar de novo", UiStyle.PAPER, 520, func() -> void: restart.emit())
 	_add_button("Menu principal", UiStyle.PAPER, 582, func() -> void: Transition.to(MENU_SCENE))
 	_first.grab_focus.call_deferred()
 	queue_redraw()

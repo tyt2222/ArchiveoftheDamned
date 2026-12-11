@@ -18,7 +18,14 @@ const TINTS := { # lavagem de cor da emoção, atrás do retrato
 	&"desespero": Color("b2461a"), &"melancolia": Color("43708c"), &"vazio": Color("6b675e"),
 	&"culpa": Color("6e4b34"), &"alivio": Color("4f8a76"), &"inveja": Color("4d7a2a"),
 	&"vergonha": Color("a04f5c"), &"panico": Color("7d4f9a"), &"cansaco": Color("4f5872"),
+	&"tedio": Color("7d7568"), &"timidez": Color("8a6f86"), &"furia": Color("a8321c"),
+	&"teimosia": Color("7a6230"), &"pavor": Color("3a3f6e"), &"tristeza": Color("466a8a"),
+	&"rancor": Color("66782a"), &"susto": Color("cc7a28"), &"curiosidade": Color("348a7c"),
+	&"apego": Color("a83a5a"),
 }
+# Cartas que repetem uma habilidade usam o mesmo símbolo.
+const SYMBOLS := {"thorn": "knot", "murmur": "wick", "jolt": "rust", "gloom": "slump",
+		"pry": "creak", "quake": "maw", "spite": "gnash"}
 
 # COMPLETA é a do jogo; LAYOUT serve para exportar a moldura vazia.
 enum Mode { COMPLETA, LAYOUT }
@@ -231,7 +238,12 @@ func _draw_symbol(at: Vector2) -> void:
 		return
 	draw_set_transform(at)
 	_ring(Vector2.ZERO, 27, 3.0)
-	match String(card.id).trim_suffix("_sharp"):
+	var shape := String(card.id).trim_suffix("_sharp")
+	match SYMBOLS.get(shape, shape):
+		"tether": # dois aros presos por um fio
+			_ring(Vector2(-12, 7), 7, 3.5)
+			_ring(Vector2(12, -7), 7, 3.5)
+			draw_line(Vector2(-7, 4), Vector2(7, -4), INK, 3.0, true)
 		"wick": # vela
 			_poly([Vector2(-6, -2), Vector2(6, -2), Vector2(6, 17), Vector2(-6, 17)])
 			_poly([Vector2(0, -19), Vector2(6, -9), Vector2(0, -4), Vector2(-6, -9)])

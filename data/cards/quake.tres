@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/effect_slam.gd" id="slam"]
+
+[sub_resource type="Resource" id="slam_e"]
+script = ExtResource("slam")
+amount = 1
+
+[resource]
+script = ExtResource("1")
+id = &"quake"
+title = "Quake"
+emotion = &"panico"
+color = Color(0.439, 0.290, 0.525, 1)
+cost = 2
+atk = 3
+hp = 4
+stage = 0
+effects = [SubResource("slam_e")]

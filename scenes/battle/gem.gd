@@ -2,13 +2,14 @@ class_name Gem
 extends ColorRect
 
 # Uma pedra preciosa na mesa. Por enquanto é só um enfeite que o jogador guarda
-# e arrasta para onde quiser.
+# e arrasta para onde quiser. A pedra é 3D; o shader 2D desenha só a sombra e o reflexo.
 signal dragged # está sendo levada: quem cuida da mesa afasta as outras
 signal moved # o jogador soltou a pedra num lugar novo
 
 const BOUNDS := Rect2(24, 24, 1232, 672) # onde cabe o centro dela, na tela
 const SHADER := preload("res://scenes/battle/gem.gdshader")
 const MARGIN := 1.7 # o mesmo do shader: o retângulo é maior que a pedra
+const FRAME := 1.3 # quanto do retângulo a imagem 3D ocupa, em diâmetros
 # id -> [nome, cor, lados, proporção, quanto é gota]
 const KINDS := {
 	&"rubi": ["Rubi", Color("7c2630"), 10.0, Vector2(0.82, 1.0), 0.0],
@@ -24,6 +25,9 @@ var kind: StringName
 var _material := ShaderMaterial.new()
 var _diameter: float
 var _grab := Vector2.INF # onde o mouse segurou, em relação ao centro
+var _stone := MeshInstance3D.new()
+var _look: ShaderMaterial
+var _seed := 0.0
 
 
 func _init(gem: StringName, diameter: float) -> void:
@@ -39,7 +43,43 @@ func _init(gem: StringName, diameter: float) -> void:
 	_material.set_shader_parameter("stretch", data[3])
 	_material.set_shader_parameter("drop", data[4])
 	_material.set_shader_parameter("seed", float(KINDS.keys().find(gem)) * 0.37)
+	_material.set_shader_parameter("body", 0.0)
 	material = _material
+	_seed = float(KINDS.keys().find(gem)) * 1.7
+	_build_stone()
+
+
+func _build_stone() -> void:
+	var view := SubViewport.new()
+	var pixels := int(ceil(_diameter * FRAME * 2.0)) # o dobro, para as arestas saírem lisas
+	view.size = Vector2i(pixels, pixels)
+	view.transparent_bg = true
+	view.own_world_3d = true
+	view.msaa_3d = Viewport.MSAA_4X
+	add_child(view)
+	var eye := Camera3D.new()
+	eye.projection = Camera3D.PROJECTION_ORTHOGONAL
+	eye.size = 2.0 * FRAME
+	eye.position = Vector3(0, 0, 4)
+	view.add_child(eye)
+	_stone.mesh = GemMesh.build(kind)
+	_look = GemMesh.look(kind)
+	_stone.material_override = _look
+	view.add_child(_stone)
+	var picture := TextureRect.new()
+	picture.texture = view.get_texture()
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	picture.size = Vector2.ONE * _diameter * FRAME
+	picture.position = (size - picture.size) / 2
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(picture)
+
+
+# A pedra balança devagar, e as facetas vão pegando a luz.
+func _process(_delta: float) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	_stone.rotation = Vector3(-0.42 + sin(t * 0.7 + _seed) * 0.12, sin(t * 0.45 + _seed * 2.0) * 0.45, 0.0)
 
 
 # Passa a poder ser pega com o mouse.
@@ -81,6 +121,7 @@ func center() -> Vector2:
 
 func set_glow(value: float) -> void:
 	_material.set_shader_parameter("glow", value)
+	_look.set_shader_parameter("glow", value)
 
 
 static func title(gem: StringName) -> String:

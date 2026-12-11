@@ -8,6 +8,7 @@ uniform vec2 stretch = vec2(1.0, 1.0);
 uniform float drop = 0.0;  // 1 = formato de gota
 uniform float seed = 0.0;
 uniform float glow = 0.0;  // o mouse em cima
+uniform float body = 1.0;  // 0 = só a sombra e o reflexo; a pedra vem em 3D por cima
 
 const float MARGIN = 1.7;  // sobra em volta para a sombra e o reflexo
 
@@ -90,5 +91,5 @@ void fragment() {
 	color *= 1.0 + glow * 0.16;
 
 	float inside = 1.0 - smoothstep(0.97, 1.01, d);
-	COLOR = mix(under, vec4(color, 1.0), inside);
+	COLOR = mix(under, vec4(color, 1.0), inside * body);
 }

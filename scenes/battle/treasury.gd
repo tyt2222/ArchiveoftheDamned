@@ -6,7 +6,9 @@ extends ColorRect
 const SHADER := preload("res://scenes/battle/treasury.gdshader")
 const COIN_SHADER := preload("res://scenes/battle/coin.gdshader")
 const SPREAD_TIME := 1.8 # o ouro cobrindo a mesa
-const SPACING := 25.0 # distância média entre as moedas nos montes
+const SPACING := 31.0 # distância média entre as moedas nos montes
+const APART := 22.0 # moeda empurrada não para em cima de outra
+const SPREAD_SPEED := 70.0
 const COIN := 17.0 # raio de uma moeda média
 const FACES := 6 # desenhos diferentes de moeda
 const SHOVE := 420.0 # velocidade com que a moeda sai de baixo de um objeto
@@ -133,6 +135,7 @@ func _move(delta: float) -> void:
 		coin["at"] = _keep_inside(coin["at"] + coin["speed"] * delta)
 		coin["speed"] *= slow
 		moved[i] = true
+		_spread(i, delta)
 		if (coin["speed"] as Vector2).length_squared() < 9.0:
 			coin["speed"] = Vector2.ZERO
 			_sliding.erase(i)
@@ -146,6 +149,23 @@ func _move(delta: float) -> void:
 			_cells[cell].append(i)
 			coin["cell"] = cell
 		_show_coin(i)
+
+
+# A moeda em movimento escorrega para longe das vizinhas, para não juntar um bolo na frente de quem empurra.
+func _spread(i: int, delta: float) -> void:
+	var coin: Dictionary = _coins[i]
+	var at: Vector2 = coin["at"]
+	var home := _cell_of(at)
+	var push := Vector2.ZERO
+	for x in range(-1, 2):
+		for y in range(-1, 2):
+			for other: int in _cells.get(home + Vector2i(x, y), []):
+				var away: Vector2 = at - _coins[other]["at"]
+				var distance := away.length()
+				if other != i and distance < APART and distance > 0.1:
+					push += away / distance * (1.0 - distance / APART)
+	if push != Vector2.ZERO:
+		coin["at"] = _keep_inside(at + push.limit_length(1.0) * SPREAD_SPEED * delta)
 
 
 # Tira a moeda de baixo de um objeto.
