@@ -46,12 +46,22 @@ func _init() -> void:
 
 
 func say(text: String) -> void:
-	_label.text = text
+	_label.text = Idioma.t(text)
+	_fit_text()
 	_label.visible_characters = 0
 	_shown = 0.0
 	_spoken = 0
 	visible = true
 	queue_redraw()
+
+
+# Uma tradução mais longa encolhe a letra para o balão não passar da largura combinada.
+func _fit_text() -> void:
+	var width := maxf(custom_minimum_size.x - 60.0, 200.0)
+	var font_size := 26
+	for line in _label.text.split("\n"):
+		font_size = mini(font_size, Idioma.fit(UiStyle.text_font(), line, width, 26))
+	_label.add_theme_font_size_override("font_size", font_size)
 
 
 func is_typing() -> bool:

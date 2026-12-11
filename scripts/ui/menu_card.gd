@@ -66,9 +66,11 @@ func _draw() -> void:
 
 	var ink := UiStyle.WAX if danger else UiStyle.INK
 	draw_string(UiStyle.typed_font(), rect.position + Vector2(9, 29), "%02d" % number, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(UiStyle.INK, 0.5))
-	draw_string(UiStyle.title_font(0.5), rect.position + Vector2(52, 30), title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 27, ink)
+	var heading := Idioma.t(title_text)
+	draw_string(UiStyle.title_font(0.5), rect.position + Vector2(52, 30), heading, HORIZONTAL_ALIGNMENT_LEFT, -1, Idioma.fit(UiStyle.title_font(0.5), heading, size.x - 96, 27), ink)
 	if not note.is_empty():
-		draw_string(UiStyle.typed_font(), rect.position + Vector2(52, header + 37), note, HORIZONTAL_ALIGNMENT_LEFT, size.x - 112, 14, Color(UiStyle.INK, 0.8))
+		var small := Idioma.t(note)
+		draw_string(UiStyle.typed_font(), rect.position + Vector2(52, header + 37), small, HORIZONTAL_ALIGNMENT_LEFT, size.x - 96, Idioma.fit(UiStyle.typed_font(), small, size.x - 96, 14), Color(UiStyle.INK, 0.8))
 	if sealed:
 		_draw_seal(rect.position + Vector2(size.x - 34, size.y / 2))
 	elif eased > 0.01:

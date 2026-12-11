@@ -7,8 +7,8 @@ func on_summon(battle: BattleManager, side: int, lane: int) -> void:
 
 
 func describe() -> String:
-	return "Eco: compra %d carta" % amount
+	return Idioma.t("Eco: compra %d carta") % amount
 
 
 func explain() -> String:
-	return "Eco: quando entra aberta ou é revelada, o dono compra %d carta." % amount
+	return Idioma.t("Eco: quando entra aberta ou é revelada, o dono compra %d carta.") % amount

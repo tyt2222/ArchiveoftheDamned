@@ -13,8 +13,8 @@ func on_turn_start(battle: BattleManager, side: int, _lane: int) -> void:
 
 
 func describe() -> String:
-	return "Canteiro: cura em %d quem começa o turno" % amount
+	return Idioma.t("Canteiro: cura em %d quem começa o turno") % amount
 
 
 func explain() -> String:
-	return "Canteiro: no começo de cada turno, cura %d nas cartas de quem vai jogar." % amount
+	return Idioma.t("Canteiro: no começo de cada turno, cura %d nas cartas de quem vai jogar.") % amount

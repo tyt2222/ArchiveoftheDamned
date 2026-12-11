@@ -160,7 +160,7 @@ func _ready() -> void:
 	battle.manual_side = BattleManager.PLAYER
 	battle.revived.connect(_on_revived)
 	battle.tide.connect(func(amount: int) -> void:
-		_float_text(Vector2(PILE_X, PILE_Y[BattleManager.PLAYER]), "-%d maré" % amount, Color("7fb4d9"))
+		_float_text(Vector2(PILE_X, PILE_Y[BattleManager.PLAYER]), Idioma.t("-%d maré") % amount, Color("7fb4d9"))
 		_sfx.play(&"apagar"))
 	battle.rule_used.connect(_reveal_rival)
 	battle.dripped.connect(_on_drip)
@@ -194,7 +194,7 @@ func _on_drip(amount: int) -> void:
 	for side in 2:
 		var pile := Vector2(PILE_X, PILE_Y[side])
 		_river.splash(pile, 1.9)
-		_float_text(pile, "-%d goteira" % amount, Color("7fb4d9"))
+		_float_text(pile, Idioma.t("-%d goteira") % amount, Color("7fb4d9"))
 	_sfx.play(&"apagar")
 
 
@@ -312,7 +312,7 @@ func _draw_smudge() -> void:
 	for ring in [[4.0, 10], [8.0, 14]]:
 		for i in ring[1]:
 			var off: Vector2 = Vector2.from_angle(TAU * i / ring[1]) * ring[0] * Vector2(1.0, 0.55)
-			_smudge.draw_string(font, base + off, enemy.title, HORIZONTAL_ALIGNMENT_CENTER, _smudge.size.x, 18, Color(UiStyle.INK, 0.07))
+			_smudge.draw_string(font, base + off, Idioma.t(enemy.title), HORIZONTAL_ALIGNMENT_CENTER, _smudge.size.x, 18, Color(UiStyle.INK, 0.07))
 
 
 func _mark_locked() -> void:
@@ -1185,7 +1185,7 @@ func _confirm_discard(index: int, at: Vector2) -> void:
 	_busy = true
 	_refresh()
 	var card: CardData = battle.hands[BattleManager.PLAYER][index]
-	var ask := ConfirmNote.new("Foco no máximo", "Arquivar %s mesmo assim? A carta se perde e você não ganha foco." % card.title, "Arquivar")
+	var ask := ConfirmNote.new("Foco no máximo", Idioma.t("Arquivar %s mesmo assim? A carta se perde e você não ganha foco.") % Idioma.t(card.title), "Arquivar")
 	add_child(ask)
 	var yes: bool = await ask.answered
 	ask.queue_free()
@@ -1442,7 +1442,7 @@ func _steal_from(lane: int) -> void:
 		card.queue_free()
 		_voice.hush()
 		_react(&"levou")
-		_float_text(center, "%s foi furtado" % stolen.title, Color("ff6b5a"))
+		_float_text(center, Idioma.t("%s foi furtado") % Idioma.t(stolen.title), Color("ff6b5a"))
 		_sfx.play(&"apagar")
 	await get_tree().create_timer(0.8, false).timeout
 	_refresh()
@@ -1634,7 +1634,7 @@ func _play_effect(event: Dictionary, handled: Array) -> void:
 				statue.turn_to_gold(1.1)
 			await get_tree().create_timer(1.3, false).timeout
 		&"estrondo", &"emboscada":
-			_float_text(start, "%s!" % event["kind"], Color("ffd35a"))
+			_float_text(start, Idioma.t("%s!" % event["kind"]), Color("ffd35a"))
 			_sfx.play(&"ataque", 0.1)
 			await _send(start, goal, event["kind"])
 			_float_text(goal, "-%d" % amount, Color("ff6b5a"))
@@ -1653,10 +1653,10 @@ func _play_effect(event: Dictionary, handled: Array) -> void:
 						_knock_back(victim, (goal - start).normalized(), false)
 			await get_tree().create_timer(0.7 if event["killed"] else 0.45, false).timeout
 		&"susto", &"garoa":
-			_float_text(start, "%s!" % event["kind"], Color("9fd0f0"))
+			_float_text(start, Idioma.t("%s!" % event["kind"]), Color("9fd0f0"))
 			_sfx.play(&"ataque", 0.1)
 			await _send(start, goal, event["kind"])
-			_float_text(goal, "-%d memória(s)" % amount, Color("9fd0f0"))
+			_float_text(goal, Idioma.t("-%d memória(s)") % amount, Color("9fd0f0"))
 			_sfx.play(&"apagar")
 			# A lembrança sai do monte e queima no ar.
 			var lost := _make_card(self, null, goal)
@@ -1670,7 +1670,7 @@ func _play_effect(event: Dictionary, handled: Array) -> void:
 			_sfx.play(&"florescer")
 			await get_tree().create_timer(0.3, false).timeout
 		&"compra":
-			_float_text(start, "+%d carta" % amount, Color("f3e3bd"))
+			_float_text(start, Idioma.t("+%d carta") % amount, Color("f3e3bd"))
 			_sfx.play(&"comprar")
 			await get_tree().create_timer(0.45, false).timeout
 
@@ -1772,7 +1772,7 @@ func _animate_attack(lane: int, target: int) -> void:
 			_sfx.play(&"abrigo")
 		var text := "-%d" % report["damage"]
 		if direct:
-			text += " memória(s)"
+			text += Idioma.t(" memória(s)")
 		_float_text(goal, text, Color("ff6b5a"))
 		_sfx.play(&"derrubar" if report["killed"] else &"golpe")
 		if direct:
@@ -1780,7 +1780,7 @@ func _animate_attack(lane: int, target: int) -> void:
 		if report["counter"] > 0:
 			_float_text(from, "-%d" % report["counter"], Color("ff6b5a"))
 		if report["overflow"] > 0:
-			_float_text(Vector2(PILE_X, PILE_Y[other]), "-%d memória(s)" % report["overflow"], Color("ff6b5a"))
+			_float_text(Vector2(PILE_X, PILE_Y[other]), Idioma.t("-%d memória(s)") % report["overflow"], Color("ff6b5a"))
 			_sfx.play(&"apagar")
 		if victim:
 			_paper_scraps(goal)

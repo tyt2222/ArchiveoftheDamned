@@ -41,7 +41,7 @@ func _draw() -> void:
 	for i in points.size() - 1:
 		draw_dashed_line(points[i], points[i + 1], color, 3.0 if highlighted else 2.0, 9.0)
 	var font := UiStyle.title_font(0.2)
-	var lines := text.split("\n")
+	var lines := Idioma.t(text).split("\n")
 	for i in lines.size():
 		var y := size.y / 2 + (i - (lines.size() - 1) / 2.0) * 20 + 5
-		draw_string(font, Vector2(0, y), lines[i], HORIZONTAL_ALIGNMENT_CENTER, size.x, 19, color)
+		draw_string(font, Vector2(0, y), lines[i], HORIZONTAL_ALIGNMENT_CENTER, size.x, Idioma.fit(font, lines[i], size.x - 6, 19), color)

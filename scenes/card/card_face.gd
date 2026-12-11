@@ -83,7 +83,7 @@ func _ring(center: Vector2, radius: float, width := 3.0, color := INK) -> void:
 
 
 func _write(font: Font, text: String, at: Vector2, width: float, font_size: int, color := INK) -> void:
-	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, color)
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, width, Idioma.fit(font, text, width, font_size), color)
 
 
 # Folha com borda irregular, poucas manchas e beiradas queimadas de tempo.
@@ -116,7 +116,7 @@ func _draw_frame() -> void:
 
 
 func _draw_title() -> void:
-	var text := card.title.to_upper() if mode == Mode.COMPLETA else ""
+	var text := Idioma.t(card.title).to_upper() if mode == Mode.COMPLETA else ""
 	var font_size := 30
 	while font_size > 15 and _title.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > 244:
 		font_size -= 1
@@ -165,7 +165,7 @@ func _draw_ability() -> void:
 		return
 	var text := card.effects_text()
 	if text.is_empty():
-		_write(_typed, "quem era?", Vector2(30, 306), 240, 21)
+		_write(_typed, Idioma.t("quem era?"), Vector2(30, 306), 240, 21)
 		return
 	if card.effects.size() > 1:
 		_draw_two_abilities()
@@ -173,22 +173,23 @@ func _draw_ability() -> void:
 	var parts := text.split(": ")
 	_write(_title, parts[0].to_upper(), Vector2(30, 291), 240, 21)
 	if parts.size() > 1:
-		draw_multiline_string(_typed, Vector2(34, 310), parts[1], HORIZONTAL_ALIGNMENT_CENTER, 232, 16, 2, INK)
+		draw_multiline_string(_typed, Vector2(34, 310), parts[1], HORIZONTAL_ALIGNMENT_CENTER, 232, Idioma.fit_lines(_typed, parts[1], 232, 16, 2), 2, INK)
 
 
 # Com duas habilidades, cada uma ocupa um nome e uma linha curta.
 func _draw_two_abilities() -> void:
+	var tall := TranslationServer.get_locale().begins_with("zh") # ideogramas ocupam mais altura
 	for i in 2:
 		var parts: PackedStringArray = card.effects[i].describe().split(": ")
-		_write(_title, parts[0].to_upper(), Vector2(30, 284 + i * 25), 240, 15)
+		_write(_title, parts[0].to_upper(), Vector2(30, (283 if tall else 284) + i * 25), 240, 13 if tall else 15)
 		if parts.size() > 1:
-			_write(_typed, parts[1], Vector2(28, 296 + i * 25), 244, 13)
+			_write(_typed, parts[1], Vector2(28, (295 if tall else 296) + i * 25), 244, 11 if tall else 13)
 
 
 # Ataque junto à ponta de pena, habilidade em símbolo no meio, vida sobre o lacre.
 func _draw_stats() -> void:
 	if card.is_terrain:
-		_write(_title, "TERRENO" if mode == Mode.COMPLETA else "", Vector2(24, 379), 252, 32)
+		_write(_title, Idioma.t("TERRENO") if mode == Mode.COMPLETA else "", Vector2(24, 379), 252, 32)
 		return
 	var nib := Vector2(80, 366)
 	_poly([nib + Vector2(0, -22), nib + Vector2(13, -1), nib + Vector2(6, 17), nib + Vector2(-6, 17), nib + Vector2(-13, -1)])
@@ -208,7 +209,7 @@ func _draw_stats() -> void:
 	if card.stage != CardData.Stage.VAGA:
 		draw_set_transform(Vector2(66, 100), -0.35)
 		draw_rect(Rect2(-42, -15, 84, 27), WAX, false, 3.0)
-		_write(_typed, CardData.STAGE_NAMES[card.stage].to_upper(), Vector2(-42, 6), 84, 18, WAX)
+		_write(_typed, Idioma.t(CardData.STAGE_NAMES[card.stage]).to_upper(), Vector2(-42, 6), 84, 18, WAX)
 		draw_set_transform(Vector2.ZERO)
 
 

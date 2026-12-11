@@ -7,8 +7,8 @@ func pierces() -> bool:
 
 
 func describe() -> String:
-	return "Perfurar: atravessa a defesa"
+	return Idioma.t("Perfurar: atravessa a defesa")
 
 
 func explain() -> String:
-	return "Perfurar: ao derrubar uma carta em defesa, o dano que sobra apaga memórias."
+	return Idioma.t("Perfurar: ao derrubar uma carta em defesa, o dano que sobra apaga memórias.")

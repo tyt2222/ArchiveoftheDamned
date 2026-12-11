@@ -13,7 +13,7 @@ var _sheet: Rect2
 
 # `options`: [[ação, texto do botão], ...]. `at` é o meio da borda de baixo do bilhete.
 func _init(title: String, options: Array, at: Vector2) -> void:
-	_title = title
+	_title = Idioma.t(title)
 	size = Vector2(1280, 720)
 	z_index = 8
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -47,4 +47,4 @@ func _gui_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	UiStyle.draw_paper(self, _sheet, UiStyle.PAPER, 37, Vector2(5, 7))
-	draw_string(UiStyle.title_font(0.7), _sheet.position + Vector2(0, 27), _title, HORIZONTAL_ALIGNMENT_CENTER, WIDTH, 19, UiStyle.INK)
+	draw_string(UiStyle.title_font(0.7), _sheet.position + Vector2(0, 27), _title, HORIZONTAL_ALIGNMENT_CENTER, WIDTH, Idioma.fit(UiStyle.title_font(0.7), _title, WIDTH - 12, 19), UiStyle.INK)

@@ -283,7 +283,7 @@ func _draw_room(room: Dictionary, open: Array, passed: Dictionary) -> void:
 	draw_rect(Rect2(-CARD / 2, Vector2(CARD.x, CARD.y * 0.35)), Color(1, 0.95, 0.8, 0.12))
 	draw_rect(Rect2(Vector2(-CARD.x / 2, CARD.y * 0.18), Vector2(CARD.x, CARD.y * 0.32)), Color(0.45, 0.3, 0.12, 0.1))
 	var ink := UiStyle.WAX if (hard or done) else UiStyle.INK
-	draw_string(UiStyle.title_font(0.7), Vector2(-CARD.x / 2, CARD.y / 2 - 11), MapGen.KIND_NAMES[kind], HORIZONTAL_ALIGNMENT_CENTER, CARD.x, 13, Color(ink, 0.9))
+	draw_string(UiStyle.title_font(0.7), Vector2(-CARD.x / 2, CARD.y / 2 - 11), Idioma.t(MapGen.KIND_NAMES[kind]), HORIZONTAL_ALIGNMENT_CENTER, CARD.x, Idioma.fit(UiStyle.title_font(0.7), Idioma.t(MapGen.KIND_NAMES[kind]), CARD.x - 6, 13), Color(ink, 0.9))
 	draw_set_transform(at + Vector2(0, -7) * size, tilt, Vector2(size * squash * 1.7, size * 1.7))
 	var glyph_scale := 1.7
 	for stroke: PackedVector2Array in _glyphs[id]:
@@ -312,7 +312,7 @@ func _draw_token() -> void:
 
 # Por cima da luz: legível mesmo no escuro.
 func _draw_hud() -> void:
-	var seed_text := "Semente %d" % RunState.map_seed
+	var seed_text := Idioma.t("Semente %d") % RunState.map_seed
 	_hud.draw_string_outline(UiStyle.title_font(0.7), Vector2(24, 700), seed_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, Color("140c07"))
 	_hud.draw_string(UiStyle.title_font(0.7), Vector2(24, 700), seed_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiStyle.CHALK)
 	_draw_label()
@@ -324,22 +324,22 @@ func _draw_label() -> void:
 	var rule := ""
 	if _hovered >= 0:
 		var room: Dictionary = RunState.map[_hovered]
-		text = MapGen.KIND_NAMES[room["kind"]]
+		text = Idioma.t(MapGen.KIND_NAMES[room["kind"]])
 		if room["kind"] == MapGen.Kind.FIGHT or room["kind"] == MapGen.Kind.HARD or room["kind"] == MapGen.Kind.BOSS:
 			var rival: EnemyData = load(RunState.ENEMIES[room["enemy"]])
-			text += ": " + (rival.title if RunState.knows(rival) else "???")
-			rule = rival.rule_text if RunState.knows(rival) else ""
+			text += ": " + (Idioma.t(rival.title) if RunState.knows(rival) else "???")
+			rule = Idioma.t(rival.rule_text) if RunState.knows(rival) else ""
 	elif not _moving and not _locked and _reveal >= REVEAL_ROWS:
-		text = "Escolha a próxima carta"
+		text = Idioma.t("Escolha a próxima carta")
 	if text.is_empty():
 		return
 	if not rule.is_empty():
 		var note := Rect2(390, 692, 500, 22)
 		UiStyle.draw_paper(_hud, note, Color("cdb184"), 7, Vector2(2, 3))
-		_hud.draw_string(UiStyle.text_font(), Vector2(note.position.x, note.end.y - 5), rule, HORIZONTAL_ALIGNMENT_CENTER, note.size.x, 17, UiStyle.INK)
+		_hud.draw_string(UiStyle.text_font(), Vector2(note.position.x, note.end.y - 5), rule, HORIZONTAL_ALIGNMENT_CENTER, note.size.x, Idioma.fit(UiStyle.text_font(), rule, note.size.x - 14, 17), UiStyle.INK)
 	var strip := Rect2(430, 652, 420, 34)
 	UiStyle.draw_paper(_hud, strip, Color("cdb184"), 5, Vector2(3, 4))
-	_hud.draw_string(UiStyle.title_font(0.7), Vector2(strip.position.x, strip.end.y - 9), text, HORIZONTAL_ALIGNMENT_CENTER, strip.size.x, 21, UiStyle.INK)
+	_hud.draw_string(UiStyle.title_font(0.7), Vector2(strip.position.x, strip.end.y - 9), text, HORIZONTAL_ALIGNMENT_CENTER, strip.size.x, Idioma.fit(UiStyle.title_font(0.7), text, strip.size.x - 18, 21), UiStyle.INK)
 
 
 # Quantos fragmentos o jogador tem, no canto de baixo à direita.

@@ -90,11 +90,15 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	var font := UiStyle.title_font()
 	var label := Vector2(0, size.y + 38)
-	draw_string_outline(font, label, ("%d carta" if count == 1 else "%d cartas") % count, HORIZONTAL_ALIGNMENT_CENTER, size.x, 21, 6, Color("140c07"))
-	draw_string(font, label, ("%d carta" if count == 1 else "%d cartas") % count, HORIZONTAL_ALIGNMENT_CENTER, size.x, 21, UiStyle.CHALK)
+	var total := Idioma.t("%d carta" if count == 1 else "%d cartas") % count
+	var total_size := Idioma.fit(font, total, size.x + 30, 21)
+	draw_string_outline(font, label, total, HORIZONTAL_ALIGNMENT_CENTER, size.x, total_size, 6, Color("140c07"))
+	draw_string(font, label, total, HORIZONTAL_ALIGNMENT_CENTER, size.x, total_size, UiStyle.CHALK)
 	if note.is_empty():
 		return
 	var warn := Color("ffd35a") if calling else Color("ff8a6a")
 	var below := label + Vector2(0, 23)
-	draw_string_outline(font, below, note, HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, 6, Color("140c07"))
-	draw_string(font, below, note, HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, warn)
+	var said := Idioma.t(note)
+	var said_size := Idioma.fit(font, said, size.x + 30, 20)
+	draw_string_outline(font, below + Vector2(-15, 0), said, HORIZONTAL_ALIGNMENT_CENTER, size.x + 30, said_size, 6, Color("140c07"))
+	draw_string(font, below + Vector2(-15, 0), said, HORIZONTAL_ALIGNMENT_CENTER, size.x + 30, said_size, warn)

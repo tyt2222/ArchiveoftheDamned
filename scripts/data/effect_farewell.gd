@@ -7,8 +7,8 @@ func on_death(battle: BattleManager, side: int, lane: int) -> void:
 
 
 func describe() -> String:
-	return "Despedida: ao cair, compra %d" % amount
+	return Idioma.t("Despedida: ao cair, compra %d") % amount
 
 
 func explain() -> String:
-	return "Despedida: quando é derrubada, o dono compra %d carta." % amount
+	return Idioma.t("Despedida: quando é derrubada, o dono compra %d carta.") % amount

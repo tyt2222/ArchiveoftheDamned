@@ -7,8 +7,8 @@ func on_summon(battle: BattleManager, side: int, lane: int) -> void:
 
 
 func describe() -> String:
-	return "Estrondo: %d de dano à frente" % amount
+	return Idioma.t("Estrondo: %d de dano à frente") % amount
 
 
 func explain() -> String:
-	return "Estrondo: quando entra aberta ou é revelada, causa %d de dano na carta da frente." % amount
+	return Idioma.t("Estrondo: quando entra aberta ou é revelada, causa %d de dano na carta da frente.") % amount

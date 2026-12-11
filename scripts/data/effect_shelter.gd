@@ -7,8 +7,8 @@ func damage_reduction() -> int:
 
 
 func describe() -> String:
-	return "Abrigo: todos sofrem %d a menos" % amount
+	return Idioma.t("Abrigo: todos sofrem %d a menos") % amount
 
 
 func explain() -> String:
-	return "Abrigo: todo golpe entre cartas, dos dois lados, causa %d de dano a menos. Ataque direto e habilidades não mudam." % amount
+	return Idioma.t("Abrigo: todo golpe entre cartas, dos dois lados, causa %d de dano a menos. Ataque direto e habilidades não mudam.") % amount

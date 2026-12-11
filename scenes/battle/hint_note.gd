@@ -18,8 +18,8 @@ func _init() -> void:
 
 
 func present(title: String, lines: Array) -> void:
-	_title = title
-	_lines = lines
+	_title = Idioma.t(title)
+	_lines = lines.map(func(line: Array) -> Array: return [Idioma.t(line[0]), line[1]])
 	var height := 34.0
 	for line in _lines:
 		height += _height_of(line[0]) + GAP
@@ -34,7 +34,7 @@ func _height_of(text: String) -> float:
 
 func _draw() -> void:
 	UiStyle.draw_paper(self, Rect2(Vector2.ZERO, size), UiStyle.PAPER, 23, Vector2(4, 6))
-	draw_string(UiStyle.title_font(0.7), Vector2(MARGIN, 23), _title, HORIZONTAL_ALIGNMENT_LEFT, WIDTH - MARGIN * 2, 18, UiStyle.INK)
+	draw_string(UiStyle.title_font(0.7), Vector2(MARGIN, 23), _title, HORIZONTAL_ALIGNMENT_LEFT, WIDTH - MARGIN * 2, Idioma.fit(UiStyle.title_font(0.7), _title, WIDTH - MARGIN * 2, 18), UiStyle.INK)
 	draw_line(Vector2(MARGIN, 29), Vector2(WIDTH - MARGIN, 29), Color(UiStyle.INK, 0.5), 1.0)
 	var font := UiStyle.typed_font()
 	var y := 34.0

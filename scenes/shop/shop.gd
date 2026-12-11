@@ -251,9 +251,9 @@ func _check_balance() -> void:
 	if _on_left < 0:
 		_message = "Ponha algo na balança."
 	elif _left_weight() > _right_weight():
-		_message = "Faltam %d." % (_left_weight() - _right_weight())
+		_message = Idioma.t("Faltam %d.") % (_left_weight() - _right_weight())
 	elif _left_weight() < _right_weight():
-		_message = "Sobram %d." % (_right_weight() - _left_weight())
+		_message = Idioma.t("Sobram %d.") % (_right_weight() - _left_weight())
 	else:
 		_message = "Justo."
 
@@ -511,7 +511,7 @@ func _draw() -> void:
 	if not _message.is_empty():
 		var strip := Rect2(430, 648, 420, 40)
 		UiStyle.draw_paper(self, strip, Color("cdb184"), 7, Vector2(3, 4))
-		draw_string(UiStyle.title_font(0.7), Vector2(strip.position.x, strip.end.y - 10), _message, HORIZONTAL_ALIGNMENT_CENTER, strip.size.x, 24, UiStyle.INK)
+		draw_string(UiStyle.title_font(0.7), Vector2(strip.position.x, strip.end.y - 10), Idioma.t(_message), HORIZONTAL_ALIGNMENT_CENTER, strip.size.x, Idioma.fit(UiStyle.title_font(0.7), Idioma.t(_message), strip.size.x - 16, 24), UiStyle.INK)
 
 
 func _draw_price(at: Vector2, price: int) -> void:

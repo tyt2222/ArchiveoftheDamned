@@ -8,8 +8,8 @@ func on_summon(battle: BattleManager, side: int, lane: int) -> void:
 
 
 func describe() -> String:
-	return "Susto: o rival esquece %d" % amount
+	return Idioma.t("Susto: o rival esquece %d") % amount
 
 
 func explain() -> String:
-	return "Susto: quando entra aberta ou é revelada, o adversário perde %d carta do monte." % amount
+	return Idioma.t("Susto: quando entra aberta ou é revelada, o adversário perde %d carta do monte.") % amount

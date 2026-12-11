@@ -12,8 +12,8 @@ func on_turn_start(battle: BattleManager, side: int, _lane: int) -> void:
 
 
 func describe() -> String:
-	return "Pinga: os dois perdem %d a cada 3 turnos" % amount
+	return Idioma.t("Pinga: os dois perdem %d a cada 3 turnos") % amount
 
 
 func explain() -> String:
-	return "Pinga: a cada 3 turnos, os dois lados perdem %d carta do monte." % amount
+	return Idioma.t("Pinga: a cada 3 turnos, os dois lados perdem %d carta do monte.") % amount

@@ -7,8 +7,8 @@ func direct_bonus() -> int:
 
 
 func describe() -> String:
-	return "Vulto: +%d no ataque direto" % amount
+	return Idioma.t("Vulto: +%d no ataque direto") % amount
 
 
 func explain() -> String:
-	return "Vulto: no ataque direto, apaga %d carta a mais." % amount
+	return Idioma.t("Vulto: no ataque direto, apaga %d carta a mais.") % amount

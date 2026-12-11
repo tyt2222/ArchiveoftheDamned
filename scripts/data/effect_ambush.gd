@@ -8,8 +8,8 @@ func on_flip(battle: BattleManager, side: int, lane: int, cause_lane: int) -> vo
 
 
 func describe() -> String:
-	return "Emboscada: %d de dano em quem atacar" % amount
+	return Idioma.t("Emboscada: %d de dano em quem atacar") % amount
 
 
 func explain() -> String:
-	return "Emboscada: se for atacada enquanto está virada, causa %d de dano em quem atacou." % amount
+	return Idioma.t("Emboscada: se for atacada enquanto está virada, causa %d de dano em quem atacou.") % amount

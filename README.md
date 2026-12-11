@@ -12,6 +12,7 @@ lembrança que virou monstro, e o seu baralho é tudo o que ainda resta na sua m
 - Cinco rivais, cada um com mão, voz e, alguns, uma regra própria.
 - Um mapa de salas com combates, lembranças e mercador.
 - Tutorial e salvamento automático da run.
+- Cinco idiomas: português, inglês, espanhol, russo e chinês simplificado.
 
 ## Como jogar
 
@@ -70,6 +71,7 @@ Para mandar a alguém, compacte o `.exe` em um `.zip`.
 | `scenes/` | telas: menu, tutorial, mapa, batalha e mercador |
 | `data/` | cartas, rivais e mãos, um arquivo `.tres` cada |
 | `art/`, `audio/` | imagens, fontes e sons |
+| `translations/` | os textos em cada idioma |
 | `tools/` | scripts que preparam arte e áudio |
 | `tests/` | testes e simulador de equilíbrio |
 
@@ -78,6 +80,9 @@ Para mandar a alguém, compacte o `.exe` em um `.zip`.
 - **Carta:** crie `data/cards/<id>.tres` a partir de uma parecida e inclua o id em `REWARDS`, em
   `scripts/run/run_state.gd`. A cor da emoção e o símbolo ficam em `scenes/card/card_face.gd`.
 - **Habilidade:** um script novo em `scripts/data/` que estende `Effect`.
+- **Texto novo:** escreva em português no código (com `Idioma.t("...")` se for desenhado à mão ou tiver
+  `%d`/`%s`) e acrescente uma linha em `translations/textos.csv`. Se usar um ideograma novo, rode
+  `tools/preparar_fontes.py`.
 - **Ilustração de carta:** `art/cartas/<id>.png`, proporção 232x190.
 - **Mão de rival:** JPEG em fundo preto em `art/maos/fonte/` e `python tools/maos/recortar_maos.py`
   (precisa do Pillow).
@@ -87,4 +92,5 @@ Para mandar a alguém, compacte o `.exe` em um `.zip`.
 - Regras e plano: [docs/JOGO.md](docs/JOGO.md)
 - História: [docs/LORE.md](docs/LORE.md)
 - Créditos de áudio: [audio/LICENCAS.md](audio/LICENCAS.md)
+- Licenças das fontes: `art/fontes/LICENCA_*.txt`
 - Créditos das texturas: [art/fundo/rivais/FONTE.txt](art/fundo/rivais/FONTE.txt)

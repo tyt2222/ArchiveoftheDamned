@@ -7,8 +7,8 @@ func on_summon(battle: BattleManager, side: int, lane: int) -> void:
 
 
 func describe() -> String:
-	return "Embalo: ataca na hora"
+	return Idioma.t("Embalo: ataca na hora")
 
 
 func explain() -> String:
-	return "Embalo: se entrar aberta, já pode atacar no mesmo turno."
+	return Idioma.t("Embalo: se entrar aberta, já pode atacar no mesmo turno.")

@@ -18,13 +18,13 @@ const CREDITS := [
 		"AntumDeluge: Fire Crackling",
 		"qubodup: Punch, Impact",
 		"Swishes Sound Pack",
-		"cynicmusic: Victory Fanfare Short",
 		"CleytonKauffman: Ambient Horror Track 01",
 		"TinyWorlds: Horror Loop",
 	]],
 	["Fontes", [
 		"IM Fell, de Igino Marini (SIL Open Font License 1.1)",
 		"Fonte de máquina de escrever (Apache License 2.0)",
+		"Old Standard TT, Noto Serif SC (SIL Open Font License 1.1)",
 	]],
 	["Motor", [
 		"Godot Engine (licença MIT)",
@@ -136,7 +136,7 @@ func _build_cards() -> void:
 
 func _run_note() -> String:
 	var run := RunState.summary()
-	return "Sala %d/%d · %d fragm. · %d lembr." % [run["rooms"], run["total"], run["fragments"], run["memories"]]
+	return Idioma.t("Sala %d/%d · %d fragm. · %d lembr.") % [run["rooms"], run["total"], run["fragments"], run["memories"]]
 
 
 # As fichas caem uma a uma sobre a mesa.
@@ -268,13 +268,14 @@ func _draw_credits(sheet: Control) -> void:
 	while y < sheet.size.y - 90.0:
 		sheet.draw_line(Vector2(40, y + 6), Vector2(width - 40, y + 6), Color(0.44, 0.53, 0.64, 0.22), 1.0)
 		y += 23.0
-	sheet.draw_string(UiStyle.title_font(0.7), Vector2(0, 62), "Créditos", HORIZONTAL_ALIGNMENT_CENTER, width, 40, UiStyle.INK)
+	sheet.draw_string(UiStyle.title_font(0.7), Vector2(0, 62), Idioma.t("Créditos"), HORIZONTAL_ALIGNMENT_CENTER, width, 40, UiStyle.INK)
 	sheet.draw_line(Vector2(120, 80), Vector2(width - 120, 80), UiStyle.INK, 2.5)
 	y = 122.0
 	for block in CREDITS:
-		sheet.draw_string(UiStyle.title_font(0.7), Vector2(0, y), block[0], HORIZONTAL_ALIGNMENT_CENTER, width, 23, UiStyle.WAX)
+		sheet.draw_string(UiStyle.title_font(0.7), Vector2(0, y), Idioma.t(block[0]), HORIZONTAL_ALIGNMENT_CENTER, width, 23, UiStyle.WAX)
 		y += 25.0
-		for line: String in block[1]:
-			sheet.draw_string(UiStyle.typed_font(), Vector2(0, y), line, HORIZONTAL_ALIGNMENT_CENTER, width, 16, UiStyle.INK)
+		for entry: String in block[1]:
+			var line := Idioma.t(entry)
+			sheet.draw_string(UiStyle.typed_font(), Vector2(0, y), line, HORIZONTAL_ALIGNMENT_CENTER, width, Idioma.fit(UiStyle.typed_font(), line, width - 60, 16), UiStyle.INK)
 			y += 23.0
 		y += 14.0

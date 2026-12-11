@@ -9,13 +9,16 @@ const MENU_SCENE := "res://scenes/menu/menu.tscn"
 
 var shake := true # tremor da mesa nos impactos
 
-var _values := {"sons": 5, "voz": 5, "musica": 3, "cheia": false, "vsync": true, "tremor": true}
+var _values := {"sons": 5, "voz": 5, "musica": 3, "cheia": false, "vsync": true, "tremor": true, "idioma": ""}
 var _root := Control.new()
 var _sheet := Control.new()
 var _seal := Control.new()
 var _full_toggle: SealToggle
 var _resume: PaperButton
 var _abandon: PaperButton
+var _pair: HBoxContainer # "Menu principal" e "Abandonar run"
+var _language_row: Control
+var _language_changed := false
 var _return_focus: Control # o que estava marcado antes de a ficha abrir
 var _sfx: Sfx
 var _tween: Tween
@@ -52,6 +55,10 @@ func open() -> void:
 	_seal.visible = false
 	_return_focus = get_viewport().gui_get_focus_owner()
 	_abandon.visible = _can_abandon()
+	# O idioma se troca no menu: no meio de um duelo os textos já desenhados ficariam no antigo.
+	var in_menu := _in_menu()
+	_language_row.visible = in_menu
+	_pair.visible = not in_menu
 	_resume.grab_focus()
 	_sfx.play(&"pegar")
 	# A ficha cai sobre a mesa.
@@ -74,6 +81,10 @@ func close() -> void:
 		_return_focus.grab_focus()
 	_return_focus = null
 	_sfx.play(&"carimbo")
+	if _language_changed:
+		_language_changed = false
+		if _in_menu():
+			Transition.reload() # o menu se redesenha no idioma novo
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -129,6 +140,8 @@ func _apply(key: String) -> void:
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if value else DisplayServer.VSYNC_DISABLED)
 		"tremor":
 			shake = value
+		"idioma":
+			Idioma.use(value if value != "" else Idioma.system())
 
 
 # ---- desenho ----
@@ -202,19 +215,45 @@ func _build_menu() -> void:
 		if row[0] == "cheia":
 			_full_toggle = toggle
 
+	_language_row = _add_language_row(column)
+
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 6
 	column.add_child(gap)
 	_resume = _add_button(column, "Voltar ao jogo", Color("c08a3c"), close)
-	var pair := HBoxContainer.new()
-	pair.add_theme_constant_override("separation", 10)
-	column.add_child(pair)
-	_add_button(pair, "Menu principal", UiStyle.PAPER, func() -> void:
+	_pair = HBoxContainer.new()
+	_pair.add_theme_constant_override("separation", 10)
+	column.add_child(_pair)
+	_add_button(_pair, "Menu principal", UiStyle.PAPER, func() -> void:
 		close()
 		Transition.to(MENU_SCENE)).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_abandon = _add_button(pair, "Abandonar run", UiStyle.PAPER, _confirm_abandon, UiStyle.WAX)
+	_abandon = _add_button(_pair, "Abandonar run", UiStyle.PAPER, _confirm_abandon, UiStyle.WAX)
 	_abandon.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_add_button(column, "Sair do jogo", Color("b4705a"), func() -> void: get_tree().quit())
+
+
+# Um botão que passa por todos os idiomas, cada um com o próprio nome.
+func _add_language_row(column: VBoxContainer) -> Control:
+	var button := PaperButton.new("", UiStyle.PAPER, UiStyle.INK, 19)
+	button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	button.focus_mode = Control.FOCUS_ALL
+	button.custom_minimum_size.x = 170
+	var current := func() -> String: return _values["idioma"] if _values["idioma"] != "" else Idioma.system()
+	button.text = Idioma.title(current.call())
+	button.pressed.connect(func() -> void:
+		var codes: Array = Idioma.LIST.map(func(entry: Array) -> String: return entry[0])
+		_set_value("idioma", codes[(codes.find(current.call()) + 1) % codes.size()])
+		button.text = Idioma.title(current.call())
+		_language_changed = true
+		_sheet.queue_redraw()
+		_sfx.play(&"carimbo"))
+	_add_row(column, "Idioma", button)
+	return button.get_parent()
+
+
+func _in_menu() -> bool:
+	var scene := get_tree().current_scene
+	return scene != null and scene.scene_file_path == MENU_SCENE
 
 
 # Só durante uma run: no menu e no tutorial não há o que abandonar.
@@ -265,7 +304,7 @@ func _draw_sheet() -> void:
 	UiStyle.draw_paper(_sheet, Rect2(30, -26, 170, 40), Color("9a7440"), 22, Vector2.ZERO)
 	_sheet.draw_set_transform(Vector2.ZERO)
 	UiStyle.draw_paper(_sheet, Rect2(18, 18, SHEET.x - 36, SHEET.y - 36), UiStyle.PAPER, 23)
-	_sheet.draw_string(UiStyle.title_font(0.7), Vector2(0, 76), "Ficha de Ajustes", HORIZONTAL_ALIGNMENT_CENTER, SHEET.x, 36, UiStyle.INK)
+	_sheet.draw_string(UiStyle.title_font(0.7), Vector2(0, 76), Idioma.t("Ficha de Ajustes"), HORIZONTAL_ALIGNMENT_CENTER, SHEET.x, 36, UiStyle.INK)
 	_sheet.draw_line(Vector2(64, 94), Vector2(SHEET.x - 64, 94), UiStyle.INK, 2.5)
 	# Clipe de metal no alto.
 	var clip := PackedVector2Array([Vector2(430, 48), Vector2(430, 2), Vector2(458, 2), Vector2(458, 66), Vector2(438, 66), Vector2(438, 14), Vector2(450, 14), Vector2(450, 50)])

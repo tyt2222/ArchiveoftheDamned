@@ -6,6 +6,8 @@ const INK := Color("1f140e")
 const PAPER := Color("d9bd8c")
 const CHALK := Color("e6d3a8")
 const WAX := Color("8a2b20")
+# As fontes do jogo só têm o alfabeto latino: estas cobrem o russo e o chinês.
+const FALLBACKS := ["res://art/fontes/cirilico.ttf", "res://art/fontes/chines.ttf"]
 
 # As fontes ficam guardadas aqui. Sem ninguém segurando, uma fonte usada só em _draw() seria
 # liberada logo depois de desenhar, e o texto apareceria como blocos sólidos.
@@ -13,19 +15,28 @@ static var _fonts := {}
 
 
 static func text_font() -> Font:
-	return _font("text", func() -> Font: return load("res://art/fontes/fell.ttf"))
+	return _font("text", func() -> Font: return _load_font("res://art/fontes/fell.ttf"))
 
 
 static func title_font(weight := 0.35) -> Font:
 	return _font("title_%s" % weight, func() -> Font:
 		var font := FontVariation.new()
-		font.base_font = load("res://art/fontes/fell_sc.ttf")
+		font.base_font = _load_font("res://art/fontes/fell_sc.ttf")
 		font.variation_embolden = weight
 		return font)
 
 
 static func typed_font() -> Font:
-	return _font("typed", func() -> Font: return load("res://art/fontes/maquina.ttf"))
+	return _font("typed", func() -> Font: return _load_font("res://art/fontes/maquina.ttf"))
+
+
+static func _load_font(path: String) -> Font:
+	var font: Font = load(path)
+	var extra: Array[Font] = []
+	for other: String in FALLBACKS:
+		extra.append(load(other))
+	font.fallbacks = extra
+	return font
 
 
 static func _font(key: String, make: Callable) -> Font:

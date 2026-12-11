@@ -7,8 +7,8 @@ func attack_bonus() -> int:
 
 
 func describe() -> String:
-	return "Brasa: todos atacam com +%d" % amount
+	return Idioma.t("Brasa: todos atacam com +%d") % amount
 
 
 func explain() -> String:
-	return "Brasa: todas as cartas, dos dois lados, causam %d de dano a mais." % amount
+	return Idioma.t("Brasa: todas as cartas, dos dois lados, causam %d de dano a mais.") % amount

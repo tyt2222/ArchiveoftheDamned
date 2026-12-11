@@ -43,7 +43,7 @@ func _ready() -> void:
 
 func show_victory(rival: String, rewards: Array, faces: CardFaces, fragments := 0) -> void:
 	_fragments = fragments
-	show_reward("Vitória", "%s caiu. Escolha uma lembrança: ela toma o lugar de um Husk." % rival, "vencido", rewards, faces, "Voltar ao mapa")
+	show_reward("Vitória", Idioma.t("%s caiu. Escolha uma lembrança: ela toma o lugar de um Husk.") % Idioma.t(rival), "vencido", rewards, faces, "Voltar ao mapa")
 
 
 # Escolha de 1 entre 3 lembranças; serve para a vitória e para as salas de lembrança.
@@ -66,7 +66,7 @@ func show_reward(title: String, subtitle: String, stamp: String, rewards: Array,
 
 func show_defeat(rival: String) -> void:
 	_title = "Derrota"
-	_subtitle = "Você esqueceu tudo. %s venceu." % rival
+	_subtitle = Idioma.t("Você esqueceu tudo. %s venceu.") % Idioma.t(rival)
 	_stamp = "esquecido"
 	_ledger = _summary()
 	_add_button("Tentar de novo", Color("c08a3c"), 458, func() -> void: retry.emit())
@@ -91,7 +91,7 @@ func _summary() -> Array:
 	var run := RunState.summary()
 	return [
 		["Rivais vencidos", str(run["defeated"])],
-		["Salas atravessadas", "%d de %d" % [run["rooms"], run["total"]]],
+		["Salas atravessadas", Idioma.t("%d de %d") % [run["rooms"], run["total"]]],
 		["Lembranças no baralho", str(run["memories"])],
 		["Fragmentos", str(run["fragments"])],
 	]
@@ -174,13 +174,15 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.01, 0.0, 0.78))
 	UiStyle.draw_paper(self, SHEET, UiStyle.PAPER, 41, Vector2(10, 14))
 	var heading := UiStyle.title_font(0.8)
-	draw_string(heading, Vector2(SHEET.position.x, 134), _title, HORIZONTAL_ALIGNMENT_CENTER, SHEET.size.x, 54, UiStyle.INK)
+	var headline := Idioma.t(_title)
+	draw_string(heading, Vector2(SHEET.position.x, 134), headline, HORIZONTAL_ALIGNMENT_CENTER, SHEET.size.x, Idioma.fit(heading, headline, SHEET.size.x - 60, 54), UiStyle.INK)
 	draw_line(Vector2(340, 154), Vector2(940, 154), UiStyle.INK, 2.5)
-	draw_string(UiStyle.text_font(), Vector2(SHEET.position.x, 188), _subtitle, HORIZONTAL_ALIGNMENT_CENTER, SHEET.size.x, 22, UiStyle.INK)
+	var below := Idioma.t(_subtitle)
+	draw_string(UiStyle.text_font(), Vector2(SHEET.position.x, 188), below, HORIZONTAL_ALIGNMENT_CENTER, SHEET.size.x, Idioma.fit(UiStyle.text_font(), below, SHEET.size.x - 40, 22), UiStyle.INK)
 	if not _cards.is_empty():
-		var hint := "Clique numa lembrança ou use as setas"
+		var hint := Idioma.t("Clique numa lembrança ou use as setas")
 		if _picked >= 0:
-			hint = "%s vai para o seu baralho" % _rewards[_picked].title
+			hint = Idioma.t("%s vai para o seu baralho") % Idioma.t(_rewards[_picked].title)
 		draw_string(UiStyle.typed_font(), Vector2(SHEET.position.x, 560), hint, HORIZONTAL_ALIGNMENT_CENTER, SHEET.size.x, 16, Color(UiStyle.INK, 0.7))
 	if _fragments > 0:
 		draw_texture_rect_region(SHARDS, Rect2(306, 588, 40, 40), Rect2(0, 0, 256, 256))
@@ -189,7 +191,8 @@ func _draw() -> void:
 	if not _stamp.is_empty():
 		draw_set_transform(_stamp_at, 0.16)
 		draw_rect(Rect2(-96, -22, 192, 40), UiStyle.WAX, false, 4.0)
-		draw_string(UiStyle.typed_font(), Vector2(-96, 6), _stamp.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 192, 17, UiStyle.WAX)
+		var mark := Idioma.t(_stamp).to_upper()
+		draw_string(UiStyle.typed_font(), Vector2(-96, 6), mark, HORIZONTAL_ALIGNMENT_CENTER, 192, Idioma.fit(UiStyle.typed_font(), mark, 180, 17), UiStyle.WAX)
 		draw_set_transform(Vector2.ZERO)
 
 
@@ -199,7 +202,7 @@ func _draw_ledger() -> void:
 	var value_font := UiStyle.typed_font()
 	for i in _ledger.size():
 		var y := LEDGER.position.y + i * LEDGER.size.y
-		var label: String = _ledger[i][0]
+		var label := Idioma.t(_ledger[i][0])
 		var value: String = _ledger[i][1]
 		draw_string(label_font, Vector2(LEDGER.position.x, y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 23, UiStyle.INK)
 		var value_width := value_font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
