@@ -1,0 +1,2 @@
+# Mesmo final de linha em qualquer computador (o Godot grava em LF).
+* text=auto eol=lf
