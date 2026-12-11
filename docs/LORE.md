@@ -19,10 +19,10 @@ O trabalho: ir buscar os esquecidos que chegam perdidos e trazê-los de volta an
 
 ## Os rivais
 Cada rival é alguém que chegou, se perdeu e passou a se defender do único jeito que sobrou: o jogo.
-Rival I, II e III são os primeiros. O "último rival" no fim do mapa é o mais fundo.
+O Menino, o Gatuno, o Faminto e o Desenterrado aparecem pelo caminho. O Nobre, no fim do mapa, é o mais fundo.
 
 ## Perguntas em aberto (para decidir)
-- Quem é o último rival? Pista já dada: "Quem sabe é você mesmo."
+- Quem é o Nobre, o último rival? Pista já dada: "Quem sabe é você mesmo."
 - O Guia aceita virar a próxima Mão no final, ou recusa?
 - As lembranças que o Guia recupera são dele ou dos rivais? (cada carta nova poderia mostrar uma cena)
 - O que acontece com quem vence todos: sai do Arquivo, ou fica guiando?

@@ -6,7 +6,7 @@ config/name="Archive of the Damned"
 config/version="0.1.0"
 run/main_scene="res://scenes/menu/menu.tscn"
 config/icon="res://art/logo/icone.png"
-config/features=PackedStringArray("4.2")
+config/features=PackedStringArray("4.7")
 
 [autoload]
 
