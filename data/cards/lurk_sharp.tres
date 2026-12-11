@@ -2,10 +2,15 @@
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/data/effect_shade.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/data/effect_ambush.gd" id="4"]
 
 [sub_resource type="Resource" id="effect"]
 script = ExtResource("3")
 amount = 1
+
+[sub_resource type="Resource" id="ambush"]
+script = ExtResource("4")
+amount = 2
 
 [resource]
 script = ExtResource("1")
@@ -17,4 +22,4 @@ cost = 1
 atk = 3
 hp = 3
 stage = 1
-effects = [SubResource("effect")]
+effects = [SubResource("effect"), SubResource("ambush")]

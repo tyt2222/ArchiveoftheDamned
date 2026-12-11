@@ -9,8 +9,28 @@ func on_summon(_battle: BattleManager, _side: int, _lane: int) -> void:
 	pass
 
 
+# Só ao ser revelada; os efeitos de entrada (on_summon) também disparam nessa hora.
+# `cause_lane` é a gaveta de quem atacou, ou -1.
+func on_flip(_battle: BattleManager, _side: int, _lane: int, _cause_lane: int) -> void:
+	pass
+
+
 func on_turn_start(_battle: BattleManager, _side: int, _lane: int) -> void:
 	pass
+
+
+func on_death(_battle: BattleManager, _side: int, _lane: int) -> void:
+	pass
+
+
+# Quanto a mais o golpe causa.
+func attack_bonus() -> int:
+	return 0
+
+
+# O dano que sobra passa para o monte mesmo contra defesa.
+func pierces() -> bool:
+	return false
 
 
 # Quanto de dano recebido é ignorado.
@@ -18,7 +38,7 @@ func damage_reduction() -> int:
 	return 0
 
 
-# Dano a mais quando a gaveta da frente está vazia.
+# Dano a mais no ataque direto.
 func direct_bonus() -> int:
 	return 0
 

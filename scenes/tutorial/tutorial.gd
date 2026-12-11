@@ -4,7 +4,7 @@ extends "res://scenes/battle/battle.gd"
 signal _clicked
 signal _chosen(index: int)
 
-enum Mode { LOCKED, PLAY, END_TURN, FREE, DRAW }
+enum Mode { LOCKED, PLAY, END_TURN, FREE, DRAW, ACT }
 
 const CARDS := "res://data/cards/%s.tres"
 # Ordem em que as cartas saem do monte; o resto é Lacuna.
@@ -13,7 +13,8 @@ const ENEMY_DRAWS := ["lurk"]
 const PLAYER_CARDS := 20
 const ENEMY_CARDS := 18
 # O que a mão faz em cada turno dela antes de o jogo ficar livre.
-const ENEMY_SCRIPT := [[["lurk", 1]], []]
+# "plays": [carta, gaveta]; "attacks": [gaveta, alvo].
+const ENEMY_SCRIPT := [{"plays": [["lurk", 1]], "attacks": []}, {"plays": [], "attacks": [[1, 1]]}]
 const BUBBLE_TOP := Rect2(220, 38, 840, 72)
 const INTRO_SCALE := 0.36 # a mão é maior na abertura, para o tapa alcançar a mesa
 const BUBBLE_INTRO := Rect2(290, 186, 700, 132)
@@ -21,6 +22,9 @@ const BUBBLE_INTRO := Rect2(290, 186, 700, 132)
 var _mode := Mode.LOCKED
 var _wanted_card := &""
 var _wanted_target := -1
+var _wanted_lane := -1
+var _wanted_action := ""
+var _enemy_queue: Array = [] # ataques que o roteiro ainda vai fazer
 var _enemy_turns := 0
 var _waiting_click := false
 var _line := 0 # conta as falas, para um fim automático não atingir a seguinte
@@ -45,6 +49,10 @@ func _ready() -> void:
 	_build_overlay()
 	_refresh()
 	_run()
+
+
+func _hand_profile() -> HandProfile:
+	return load("res://data/hands/quill.tres")
 
 
 func _setup_battle() -> void:
@@ -176,31 +184,33 @@ func _lesson() -> void:
 	point_at(Vector2(PILE_X, PILE_Y[0]))
 	_spot.focus([_pile_area(BattleManager.PLAYER)])
 	await _say("Esse monte é tudo o que você ainda lembra.")
-	await _say("Golpe sem bloqueio apaga cartas. Se o monte acabar, você acaba.")
+	await _say("Golpe que chega nele apaga cartas. Se o monte acabar, você acaba.")
 	point_at(_candles.position + _candles.size / 2)
 	_spot.focus([_area(_candles).grow(10)])
 	await _say("Suas velas pagam as cartas. Acende uma por turno, e só há duas.")
 	stop_pointing()
 
-	await _play_step("Primeiro, o Wick. Arraste-o para a Gaveta I.", &"wick", 0)
+	await _play_step("Primeiro, o Wick. Arraste-o para a Gaveta I e deixe em ataque.", &"wick", 0, "ataque")
 	await _end_step("Quem acabou de chegar ainda não ataca. Encerre o turno.")
 
 	point_at(_lane_center(BattleManager.ENEMY, 1))
-	_spot.focus([_lane_area(BattleManager.ENEMY, 1), _lane_area(BattleManager.PLAYER, 1)])
-	await _say("Essa é minha. Com a gaveta da frente vazia, ela vai direto em você.")
+	_spot.focus([_lane_area(BattleManager.ENEMY, 1)])
+	await _say("Essa é minha. No seu turno, é você quem escolhe em quem bater.")
 	stop_pointing()
 	_spot.focus(_card_areas(&"husk"))
 	await _say("Husk é um buraco na sua cabeça. Até um buraco serve de pavio.")
 	await _play_step("Arraste um Husk até Arquivar e acenda mais uma vela.", &"husk", DISCARD_TARGET)
-	await _play_step("Agora o Slump na Gaveta II, bem na frente da minha.", &"slump", 1)
-	await _end_step("Encerre. Não há ninguém na frente do Wick: veja o que ele faz.")
+	await _play_step("Agora o Slump na Gaveta II. Mas baixe virado: eu não vou saber o que é.", &"slump", 1, "virada")
+	await _end_step("Encerre o turno. Quero ver se eu caio nessa.")
 
 	_spot.focus([_lane_area(BattleManager.PLAYER, 1)])
-	await _say("O Slump aguentou: sofre 1 a menos. Leia sempre a habilidade.")
-	await _end_step("Lá vem o troco. Quem derruba outro fica mais nítido. Encerre o turno.")
-
-	_spot.focus([_lane_area(BattleManager.PLAYER, 0), _lane_area(BattleManager.PLAYER, 1)])
-	await _say("Viu? Mais nítida, mais forte. Resistir 2 turnos faz o mesmo.")
+	await _say("Atacada, a carta vira. Em defesa ela não revida, mas nada passa para o seu monte.")
+	await _say("Habilidades de entrada disparam quando a carta vira. Você também pode virá-la no seu turno.")
+	await _act_step("Clique no Slump e aperte Virar para pô-lo em ataque.", 1, "posicao")
+	await _act_step("Agora segure o Wick e arraste até o meu Lurk.", 0, "atacar", 1)
+	await _say("Em ataque, os dois se ferem. E repare: a minha mesa ficou vazia.")
+	await _act_step("Sem ninguém na frente, o golpe vai no monte. Arraste o Slump até o meu.", 1, "atacar", BattleManager.DIRECT)
+	await _say("Resistir 2 turnos ou derrubar alguém deixa a lembrança mais nítida.")
 	_spot.focus([_pile_area(BattleManager.ENEMY)])
 	await _say("Chega de aula. Esvazie o meu monte, se conseguir.", BUBBLE_TOP, 1.4)
 	_spot.clear()
@@ -426,17 +436,43 @@ func _draw_step() -> void:
 	_refresh()
 
 
-func _play_step(text: String, card_id: StringName, target: int) -> void:
+func _play_step(text: String, card_id: StringName, target: int, action := "") -> void:
 	await _draw_step()
 	_instruct(text)
 	_mode = Mode.PLAY
 	_wanted_card = card_id
 	_wanted_target = target
+	_wanted_action = action
 	_busy = false
 	_refresh()
 	point_at(_slots[target].position + _slots[target].size / 2)
 	# Aceso: a carta pedida e o lugar para onde ela vai.
 	_spot.focus(_card_areas(card_id) + [_area(_slots[target]).grow(6)])
+	await progressed
+	stop_pointing()
+	_spot.clear()
+	_mode = Mode.LOCKED
+	_busy = true
+	_refresh()
+
+
+# O jogador clica numa carta da mesa e faz a ação pedida.
+func _act_step(text: String, lane: int, action: String, target := NO_TARGET) -> void:
+	await _draw_step()
+	_instruct(text)
+	_mode = Mode.ACT
+	_wanted_lane = lane
+	_wanted_action = action
+	_wanted_target = target
+	_busy = false
+	_refresh()
+	point_at(_lane_center(BattleManager.PLAYER, lane))
+	var areas: Array = [_lane_area(BattleManager.PLAYER, lane)]
+	if target == BattleManager.DIRECT:
+		areas.append(_pile_area(BattleManager.ENEMY))
+	elif target != NO_TARGET:
+		areas.append(_lane_area(BattleManager.ENEMY, target))
+	_spot.focus(areas)
 	await progressed
 	stop_pointing()
 	_spot.clear()
@@ -523,6 +559,20 @@ func _is_allowed(hand_index: int, target: int) -> bool:
 	return battle.hands[BattleManager.PLAYER][hand_index].id == _wanted_card
 
 
+func _is_action_allowed(lane: int, action: String) -> bool:
+	if _mode == Mode.FREE:
+		return true
+	if _mode == Mode.PLAY:
+		return action == _wanted_action
+	return _mode == Mode.ACT and lane == _wanted_lane and action == _wanted_action
+
+
+func _is_attack_allowed(lane: int, target: int) -> bool:
+	if _mode == Mode.FREE:
+		return true
+	return _mode == Mode.ACT and lane == _wanted_lane and target == _wanted_target
+
+
 # O tutorial tem as próprias falas de vitória e derrota.
 func _show_result() -> void:
 	pass
@@ -558,11 +608,19 @@ func _play_enemy_turn() -> void:
 			await super()
 		return
 	var before := _enemy_lanes()
-	for move in ENEMY_SCRIPT[_enemy_turns]:
+	var step: Dictionary = ENEMY_SCRIPT[_enemy_turns]
+	for move in step["plays"]:
 		var hand: Array = battle.hands[BattleManager.ENEMY]
 		for i in hand.size():
 			if hand[i].id == StringName(move[0]):
 				battle.play_card(BattleManager.ENEMY, i, move[1])
 				break
+	_enemy_queue = step["attacks"].duplicate()
 	_enemy_turns += 1
 	await _enemy_reach(before)
+
+
+func _next_enemy_attack() -> Array:
+	if not _enemy_queue.is_empty():
+		return _enemy_queue.pop_front()
+	return super() if _mode == Mode.FREE else []

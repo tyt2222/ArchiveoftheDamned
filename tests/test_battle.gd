@@ -11,6 +11,11 @@ func _init() -> void:
 	_test_evolves_after_two_turns()
 	_test_empty_deck_loses()
 	_test_attack_report()
+	_test_face_down()
+	_test_combat_positions()
+	_test_attack_rules()
+	_test_terrains()
+	_test_new_abilities()
 	_test_reward_replaces_husk()
 	_test_limits()
 	_test_map()
@@ -46,13 +51,10 @@ func _check(condition: bool, message: String) -> void:
 
 func _test_empty_lane_burns_deck() -> void:
 	var battle := _new_battle()
-	var creature := Creature.new(_card("maw"))
-	creature.can_attack = true
-	battle.board.place(BattleManager.PLAYER, 0, creature)
+	_put(battle, BattleManager.PLAYER, 0, "maw")
 	var before: int = battle.decks[BattleManager.ENEMY].size()
-	battle.end_turn()
-	# 3 queimadas pelo ataque e 1 comprada no turno do rival.
-	_check(battle.decks[BattleManager.ENEMY].size() == before - 4, "dano em lane vazia")
+	var report := battle.attack(0, BattleManager.DIRECT)
+	_check(report["direct"] and battle.decks[BattleManager.ENEMY].size() == before - 3, "ataque direto apaga memórias")
 
 
 func _test_abilities() -> void:
@@ -63,7 +65,7 @@ func _test_abilities() -> void:
 	battle.hands[BattleManager.PLAYER] = [_card("rust"), _card("maw")]
 	battle.board.place(BattleManager.ENEMY, 1, Creature.new(_card("husk")))
 	battle.play_card(BattleManager.PLAYER, 0, 0)
-	_check(battle.will_attack(0), "Embalo")
+	_check(battle.board.get_creature(BattleManager.PLAYER, 0).can_strike(), "Embalo")
 	battle.play_card(BattleManager.PLAYER, 0, 1)
 	_check(battle.board.is_free(BattleManager.ENEMY, 1), "Estrondo")
 
@@ -98,16 +100,175 @@ func _test_empty_deck_loses() -> void:
 
 func _test_attack_report() -> void:
 	var battle := _new_battle()
-	var attacker := Creature.new(_card("maw"))
-	attacker.can_attack = true
-	battle.board.place(BattleManager.PLAYER, 1, attacker)
-	battle.board.place(BattleManager.ENEMY, 1, Creature.new(_card("shriek")))
+	var attacker := _put(battle, BattleManager.PLAYER, 1, "maw")
+	attacker.hp = 5 # aguenta o revide
+	var foe := _put(battle, BattleManager.ENEMY, 2, "shriek")
+	var hp := foe.hp
 	var before: int = battle.decks[BattleManager.ENEMY].size()
-	battle.begin_combat()
-	var report := battle.attack(1)
-	_check(report["damage"] == 3 and report["killed"], "relatório do ataque")
-	_check(battle.decks[BattleManager.ENEMY].size() == before, "dano que sobra não apaga memórias")
+	var report := battle.attack(1, 2)
+	_check(report["damage"] == 3 and report["killed"], "relatório do ataque em outra gaveta")
+	_check(report["overflow"] == 3 - hp and battle.decks[BattleManager.ENEMY].size() == before - (3 - hp), "o dano que passa apaga memórias")
 	_check(attacker.data.id == &"maw_sharp", "evolui ao derrubar")
+
+
+# Coloca uma criatura já pronta para agir.
+func _put(battle: BattleManager, side: int, lane: int, id: String) -> Creature:
+	var creature := Creature.new(_card(id))
+	creature.can_attack = true
+	battle.board.place(side, lane, creature)
+	return creature
+
+
+func _hide(creature: Creature) -> Creature:
+	creature.face_down = true
+	creature.position = Creature.Position.DEFESA
+	return creature
+
+
+func _test_face_down() -> void:
+	var player := BattleManager.PLAYER
+	var rival := BattleManager.ENEMY
+	var battle := _new_battle()
+	battle.essence[player] = 10
+	battle.hands[player] = [_card("shriek")]
+	var before: int = battle.decks[rival].size()
+	_check(battle.play_card(player, 0, 0, true), "baixar virada")
+	var hidden := battle.board.get_creature(player, 0)
+	_check(hidden.face_down and hidden.position == Creature.Position.DEFESA, "virada fica em defesa")
+	_check(battle.decks[rival].size() == before, "virada não dispara a habilidade")
+	_check(not battle.can_flip(player, 0), "não vira no turno em que entrou")
+	battle.end_turn()
+	battle.end_turn()
+	before = battle.decks[rival].size()
+	_check(battle.flip(player, 0), "vira no turno seguinte")
+	_check(battle.decks[rival].size() == before - 1, "revelar dispara a habilidade")
+	_check(hidden.position == Creature.Position.ATAQUE and not battle.can_change_position(player, 0), "vira em ataque e não muda de novo")
+
+	# Atacar uma carta virada revela antes do golpe, e a Emboscada fere quem atacou.
+	var ambush := _new_battle()
+	var attacker := _put(ambush, player, 0, "slump")
+	var lurk := _hide(_put(ambush, rival, 1, "lurk"))
+	lurk.hp = 3 # sobrevive: quem derruba evolui e recupera a vida
+	var hp := attacker.hp
+	var report := ambush.attack(0, 1)
+	_check(report["flipped"] and not lurk.face_down, "o ataque revela a carta")
+	_check(attacker.hp == hp - 1, "Emboscada fere o atacante")
+	_check(report["counter"] == 0 and report["overflow"] == 0, "carta revelada defende sem revide")
+
+	# A Emboscada que derruba o atacante cancela o golpe.
+	var trap := _new_battle()
+	_put(trap, player, 0, "shriek").hp = 1
+	var waiting := _hide(_put(trap, rival, 0, "lurk"))
+	report = trap.attack(0, 0)
+	_check(report["attacker_killed"] and trap.board.is_free(player, 0) and waiting.hp == waiting.data.hp, "atacante cai na emboscada")
+
+
+func _test_combat_positions() -> void:
+	var player := BattleManager.PLAYER
+	var rival := BattleManager.ENEMY
+	var battle := _new_battle()
+	var mine := _put(battle, player, 0, "maw")
+	var foe := _put(battle, rival, 0, "slump")
+	var mine_hp := mine.hp
+	var report := battle.attack(0, 0)
+	_check(report["counter"] == foe.data.atk and (report["attacker_killed"] or mine.hp == mine_hp - foe.data.atk), "alvo em ataque revida")
+
+	var guard := _new_battle()
+	var striker := _put(guard, player, 0, "maw")
+	_put(guard, rival, 0, "shriek").position = Creature.Position.DEFESA
+	var before: int = guard.decks[rival].size()
+	report = guard.attack(0, 0)
+	_check(report["killed"] and report["counter"] == 0 and guard.decks[rival].size() == before, "defesa não revida nem deixa dano passar")
+	_check(striker.hp == striker.data.hp, "atacar defesa não fere")
+
+
+func _test_attack_rules() -> void:
+	var player := BattleManager.PLAYER
+	var rival := BattleManager.ENEMY
+	var battle := _new_battle()
+	_put(battle, player, 0, "maw")
+	_put(battle, rival, 2, "husk")
+	_check(battle.attack_targets(0) == [2], "com carta no campo rival não há ataque direto")
+	_check(battle.attack(0, BattleManager.DIRECT).is_empty(), "ataque direto recusado")
+	battle.attack(0, 2)
+	_check(battle.attack_targets(0).is_empty(), "cada criatura ataca uma vez")
+	battle.essence[player] = 10
+	_check(not battle.can_play(player, 0, 1), "depois de atacar não se baixa carta")
+
+	var fresh := _new_battle()
+	fresh.essence[player] = 10
+	fresh.hands[player] = [_card("slump")]
+	fresh.play_card(player, 0, 0)
+	_check(fresh.attack_targets(0).is_empty(), "quem acabou de entrar não ataca")
+	_check(not fresh.can_change_position(player, 0), "nem muda de posição")
+	fresh.end_turn()
+	fresh.end_turn()
+	_check(fresh.change_position(player, 0), "muda no turno seguinte")
+	_check(not fresh.change_position(player, 0), "só uma vez por turno")
+	_check(fresh.attack_targets(0).is_empty(), "em defesa não ataca")
+
+
+func _test_terrains() -> void:
+	var player := BattleManager.PLAYER
+	var rival := BattleManager.ENEMY
+	var battle := _new_battle()
+	battle.essence[player] = 10
+	battle.hands[player] = [_card("fogueira"), _card("porao")]
+	_check(not battle.can_play(player, 0, 0), "terreno não vai para gaveta")
+	_check(battle.play_terrain(player, 0) and battle.terrain.id == &"fogueira", "baixar terreno")
+	_check(battle.hit(_card("maw"), _card("shriek")) == 4, "Fogueira: +1 de ataque")
+	_check(battle.direct_hit(_card("maw")) == 4, "Fogueira no ataque direto")
+	_check(battle.hit(_card("husk"), _card("shriek")) == 0, "Lacuna segue sem atacar")
+	_check(battle.play_terrain(player, 0) and battle.terrain.id == &"porao", "o novo terreno substitui")
+	_check(battle.hit(_card("maw"), _card("shriek")) == 2, "Porão: todos sofrem 1 a menos")
+	battle.end_turn()
+	battle.hands[rival] = [_card("fogueira")]
+	battle.essence[rival] = 2
+	_check(battle.play_terrain(rival, 0) and battle.terrain.id == &"fogueira", "o rival toma o lugar do seu")
+
+	var garden := _new_battle()
+	garden.terrain = _card("jardim")
+	var hurt := _put(garden, player, 0, "wick")
+	hurt.hp = 1
+	garden.end_turn()
+	_check(hurt.hp == 1, "Jardim só cura quem começa o turno")
+	garden.end_turn()
+	_check(hurt.hp == 3, "Jardim cura no começo do turno")
+
+	var leak := _new_battle()
+	leak.terrain = _card("goteira")
+	leak.hands = [[], []]
+	var mine: int = leak.decks[player].size()
+	var theirs: int = leak.decks[rival].size()
+	for i in 3:
+		leak.end_turn()
+	# No terceiro turno pinga nos dois; fora isso o rival comprou 2 e o jogador 1.
+	_check(leak.decks[player].size() == mine - 2 and leak.decks[rival].size() == theirs - 3, "Goteira apaga dos dois a cada 3 turnos")
+
+	var smart := _new_battle()
+	smart.end_turn()
+	smart.hands[rival] = [_card("fogueira")]
+	smart.essence[rival] = 2
+	EnemyAI.play_turn(smart)
+	_check(smart.terrain != null, "a IA usa terreno")
+
+
+func _test_new_abilities() -> void:
+	var player := BattleManager.PLAYER
+	var rival := BattleManager.ENEMY
+	var battle := _new_battle()
+	_put(battle, player, 0, "gnash")
+	_put(battle, rival, 0, "shriek").position = Creature.Position.DEFESA
+	var before: int = battle.decks[rival].size()
+	var report := battle.attack(0, 0)
+	_check(report["overflow"] == 2 and battle.decks[rival].size() == before - 2, "Perfurar atravessa a defesa")
+
+	var bye := _new_battle()
+	_put(bye, player, 0, "maw")
+	_put(bye, rival, 0, "chime").position = Creature.Position.DEFESA
+	var held: int = bye.hands[rival].size()
+	bye.attack(0, 0)
+	_check(bye.hands[rival].size() == held + 1, "Despedida compra ao cair")
 
 
 func _test_reward_replaces_husk() -> void:
@@ -168,7 +329,6 @@ func _test_map() -> void:
 			if edge.y != edge.z and edges.has(crossing):
 				_check(false, "ligações em X (semente %d)" % seed_value)
 		for node in nodes:
-			_check(node["voice"] >= 1 and node["voice"] <= Murmur.DUEL_VOICES, "voz de duelo")
 			_check(node["row"] != 0 or node["kind"] == MapGen.Kind.FIGHT, "primeira fileira é combate")
 
 
@@ -233,12 +393,10 @@ func _test_rival_rules() -> void:
 	var thief := _new_battle()
 	thief.rule = &"colecionador"
 	thief.end_turn()
-	var attacker := Creature.new(_card("maw"))
-	attacker.can_attack = true
-	thief.board.place(BattleManager.ENEMY, 0, attacker)
-	thief.board.place(BattleManager.PLAYER, 0, Creature.new(_card("shriek")))
+	_put(thief, BattleManager.ENEMY, 0, "maw")
+	_put(thief, BattleManager.PLAYER, 0, "shriek").position = Creature.Position.DEFESA
 	var before: int = thief.decks[BattleManager.ENEMY].size()
-	thief.attack(0)
+	thief.attack(0, 0)
 	_check(thief.decks[BattleManager.ENEMY].size() == before + 1, "o colecionador guarda o que derruba")
 
 	var tide := _new_battle()
@@ -254,18 +412,22 @@ func _test_forecast() -> void:
 	var battle := BattleManager.new()
 	battle.start([_card("husk"), _card("husk"), _card("husk"), _card("husk"), _card("husk"), _card("husk")],
 			[_card("husk"), _card("husk"), _card("husk"), _card("husk"), _card("husk"), _card("husk")], false)
-	var open := PlayForecast.of(battle, _card("rust"), 0)
-	_check(open["lines"][0][0].begins_with("Já: Apaga 2"), "com Embalo e gaveta vazia, ataca já o monte")
-	battle.board.place(BattleManager.ENEMY, 0, Creature.new(_card("husk")))
-	var husk: Creature = battle.board.get_creature(BattleManager.ENEMY, 0)
-	husk.hp = 1
-	_check(PlayForecast.of(battle, _card("rust"), 0)["kills"], "avisa que a carta da frente cai")
-	_check(battle.board.get_creature(BattleManager.ENEMY, 0).hp == 1, "a prévia não mexe no duelo")
+	var open := PlayForecast.of_summon(battle, _card("rust"), 0)
+	_check(open["lines"][0][0] == "Já pode atacar", "Embalo avisa que já ataca")
+	_put(battle, BattleManager.PLAYER, 1, "rust")
+	_check(PlayForecast.of_attack(battle, 1, BattleManager.DIRECT)["lines"][0][0].begins_with("Apaga 2"), "prévia do ataque direto")
+	var husk := _put(battle, BattleManager.ENEMY, 0, "husk")
+	_check(PlayForecast.of_summon(battle, _card("maw"), 0)["kills"], "avisa que a carta da frente cai")
+	_check(PlayForecast.of_attack(battle, 1, 0)["kills"], "prévia do ataque que derruba")
+	_check(husk.hp == 1, "a prévia não mexe no duelo")
+	_hide(husk)
+	var blind := PlayForecast.of_attack(battle, 1, 0)
+	_check(not blind["kills"] and blind["lines"].size() == 1, "a prévia não entrega a carta virada")
 
 
 func _test_known_rivals() -> void:
 	var run: Node = load("res://scripts/run/run_state.gd").new()
-	var rival: EnemyData = load("res://data/enemies/rival_2.tres")
+	var rival: EnemyData = load("res://data/enemies/gatuno.tres")
 	run.new_run(1)
 	_check(not run.knows(rival), "rival novo é desconhecido")
 	run.learn(rival)
@@ -275,14 +437,54 @@ func _test_known_rivals() -> void:
 
 
 func _test_ai() -> void:
-	# Com uma ameaça na gaveta III e as outras vazias, a IA vai até ela derrubar.
+	var player := BattleManager.PLAYER
+	var rival := BattleManager.ENEMY
+	# Entre um alvo que ela derruba e um que não, escolhe derrubar.
 	var battle := _new_battle()
 	battle.end_turn()
-	battle.board.place(BattleManager.PLAYER, 2, Creature.new(_card("shriek")))
-	battle.hands[BattleManager.ENEMY] = [_card("maw")]
-	battle.essence[BattleManager.ENEMY] = 2
-	EnemyAI.play_turn(battle)
-	_check(battle.board.get_creature(BattleManager.ENEMY, 2) != null, "a IA bloqueia a ameaça")
+	_put(battle, rival, 0, "maw")
+	_put(battle, player, 0, "slump_sharp")
+	_put(battle, player, 2, "shriek")
+	_check(EnemyAI.next_attack(battle) == [0, 2], "a IA ataca o alvo que derruba")
+
+	# Carta virada é desconhecida: o palpite não muda com o que está embaixo.
+	var guess := _new_battle()
+	guess.end_turn()
+	_put(guess, rival, 0, "shriek")
+	_hide(_put(guess, player, 1, "husk"))
+	var first := EnemyAI.next_attack(guess)
+	_hide(_put(guess, player, 1, "slump_sharp"))
+	_check(first == [0, 1] and EnemyAI.next_attack(guess) == first, "a IA não espia")
+
+	# Uma carta que morreria aberta entra virada.
+	var shy := _new_battle()
+	shy.end_turn()
+	_put(shy, player, 0, "maw")
+	shy.hands[rival] = [_card("wick")]
+	shy.essence[rival] = 2
+	EnemyAI.play_turn(shy)
+	var played: Array = range(3).map(func(lane: int) -> Creature: return shy.board.get_creature(rival, lane)).filter(func(c: Creature) -> bool: return c != null)
+	_check(played.size() == 1 and played[0].face_down, "a IA esconde o que morreria")
+
+	# Partidas inteiras entre duas IAs terminam sem travar.
+	for seed_value in 20:
+		seed(seed_value)
+		var game := BattleManager.new()
+		var deck: Array = []
+		for id in ["lurk", "maw", "rust", "slump", "creak", "drip", "shriek", "wick", "husk", "husk"]:
+			deck.append(_card(id))
+			deck.append(_card(id))
+		game.start(deck, deck)
+		for turn in 200:
+			if game.is_over():
+				break
+			EnemyAI.play_turn(game)
+			var move := EnemyAI.next_attack(game)
+			while not move.is_empty():
+				game.attack(move[0], move[1])
+				move = EnemyAI.next_attack(game)
+			game.end_turn()
+		_check(game.is_over(), "o duelo entre IAs acaba (semente %d)" % seed_value)
 
 
 func _test_save() -> void:

@@ -14,11 +14,14 @@ const TABLE := preload("res://art/fundo/mesa.png")
 const FACE_SIZE := CardFace.SIZE
 const CARD_SCALE := 0.28 # cartas na mesa
 const CARD_SIZE := FACE_SIZE * CARD_SCALE
+const DEFENSE_SCALE := CARD_SCALE * 0.82 # deitada, a carta precisa caber na gaveta
+const NO_TARGET := -2
+const DRAG_START := 12.0 # quanto o mouse anda antes de um clique virar arrasto
 const HAND_SCALE := 0.36 # cartas na sua mão
 const LANE_X := [532.0, 642.0, 752.0]
 const ROW_Y := [388.0, 212.0] # centro das fileiras: jogador, rival
 const PILE_Y := [404.0, 212.0] # o seu monte fica um pouco abaixo da fileira
-const DISCARD_POS := Vector2(908.0, 408.0)
+const DISCARD_POS := Vector2(908.0, 450.0)
 const PILE_X := 348.0
 # Nada fica numa grade perfeita: [deslocamento, giro] de cada gaveta, por lado.
 const SCATTER := [
@@ -34,6 +37,9 @@ const HOVER_SCALE := 1.14
 const FAN_STEP := 74.0 # distância entre cartas: elas se sobrepõem em leque
 const FAN_TURN := 0.075
 const DISCARD_TARGET := Board.LANES
+const TERRAIN_TARGET := Board.LANES + 1
+const TERRAIN_POS := Vector2(902.0, 298.0) # à direita, no meio das duas fileiras
+const TERRAIN_TILT := -0.04
 # Mão do adversário: fica no canto superior esquerdo.
 const HAND_ART_SCALE := 0.3
 const HAND_ANGLE := -0.42
@@ -59,6 +65,8 @@ var _danger := DangerPulse.new()
 var _slots: Array = []
 var _table_cards: Control
 var _table_nodes := {}
+var _shown_terrain: CardData # o terreno que está desenhado na mesa
+var _river: River
 var _hand: Control
 var _dragged: CardSprite
 var _hovered: CardSprite
@@ -71,6 +79,10 @@ var _tip := HintNote.new() # o que a carta sob o mouse faz
 var _tip_card: CardSprite
 var _tip_wait := 0.0
 var _doomed: CardSprite # a carta rival que cairia com a jogada em vista
+var _aiming := -1 # gaveta da carta que está escolhendo alvo
+var _arrow := AttackArrow.new()
+var _pressed_lane := -1 # carta da mesa com o botão ainda apertado
+var _pressed_at := Vector2.ZERO
 var _slowed := false
 var _music_db := 0.0
 var _pile_counts: Array = [null, null]
@@ -91,6 +103,8 @@ var _actions: VBoxContainer
 var _enemy_hand: HandRig
 var _enemy_target := ENEMY_REST
 var _hand_velocity := Vector2.ZERO
+var _jerk_goal := ENEMY_REST # destino atrasado das mãos que andam aos trancos
+var _jerk_left := 0.0
 var _hand_scripted := false
 var _carried: CardSprite
 var _point_target := Vector2.INF
@@ -116,6 +130,7 @@ func _ready() -> void:
 		_float_text(Vector2(PILE_X, PILE_Y[BattleManager.PLAYER]), "-%d maré" % amount, Color("7fb4d9"))
 		_sfx.play(&"apagar"))
 	battle.rule_used.connect(_reveal_rival)
+	battle.dripped.connect(_on_drip)
 	_setup_battle()
 	_show_rule()
 	if RunState.quill:
@@ -125,6 +140,7 @@ func _ready() -> void:
 	_started = true
 	_candles.new_turn(battle.essence[BattleManager.PLAYER])
 	_refresh()
+	_react(&"entrada")
 
 
 func _place_quill(at: Vector2, turn: float) -> void:
@@ -136,6 +152,28 @@ func _place_quill(at: Vector2, turn: float) -> void:
 		RunState.quill_pos = pos
 		RunState.quill_turn = angle)
 	add_child(_quill)
+
+
+# A Goteira pingou: um respingo grande em cada monte.
+func _on_drip(amount: int) -> void:
+	for side in 2:
+		var pile := Vector2(PILE_X, PILE_Y[side])
+		_river.splash(pile, 1.9)
+		_float_text(pile, "-%d goteira" % amount, Color("7fb4d9"))
+	_sfx.play(&"apagar")
+
+
+# Na água as cartas da mesa balançam, cada uma no seu tempo.
+func _bob_cards() -> void:
+	var time := Time.get_ticks_msec() / 1000.0
+	for card: CardSprite in _table_cards.get_children():
+		var phase := card.position.x * 0.05 + card.position.y * 0.03
+		card.look = Vector2(sin(time * 1.7 + phase), cos(time * 1.3 + phase)) * 0.13 * _river.amount
+
+
+# O terreno em jogo muda a mesa.
+func _show_terrain_mood() -> void:
+	_river.flooded = battle.terrain != null and battle.terrain.id == &"goteira"
 
 
 # O monte acabou e a carta do Quill rasgou: o jogador ganha mais uma vida.
@@ -154,7 +192,8 @@ func _on_revived(_side: int) -> void:
 
 func _setup_battle() -> void:
 	enemy = RunState.current_enemy()
-	_voice.voice = RunState.current_voice()
+	_voice.voice = enemy.voice
+	_voice.lines = enemy.lines
 	battle.rule = enemy.rule
 	battle.start(RunState.deck, enemy.cards)
 	_dress_table()
@@ -231,11 +270,24 @@ func _show_lock() -> void:
 	_enemy_target = ENEMY_REST
 
 
+func _hand_profile() -> HandProfile:
+	return RunState.current_enemy().hand
+
+
 func _is_allowed(_hand_index: int, _target: int) -> bool:
 	return true
 
 
 func _can_end_turn() -> bool:
+	return true
+
+
+# `action`: "ataque" ou "virada" ao baixar; "atacar", "virar" ou "posicao" numa carta da mesa.
+func _is_action_allowed(_lane: int, _action: String) -> bool:
+	return true
+
+
+func _is_attack_allowed(_lane: int, _target: int) -> bool:
 	return true
 
 
@@ -251,6 +303,11 @@ func _play_enemy_turn() -> void:
 	var before := _enemy_lanes()
 	EnemyAI.play_turn(battle)
 	await _enemy_reach(before)
+
+
+# [gaveta, alvo] do próximo ataque do rival, ou [] quando ele terminou.
+func _next_enemy_attack() -> Array:
+	return EnemyAI.next_attack(battle)
 
 
 func _show_result() -> void:
@@ -280,6 +337,8 @@ func _show_result() -> void:
 func _build_table() -> void:
 	_table = _make_table_picture()
 	add_child(_table)
+	_river = River.new(Rect2(_table.position, _table.size), TERRAIN_POS)
+	add_child(_river) # por cima da madeira e por baixo das gavetas e das cartas
 
 	for side in 2:
 		for lane in Board.LANES:
@@ -289,11 +348,13 @@ func _build_table() -> void:
 				_slots.append(slot)
 		_add_pile(side)
 	_slots.append(_add_slot(DISCARD_POS, "Arquivar\n+1 foco", DISCARD_TILT))
+	_slots.append(_add_slot(TERRAIN_POS, "Terreno", TERRAIN_TILT))
 	add_child(_light) # a mesa fica na penumbra; as cartas e as mãos ficam por cima
 	Mood.light(_light, &"duelo")
 
 	_table_cards = _add_layer()
 	_enemy_hand = HandRig.new()
+	_enemy_hand.profile = _hand_profile()
 	_enemy_hand.position = ENEMY_REST
 	_enemy_hand.rotation = HAND_ANGLE
 	_enemy_hand.scale = Vector2.ONE * HAND_ART_SCALE
@@ -310,6 +371,8 @@ func _process(delta: float) -> void:
 		_tip_wait -= delta
 		if _tip_wait <= 0.0:
 			_show_tip()
+	if _river.visible:
+		_bob_cards()
 	if _hand_scripted:
 		_hand_velocity = Vector2.ZERO
 		return
@@ -322,7 +385,7 @@ func _process(delta: float) -> void:
 		angle = clampf(atan2(-direction.x, direction.y), -1.05, -0.2) # sem torcer o braço demais
 		# Um leve cutucão repetido, na direção do que está apontando.
 		var reach := minf(toward.length() - 60.0, POINT_REACH) + sin(Time.get_ticks_msec() * 0.004) * 6.0
-		var index_tip: Vector2 = (HandRig.POINT_TIP - HandRig.TIP) * HAND_ART_SCALE
+		var index_tip: Vector2 = (_enemy_hand.profile.point_tip - _enemy_hand.profile.tip) * HAND_ART_SCALE
 		var tip := SHOULDER + direction * reach
 		tip.y = maxf(tip.y, POINT_MIN_Y)
 		goal = tip - index_tip.rotated(angle)
@@ -330,7 +393,19 @@ func _process(delta: float) -> void:
 	_enemy_hand.pointing = pointing
 	# Com peso: arranca, passa um pouco do ponto e assenta; o pulso inclina para onde vai.
 	var step := minf(delta, 1.0 / 30.0)
-	_hand_velocity += ((goal - _enemy_hand.position) * 110.0 - _hand_velocity * 16.0) * step
+	var profile := _enemy_hand.profile
+	if profile.jerk > 0.0 and not pointing:
+		_jerk_left -= delta
+		if _jerk_left <= 0.0:
+			_jerk_left = profile.jerk
+			_jerk_goal = _jerk_goal.lerp(goal, 0.6)
+		goal = _jerk_goal
+	var stiffness := profile.move_stiffness
+	var damping := profile.move_damping
+	if profile.return_stiffness > 0.0 and _enemy_target == ENEMY_REST and not pointing:
+		stiffness = profile.return_stiffness
+		damping = profile.return_damping
+	_hand_velocity += ((goal - _enemy_hand.position) * stiffness - _hand_velocity * damping) * step
 	_enemy_hand.position += _hand_velocity * step
 	var lean := clampf(-_hand_velocity.x * 0.00014, -0.14, 0.14)
 	_enemy_hand.rotation = lerp_angle(_enemy_hand.rotation, angle + lean, follow)
@@ -464,6 +539,7 @@ func _build_hud() -> void:
 	add_child(_preview)
 	add_child(_danger)
 	_danger.beat.connect(func() -> void: _sfx.play(&"coracao", 0.0))
+	add_child(_arrow)
 	add_child(_forecast)
 	add_child(_tip)
 	_enemy_info = _add_tag(Vector2(542, 14), Vector2(200, 42), 18)
@@ -497,6 +573,10 @@ func _make_card(parent: Control, card: CardData, center: Vector2, hp := -1, turn
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _aiming >= 0 and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_cancel_aim()
+		return
 	if not event is InputEventMouse:
 		return
 	var at: Vector2 = make_input_local(event).position
@@ -504,6 +584,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _dragged:
 			_dragged.position = at - FACE_SIZE / 2
 			_update_forecast(at)
+		elif _aiming >= 0:
+			_update_aim(at)
+		elif _pressed_lane >= 0:
+			if at.distance_to(_pressed_at) > DRAG_START:
+				_drag_attack(_pressed_lane, at)
 		else:
 			_hover(_pick_hand_card(at))
 			if _hovered:
@@ -512,6 +597,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				_hovered.look = Vector2(offset.y, -offset.x) * 0.7
 			_show_preview(at)
 			_aim_tip(at)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		if event.pressed and _aiming >= 0:
+			_cancel_aim()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed and not _busy and not battle.is_over():
 			if _contains(_pile_counts[BattleManager.PLAYER], at):
@@ -530,16 +618,243 @@ func _unhandled_input(event: InputEvent) -> void:
 				_sfx.play(&"pegar")
 				_highlight_targets(_dragged.get_meta("hand_index"))
 				_candles.preview_cost = battle.hands[BattleManager.PLAYER][_dragged.get_meta("hand_index")].cost
-		elif not event.pressed and _dragged:
-			_drop(at)
+				return
+			_pressed_lane = _own_card_at(at)
+			_pressed_at = at
+		elif not event.pressed:
+			if _dragged:
+				_drop(at)
+			elif _aiming >= 0:
+				var target := _aim_at(at)
+				if target == NO_TARGET:
+					_cancel_aim()
+				else:
+					_player_attack(_aiming, target)
+			elif _pressed_lane >= 0:
+				var lane := _pressed_lane
+				_pressed_lane = -1
+				if not _busy:
+					_open_actions(lane)
 
 
-# Lupa: a carta da mesa sob o mouse aparece grande à direita.
+# Segurar a carta da mesa e arrastar puxa a seta do ataque.
+func _drag_attack(lane: int, at: Vector2) -> void:
+	_pressed_lane = -1
+	if _busy or battle.is_over():
+		return
+	if not battle.attack_targets(lane).any(func(target: int) -> bool: return _is_attack_allowed(lane, target)):
+		_float_text(_lane_center(BattleManager.PLAYER, lane), _why_no_attack(lane), UiStyle.CHALK)
+		_sfx.play(&"negado", 0.0)
+		return
+	_sfx.play(&"pegar")
+	_start_aim(lane)
+	_update_aim(at)
+
+
+# Gaveta da sua carta sob o ponto, ou -1.
+func _own_card_at(at: Vector2) -> int:
+	for lane in Board.LANES:
+		var card: CardSprite = _table_nodes.get(Vector2i(BattleManager.PLAYER, lane))
+		if card != null and _contains(card, at):
+			return lane
+	return -1
+
+
+# O que o clique oferece: virar. Virada, a carta se revela; aberta, troca entre ataque e defesa.
+func _actions_for(lane: int) -> Array:
+	var player := BattleManager.PLAYER
+	var options: Array = []
+	if battle.can_flip(player, lane):
+		options.append(["virar", "Virar"])
+	if battle.can_change_position(player, lane):
+		options.append(["posicao", "Virar"])
+	return options.filter(func(option: Array) -> bool: return _is_action_allowed(lane, option[0]))
+
+
+# Por que o clique não oferece nada.
+func _why_idle(lane: int) -> String:
+	var creature := battle.board.get_creature(BattleManager.PLAYER, lane)
+	if not battle.attack_targets(lane).is_empty():
+		return "arraste até o alvo"
+	if battle.can_draw(BattleManager.PLAYER):
+		return "compre primeiro"
+	if creature.fresh:
+		return "acabou de chegar"
+	if creature.attacked:
+		return "já atacou"
+	if creature.moved:
+		return "já virou"
+	return "a batalha já começou"
+
+
+func _why_no_attack(lane: int) -> String:
+	var creature := battle.board.get_creature(BattleManager.PLAYER, lane)
+	if battle.can_draw(BattleManager.PLAYER):
+		return "compre primeiro"
+	if creature.face_down:
+		return "vire primeiro"
+	if creature.position == Creature.Position.DEFESA:
+		return "está em defesa"
+	if creature.attacked:
+		return "já atacou"
+	if creature.data.atk <= 0:
+		return "ela não ataca"
+	if creature.fresh:
+		return "acabou de chegar"
+	return "não pode atacar agora"
+
+
+func _open_actions(lane: int) -> void:
+	var options := _actions_for(lane)
+	var center := _lane_center(BattleManager.PLAYER, lane)
+	if options.is_empty():
+		_float_text(center, _why_idle(lane), UiStyle.CHALK)
+		_sfx.play(&"negado", 0.0)
+		return
+	var creature := battle.board.get_creature(BattleManager.PLAYER, lane)
+	var action := await _ask_action(creature.data.title, options, center - Vector2(0, CARD_SIZE.y / 2 + 8))
+	var spot := Vector2i(BattleManager.PLAYER, lane)
+	var before := _look(_table_nodes[spot])
+	var done := false
+	if action == "virar":
+		done = battle.flip(BattleManager.PLAYER, lane)
+	elif action == "posicao":
+		done = battle.change_position(BattleManager.PLAYER, lane)
+	if not done:
+		return
+	_sfx.play(&"baixar" if action == "virar" else &"passar", 0.0)
+	_busy = true
+	_refresh()
+	if _table_nodes.has(spot):
+		_animate_turn(_table_nodes[spot], before)
+		await get_tree().create_timer(CardSprite.TURN_TIME, false).timeout
+	_busy = false
+	_refresh()
+	progressed.emit()
+
+
+# A aparência de uma carta na mesa: [face, giro, tamanho].
+func _look(card: CardSprite) -> Array:
+	return [card.texture, card.rotation, card.scale.x]
+
+
+# Faz a carta já redesenhada sair da aparência antiga e virar até a nova.
+func _animate_turn(card: CardSprite, before: Array) -> void:
+	var after := _look(card)
+	card.texture = before[0]
+	card.rotation = before[1]
+	card.scale = Vector2.ONE * before[2]
+	card.turn_to(after[0], after[1], after[2])
+
+
+func _ask_action(title: String, options: Array, at: Vector2) -> String:
+	_hover(null)
+	_aim_tip(Vector2.INF)
+	_preview.visible = false
+	_busy = true
+	var note := ActionNote.new(title, options, at)
+	add_child(note)
+	var action: String = await note.chosen
+	note.queue_free()
+	_busy = false
+	return action
+
+
+# ---- escolher o alvo ----
+
+
+func _start_aim(lane: int) -> void:
+	_aiming = lane
+	_aim_tip(Vector2.INF)
+	_preview.visible = false
+	var card: CardSprite = _table_nodes[Vector2i(BattleManager.PLAYER, lane)]
+	card.position.y -= 14.0
+	card.lift = 0.8
+	card.z_index = 5
+	for target in battle.attack_targets(lane):
+		if not _is_attack_allowed(lane, target):
+			continue
+		if target == BattleManager.DIRECT:
+			_pile_counts[BattleManager.ENEMY].calling = true
+		else:
+			_lane_slots[Board.LANES + target].highlighted = true
+			_table_nodes[Vector2i(BattleManager.ENEMY, target)].modulate = Color(1.3, 1.15, 0.9)
+	_update_aim(Vector2.INF)
+
+
+# Alvo permitido sob o ponto, ou NO_TARGET.
+func _aim_at(at: Vector2) -> int:
+	if at == Vector2.INF:
+		return NO_TARGET
+	for target in battle.attack_targets(_aiming):
+		if not _is_attack_allowed(_aiming, target):
+			continue
+		if target == BattleManager.DIRECT:
+			if _contains(_pile_counts[BattleManager.ENEMY], at):
+				return target
+		elif _contains(_lane_slots[Board.LANES + target], at) or _contains(_table_nodes[Vector2i(BattleManager.ENEMY, target)], at):
+			return target
+	return NO_TARGET
+
+
+func _update_aim(at: Vector2) -> void:
+	_clear_forecast()
+	var target := _aim_at(at)
+	var from := _lane_center(BattleManager.PLAYER, _aiming) - Vector2(0, 14)
+	if at == Vector2.INF:
+		_arrow.visible = false
+	elif target == NO_TARGET:
+		_arrow.point(from, at, false)
+	else:
+		var goal := Vector2(PILE_X, PILE_Y[BattleManager.ENEMY]) if target == BattleManager.DIRECT else _lane_center(BattleManager.ENEMY, target)
+		_arrow.point(from, goal, true)
+	if target == NO_TARGET:
+		var direct: bool = BattleManager.DIRECT in battle.attack_targets(_aiming)
+		_forecast.present("Escolha o alvo", [["Solte sobre o monte rival." if direct else "Solte sobre uma carta rival.", UiStyle.INK]])
+	else:
+		var outcome := PlayForecast.of_attack(battle, _aiming, target)
+		_present_forecast("Se atacar aqui", outcome["lines"])
+		if outcome["kills"]:
+			_doom(target)
+	_forecast.position = Vector2(1000, 250)
+
+
+func _cancel_aim() -> void:
+	if _aiming < 0:
+		return
+	_stop_aim()
+	_refresh()
+
+
+func _stop_aim() -> void:
+	_pressed_lane = -1
+	if _aiming < 0:
+		return
+	_aiming = -1
+	_arrow.visible = false
+	_clear_forecast()
+	for slot: SlotView in _lane_slots:
+		slot.highlighted = false
+	_pile_counts[BattleManager.ENEMY].calling = false
+
+
+func _player_attack(lane: int, target: int) -> void:
+	_stop_aim()
+	_refresh_table() # devolve as cartas ao lugar antes do golpe
+	_busy = true
+	_end_button.disabled = true
+	await _animate_attack(lane, target)
+	_busy = false
+	_refresh()
+	progressed.emit()
+
+
+# Lupa: a carta da mesa sob o mouse aparece grande à direita. As suas viradas também.
 func _show_preview(at: Vector2) -> void:
 	_preview.visible = false
 	for card: CardSprite in _table_cards.get_children():
 		if _contains(card, at):
-			_preview.texture = card.texture
+			_preview.texture = card.get_meta("front", card.texture)
 			_preview.visible = true
 
 
@@ -549,25 +864,38 @@ func _update_forecast(at: Vector2) -> void:
 	var player := BattleManager.PLAYER
 	var index: int = _dragged.get_meta("hand_index")
 	var lane := _target_at(at)
-	if lane < 0 or lane == DISCARD_TARGET or not _is_allowed(index, lane) or not battle.can_play(player, index, lane):
+	if lane == TERRAIN_TARGET and _is_allowed(index, lane) and battle.can_play_terrain(player, index):
+		_present_forecast("Se preparar o terreno", PlayForecast.of_terrain(battle, battle.hands[player][index])["lines"])
+		_forecast.position = Vector2(1000, 250)
 		return
-	var outcome := PlayForecast.of(battle, battle.hands[player][index], lane)
-	var tones := {PlayForecast.GOOD: Color("2f5a2a"), PlayForecast.NEUTRAL: UiStyle.INK, PlayForecast.BAD: UiStyle.WAX}
-	var lines: Array = []
-	for line in outcome["lines"]:
-		lines.append([line[0], tones[line[1]]])
-	_forecast.present("Se jogar aqui", lines)
+	if lane < 0 or lane >= Board.LANES or not _is_allowed(index, lane) or not battle.can_play(player, index, lane):
+		return
+	var outcome := PlayForecast.of_summon(battle, battle.hands[player][index], lane)
+	_present_forecast("Se jogar aberta", outcome["lines"])
 	_forecast.position = Vector2(1000, 250)
 	if outcome["kills"]:
-		_doomed = _table_nodes.get(Vector2i(BattleManager.ENEMY, lane))
-		if _doomed:
-			_doomed.modulate = Color(1.5, 0.55, 0.5)
+		_doom(lane)
+
+
+func _present_forecast(title: String, forecast: Array) -> void:
+	var tones := {PlayForecast.GOOD: Color("2f5a2a"), PlayForecast.NEUTRAL: UiStyle.INK, PlayForecast.BAD: UiStyle.WAX}
+	var lines: Array = []
+	for line in forecast:
+		lines.append([line[0], tones[line[1]]])
+	_forecast.present(title, lines)
+
+
+# Pinta de vermelho a carta rival que cairia.
+func _doom(lane: int) -> void:
+	_doomed = _table_nodes.get(Vector2i(BattleManager.ENEMY, lane))
+	if _doomed:
+		_doomed.modulate = Color(1.5, 0.55, 0.5)
 
 
 func _clear_forecast() -> void:
 	_forecast.visible = false
 	if is_instance_valid(_doomed):
-		_doomed.modulate = Color.WHITE
+		_doomed.modulate = Color(1.3, 1.15, 0.9) if _aiming >= 0 else Color.WHITE
 	_doomed = null
 
 
@@ -596,6 +924,10 @@ func _show_tip() -> void:
 		lines.append([effect.explain(), UiStyle.INK])
 	if data.is_gap:
 		lines.append(["Um buraco na memória. Não ataca: serve de escudo ou para arquivar e ganhar foco.", UiStyle.INK])
+	if _tip_card.has_meta("front"):
+		lines.append(["Virada: o rival não sabe o que é. As habilidades disparam quando ela virar.", UiStyle.INK])
+	elif _tip_card.get_meta("defending", false):
+		lines.append(["Em defesa: não revida, e o dano não passa para o monte.", UiStyle.INK])
 	if lines.is_empty():
 		return
 	_tip.present(data.title, lines)
@@ -642,7 +974,7 @@ func _hover(card: CardSprite) -> void:
 		_sfx.play(&"passar", 0.15)
 
 
-# Gaveta do jogador (0 a 2), DISCARD_TARGET ou -1.
+# Gaveta do jogador (0 a 2), DISCARD_TARGET, TERRAIN_TARGET ou -1.
 func _target_at(at: Vector2) -> int:
 	for target in _slots.size():
 		if _contains(_slots[target], at):
@@ -660,24 +992,49 @@ func _drop(at: Vector2) -> void:
 			and battle.essence[BattleManager.PLAYER] >= BattleManager.MAX_ESSENCE:
 		_confirm_discard(index, at)
 		return
+	if target >= 0 and target < Board.LANES and _is_allowed(index, target) \
+			and battle.can_play(BattleManager.PLAYER, index, target):
+		_ask_position(index, target)
+		return
 	var done := false
-	if target >= 0 and _is_allowed(index, target):
-		if target == DISCARD_TARGET:
-			var card: CardData = battle.hands[BattleManager.PLAYER][index]
-			done = battle.discard(BattleManager.PLAYER, index)
-			if done:
-				_burn(card, at)
-		else:
-			done = battle.play_card(BattleManager.PLAYER, index, target)
-			if battle.is_locked(target):
-				_reveal_rival() # tentar a gaveta trancada também entrega o segredo
+	if target == DISCARD_TARGET and _is_allowed(index, target):
+		var card: CardData = battle.hands[BattleManager.PLAYER][index]
+		done = battle.discard(BattleManager.PLAYER, index)
+		if done:
+			_burn(card, at)
+	elif target == TERRAIN_TARGET and _is_allowed(index, target):
+		done = battle.play_terrain(BattleManager.PLAYER, index)
+	elif target >= 0 and target < Board.LANES and battle.is_locked(target):
+		_reveal_rival() # tentar a gaveta trancada também entrega o segredo
 	_highlight_targets(-1)
 	_refresh()
 	if done:
 		_sfx.play(&"queimar" if target == DISCARD_TARGET else &"baixar")
 		progressed.emit()
 	elif target >= 0:
+		if battle.phase == BattleManager.Phase.BATALHA:
+			_float_text(at, "a batalha já começou", UiStyle.CHALK)
 		_sfx.play(&"negado", 0.0)
+
+
+# A carta fica sobre a gaveta enquanto se escolhe como ela entra.
+func _ask_position(index: int, lane: int) -> void:
+	var player := BattleManager.PLAYER
+	var card: CardData = battle.hands[player][index]
+	_highlight_targets(-1)
+	_refresh()
+	_hand.get_child(index).visible = false
+	var center := _lane_center(player, lane)
+	var ghost := _make_card(_table_cards, card, center)
+	var options := [["ataque", "Em ataque"], ["virada", "Virada"]].filter(
+			func(option: Array) -> bool: return _is_action_allowed(lane, option[0]))
+	var action := await _ask_action(card.title, options, center - Vector2(0, CARD_SIZE.y / 2 + 8))
+	ghost.queue_free()
+	var done := action != "" and battle.play_card(player, index, lane, action == "virada")
+	_refresh()
+	if done:
+		_sfx.play(&"baixar")
+		progressed.emit()
 
 
 # Com o foco cheio, arquivar só destrói a carta: confirma antes.
@@ -736,6 +1093,8 @@ func _highlight_targets(hand_index: int) -> void:
 		if hand_index >= 0 and _is_allowed(hand_index, target):
 			if target == DISCARD_TARGET:
 				valid = battle.can_discard(BattleManager.PLAYER, hand_index)
+			elif target == TERRAIN_TARGET:
+				valid = battle.can_play_terrain(BattleManager.PLAYER, hand_index)
 			else:
 				valid = battle.can_play(BattleManager.PLAYER, hand_index, target)
 		_slots[target].highlighted = valid
@@ -744,9 +1103,11 @@ func _highlight_targets(hand_index: int) -> void:
 func _on_end_turn() -> void:
 	if _dragged or _busy or not _can_end_turn() or battle.can_draw(BattleManager.PLAYER):
 		return
+	_stop_aim()
 	_busy = true
 	_sfx.play(&"carimbo")
-	await _resolve_turn()
+	battle.end_turn()
+	_refresh()
 	if not battle.is_over():
 		await _show_lock()
 		await _enemy_draw()
@@ -755,17 +1116,37 @@ func _on_end_turn() -> void:
 		_refresh()
 		await get_tree().create_timer(ENEMY_DELAY, false).timeout
 		_enemy_target = ENEMY_REST
-		await _resolve_turn()
+		await _enemy_attacks()
+		battle.end_turn()
+		_refresh()
+		if not battle.is_over():
+			_candles.new_turn(battle.essence[BattleManager.PLAYER])
 	_busy = false
 	_refresh()
 	progressed.emit()
 
 
+# Um ataque por vez, até o rival não querer mais.
+func _enemy_attacks() -> void:
+	while not battle.is_over():
+		var move := _next_enemy_attack()
+		if move.is_empty() or not battle.can_attack_target(BattleManager.ENEMY, move[0], move[1]):
+			return
+		await _animate_attack(move[0], move[1])
+
+
+# Como está cada gaveta do rival: [criatura, virada, posição] ou null.
 func _enemy_lanes() -> Array:
 	var used: Array = []
 	for lane in Board.LANES:
-		used.append(battle.board.get_creature(BattleManager.ENEMY, lane))
+		var creature := battle.board.get_creature(BattleManager.ENEMY, lane)
+		used.append(null if creature == null else [creature, creature.face_down, creature.position])
 	return used
+
+
+# Pausa no ritmo de quem está jogando.
+func _hand_pause(seconds: float) -> Signal:
+	return get_tree().create_timer(seconds * _enemy_hand.profile.tempo, false).timeout
 
 
 # A mão tira do monte cada carta comprada e leva para o topo da tela.
@@ -775,15 +1156,15 @@ func _enemy_draw() -> void:
 	var pile := Vector2(PILE_X, PILE_Y[side])
 	while _held_draws > 0:
 		_enemy_target = _reach_for(pile)
-		await get_tree().create_timer(0.45, false).timeout
+		await _hand_pause(0.45)
 		_enemy_hand.gripping = true
 		_sfx.play(&"comprar")
-		await get_tree().create_timer(0.15, false).timeout
+		await _hand_pause(0.15)
 		_held_draws -= 1
 		_pile_counts[side].count = battle.decks[side].size() + _held_draws
 		_carry_card()
 		_enemy_target = HAND_TOP
-		await get_tree().create_timer(0.6, false).timeout
+		await _hand_pause(0.6)
 		_enemy_hand.gripping = false
 		_carried.queue_free()
 		_carried = null
@@ -794,31 +1175,51 @@ func _enemy_draw() -> void:
 func _enemy_reach(before: Array) -> void:
 	var after := _enemy_lanes()
 	var side := BattleManager.ENEMY
+	# Primeiro o que ele mexeu no que já estava na mesa.
 	for lane in Board.LANES:
-		if after[lane] == null or after[lane] == before[lane]:
+		if after[lane] == null or before[lane] == null or after[lane][0] != before[lane][0] or after[lane] == before[lane]:
 			continue
-		_enemy_target = HAND_TOP
-		await get_tree().create_timer(0.55, false).timeout
-		_enemy_hand.gripping = true
-		_sfx.play(&"pegar")
-		_carry_card()
-		# Para um instante acima da gaveta e desce de uma vez.
-		_enemy_target = _reach_for(_lane_center(side, lane)) + Vector2(-10, -55)
-		await get_tree().create_timer(0.5, false).timeout
 		_enemy_target = _reach_for(_lane_center(side, lane))
-		await get_tree().create_timer(0.2, false).timeout
-		_enemy_hand.slap()
-		_shake(3.0)
-		_enemy_hand.gripping = false
-		_carried.queue_free()
-		_carried = null
-		_sfx.play(&"baixar")
-		var creature: Creature = after[lane]
-		var turn: float = SCATTER[side][lane][1] * 1.2
-		_make_card(_table_cards, creature.data, _lane_center(side, lane), creature.hp, turn).flip_in()
-		await get_tree().create_timer(0.3, false).timeout
+		await _hand_pause(0.45)
+		var old := _look(_table_nodes[Vector2i(side, lane)])
+		_animate_turn(_redraw_card(side, lane), old)
+		_sfx.play(&"baixar" if before[lane][1] and not after[lane][1] else &"passar", 0.0)
+		await get_tree().create_timer(CardSprite.TURN_TIME, false).timeout
+		await _hand_pause(0.2)
+	for lane in Board.LANES:
+		if after[lane] == null or (before[lane] != null and after[lane][0] == before[lane][0]):
+			continue
+		await _hand_places(_lane_center(side, lane))
+		_redraw_card(side, lane).flip_in()
+		await _hand_pause(0.3 + _enemy_hand.profile.linger)
+	if battle.terrain != null and battle.terrain != _shown_terrain:
+		await _hand_places(TERRAIN_POS)
+		_shown_terrain = battle.terrain
+		_make_card(_table_cards, battle.terrain, TERRAIN_POS, -1, TERRAIN_TILT).flip_in()
+		_show_terrain_mood()
+		await _hand_pause(0.3 + _enemy_hand.profile.linger)
 	_enemy_target = ENEMY_REST
 	await _enemy_draw() # habilidades que compram cartas
+
+
+# A mão busca uma carta no topo da tela e bate com ela em `center`.
+func _hand_places(center: Vector2) -> void:
+	_enemy_target = HAND_TOP
+	await _hand_pause(0.55)
+	_enemy_hand.gripping = true
+	_sfx.play(&"pegar")
+	_carry_card()
+	# Para um instante acima do lugar e desce de uma vez.
+	_enemy_target = _reach_for(center) + Vector2(-10, -55)
+	await _hand_pause(0.5)
+	_enemy_target = _reach_for(center)
+	await _hand_pause(0.2)
+	_enemy_hand.slap()
+	_shake(3.0 * _enemy_hand.profile.slap_force)
+	_enemy_hand.gripping = false
+	_carried.queue_free()
+	_carried = null
+	_sfx.play(&"baixar")
 
 
 # A carta arquivada pega fogo onde foi solta.
@@ -853,30 +1254,30 @@ func _burn(card: CardData, at: Vector2) -> void:
 	sparks.finished.connect(sparks.queue_free)
 
 
-# Um ataque por vez, da primeira gaveta à última.
-func _resolve_turn() -> void:
-	battle.begin_combat()
-	_refresh()
-	for lane in Board.LANES:
-		if battle.will_attack(lane):
-			await _animate_attack(lane)
-	battle.finish_turn()
-	_refresh()
-	if not battle.is_over() and battle.active == BattleManager.PLAYER:
-		_candles.new_turn(battle.essence[BattleManager.PLAYER])
-
-
-func _animate_attack(lane: int) -> void:
+# O golpe da carta na gaveta `lane` contra `target` (gaveta rival ou o monte).
+func _animate_attack(lane: int, target: int) -> void:
 	var side := battle.active
+	var other := 1 - side
+	var direct := target == BattleManager.DIRECT
 	var card: CardSprite = _table_nodes[Vector2i(side, lane)]
 	var home := card.position
-	var target := _lane_center(1 - side, lane)
-	var along := (target - _lane_center(side, lane)).normalized()
+	var from := _lane_center(side, lane)
+	var goal := Vector2(PILE_X, PILE_Y[other]) if direct else _lane_center(other, target)
+	var along := (goal - from).normalized()
+	var victim: CardSprite = null if direct else _table_nodes.get(Vector2i(other, target))
+	var defender: Creature = null if direct else battle.board.get_creature(other, target)
+	var defender_card: CardData = null if direct else defender.data
 	card.move_to_front()
 	card.lift = 0.8
-	var finishing := _ends_duel(lane)
+	# Carta virada se revela antes de apanhar.
+	if defender != null and defender.face_down:
+		victim.set_meta("card", defender.data)
+		victim.turn_to(_faces.texture(defender.data, defender.hp), victim.rotation, victim.scale.x)
+		_sfx.play(&"baixar")
+		await get_tree().create_timer(0.7, false).timeout
+	var finishing := _ends_duel(lane, target)
 	if finishing:
-		_slow_down(target)
+		_slow_down(goal)
 
 	# Antes de bater, a carta recua e toma impulso.
 	var windup := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -886,42 +1287,60 @@ func _animate_attack(lane: int) -> void:
 
 	_sfx.play(&"ataque", 0.1)
 	var lunge := create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	lunge.tween_property(card, "position", home.lerp(target - FACE_SIZE / 2, 0.65), 0.1)
+	lunge.tween_property(card, "position", home.lerp(goal - FACE_SIZE / 2, 0.65), 0.1)
 	lunge.tween_property(card, "scale", Vector2.ONE * CARD_SCALE, 0.1)
 	await lunge.finished
 
-	var victim: CardSprite = _table_nodes.get(Vector2i(1 - side, lane))
-	var report := battle.attack(lane)
-	var text := "-%d" % report["damage"]
-	if report["direct"]:
-		text += " memória(s)"
-	_float_text(target, text, Color("ff6b5a"))
-	_sfx.play(&"derrubar" if report["killed"] else &"golpe")
-	if report["direct"]:
-		_sfx.play(&"apagar")
-	if victim:
-		_paper_scraps(target)
-		if not report["killed"]:
-			victim.tear_open(true)
+	var report := battle.attack(lane, target)
+	# A emboscada pode derrubar quem atacou antes de o golpe chegar.
+	var stopped: bool = report["flipped"] and report["attacker_killed"] and report["damage"] == 0
+	if report["flipped"] and defender_card.effects.any(func(effect: Effect) -> bool: return effect is EffectAmbush):
+		_float_text(from, "emboscada!", Color("ffd35a"))
+	if not stopped:
+		var text := "-%d" % report["damage"]
+		if direct:
+			text += " memória(s)"
+		_float_text(goal, text, Color("ff6b5a"))
+		_sfx.play(&"derrubar" if report["killed"] else &"golpe")
+		if direct:
+			_sfx.play(&"apagar")
+		if report["counter"] > 0:
+			_float_text(from, "-%d" % report["counter"], Color("ff6b5a"))
+		if report["overflow"] > 0:
+			_float_text(Vector2(PILE_X, PILE_Y[other]), "-%d memória(s)" % report["overflow"], Color("ff6b5a"))
+			_sfx.play(&"apagar")
+		if victim:
+			_paper_scraps(goal)
+			if not report["killed"]:
+				victim.tear_open(true)
 	if report["killed"] and victim:
-		_table_nodes.erase(Vector2i(1 - side, lane))
-		_crumble(victim, target)
+		_table_nodes.erase(Vector2i(other, target))
+		_crumble(victim, goal)
 		victim.tear_open(false)
-		if side == BattleManager.ENEMY:
-			_react(&"perdeu")
-	if victim:
+	if victim and not stopped:
 		_knock_back(victim, along, report["killed"])
-	_shake(9.0 if report["killed"] or report["direct"] else 4.0)
+	if (side == BattleManager.ENEMY and report["killed"]) or (side == BattleManager.PLAYER and report["attacker_killed"]):
+		_react(&"perdeu")
+	_shake(9.0 if report["killed"] or direct or report["attacker_killed"] else 4.0)
 	await get_tree().create_timer(HIT_STOP, false).timeout
 	if finishing:
 		# Segura o instante em tempo real antes de o jogo voltar ao normal.
 		await get_tree().create_timer(0.9, false, false, true).timeout
 		_normal_speed()
 
-	var back := create_tween()
-	back.tween_property(card, "position", home, 0.18)
-	card.lift = 0.0
-	await back.finished
+	if report["attacker_killed"]:
+		_table_nodes.erase(Vector2i(side, lane))
+		_crumble(card, card.position + FACE_SIZE / 2)
+		card.tear_open(false)
+		_sfx.play(&"derrubar")
+		await get_tree().create_timer(0.3, false).timeout
+	else:
+		if report["counter"] > 0:
+			card.tear_open(true)
+		var back := create_tween()
+		back.tween_property(card, "position", home, 0.18)
+		card.lift = 0.0
+		await back.finished
 	await get_tree().create_timer(0.25, false).timeout
 	_refresh()
 
@@ -940,13 +1359,20 @@ func _knock_back(card: CardSprite, along: Vector2, killed: bool) -> void:
 
 
 # Este ataque esvazia o monte de alguém e acaba o duelo?
-func _ends_duel(lane: int) -> bool:
+func _ends_duel(lane: int, target: int) -> bool:
 	var other := 1 - battle.active
-	if battle.board.get_creature(other, lane) != null:
-		return false
 	if other == BattleManager.PLAYER and not battle.revive_pool.is_empty():
 		return false # a carta do Quill ainda salva
-	return battle.decks[other].size() <= BattleManager.direct_damage(battle.board.get_creature(battle.active, lane).data)
+	var attacker := battle.board.get_creature(battle.active, lane)
+	var lost := 0
+	if target == BattleManager.DIRECT:
+		lost = battle.direct_hit(attacker.data)
+	else:
+		var defender := battle.board.get_creature(other, target)
+		var open := defender.position == Creature.Position.ATAQUE and not defender.face_down
+		if open or BattleManager.pierces(attacker.data):
+			lost = battle.hit(attacker.data, defender.data) - defender.hp
+	return lost > 0 and battle.decks[other].size() <= lost
 
 
 # Câmera lenta: o tempo arrasta, a tela chega perto do alvo e a música se cala.
@@ -1038,6 +1464,7 @@ func _float_text(at: Vector2, text: String, color: Color) -> void:
 
 
 func _refresh() -> void:
+	_stop_aim()
 	var player := BattleManager.PLAYER
 	var rival := BattleManager.ENEMY
 	_enemy_info.text = enemy.title if RunState.knows(enemy) else ""
@@ -1075,12 +1502,9 @@ func _refresh_table() -> void:
 		_focusing[spot] = now
 	for side in 2:
 		for lane in Board.LANES:
-			var creature := battle.board.get_creature(side, lane)
-			if creature == null:
+			if battle.board.get_creature(side, lane) == null:
 				continue
-			var turn: float = SCATTER[side][lane][1] * 1.2
-			var card := _make_card(_table_cards, creature.data, _lane_center(side, lane), creature.hp, turn)
-			_table_nodes[Vector2i(side, lane)] = card
+			var card := _redraw_card(side, lane)
 			var spot := Vector2i(side, lane)
 			if _focusing.has(spot):
 				var done: float = (now - _focusing[spot]) / (FOCUS_TIME * 1000.0)
@@ -1089,6 +1513,31 @@ func _refresh_table() -> void:
 				else:
 					_focusing.erase(spot)
 	_evolved.clear()
+	if battle.terrain != null:
+		_make_card(_table_cards, battle.terrain, TERRAIN_POS, -1, TERRAIN_TILT)
+	_shown_terrain = battle.terrain
+	_show_terrain_mood()
+
+
+# Desenha a carta da gaveta como ela está: em pé no ataque, deitada na defesa, de costas se virada.
+func _redraw_card(side: int, lane: int) -> CardSprite:
+	var spot := Vector2i(side, lane)
+	var old: CardSprite = _table_nodes.get(spot)
+	if is_instance_valid(old) and old.get_parent() == _table_cards:
+		_table_cards.remove_child(old)
+		old.queue_free()
+	var creature := battle.board.get_creature(side, lane)
+	var defending := creature.position == Creature.Position.DEFESA
+	var turn: float = SCATTER[side][lane][1] * 1.2 + (PI / 2 if defending else 0.0)
+	var card := _make_card(_table_cards, null if creature.face_down else creature.data, _lane_center(side, lane),
+			creature.hp, turn, DEFENSE_SCALE if defending else CARD_SCALE)
+	card.set_meta("defending", defending)
+	# A sua carta virada continua legível para você, na lupa e no bilhete.
+	if creature.face_down and side == BattleManager.PLAYER:
+		card.set_meta("card", creature.data)
+		card.set_meta("front", _faces.texture(creature.data, creature.hp))
+	_table_nodes[spot] = card
+	return card
 
 
 func _refresh_hand() -> void:

@@ -9,3 +9,6 @@ extends Resource
 @export var table_shadow: Color # os três tons que colorem o fundo: sombra, meio e luz
 @export var table_mid: Color
 @export var table_high: Color
+@export var hand: HandProfile
+@export var voice := 1 # voz de murmúrio, de 1 a Murmur.DUEL_VOICES
+@export var lines: Dictionary = {} # falas por momento: entrada, perdeu, nitida, monte

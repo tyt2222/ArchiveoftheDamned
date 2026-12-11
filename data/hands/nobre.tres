@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="HandProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/hand_profile.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/maos/nobre.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+arm_base = Vector2(440, 150)
+wrist = Vector2(504, 1060)
+tip = Vector2(531, 1648)
+joints = PackedVector2Array(670, 1250, 730, 1308, 775, 1362, 592, 1332, 622, 1465, 652, 1598, 516, 1335, 522, 1478, 530, 1648, 434, 1332, 422, 1458, 414, 1598, 366, 1298, 325, 1385, 308, 1495)
+style = &"nobre"
+move_stiffness = 55.0
+move_damping = 15.0
+tempo = 1.4
+slap_force = 0.15
+finger_stiffness = 110.0
+finger_damping = 20.0
+breath = Vector2(4, 10)
+breath_rate = Vector2(0.45, 0.7)
+drum_every = Vector2(0, 0)

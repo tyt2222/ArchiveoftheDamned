@@ -15,6 +15,6 @@ emotion = &"ansiedade"
 color = Color(0.310, 0.353, 0.388, 1)
 cost = 2
 atk = 2
-hp = 2
+hp = 3
 stage = 0
 effects = [SubResource("effect")]

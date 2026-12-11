@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Resource" path="res://data/cards/rust.tres" id="rust"]
+[ext_resource type="Resource" path="res://data/cards/wick.tres" id="wick"]
+[ext_resource type="Resource" path="res://data/cards/creak.tres" id="creak"]
+[ext_resource type="Resource" path="res://data/cards/knot.tres" id="knot"]
+[ext_resource type="Resource" path="res://data/cards/moth.tres" id="moth"]
+[ext_resource type="Resource" path="res://data/cards/shriek.tres" id="shriek"]
+[ext_resource type="Resource" path="res://data/cards/husk.tres" id="husk"]
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/hands/gatuno.tres" id="hand"]
+[ext_resource type="Texture2D" path="res://art/fundo/rivais/decrepit_wallpaper.jpg" id="bg0"]
+[ext_resource type="Texture2D" path="res://art/fundo/rivais/peeling_painted_wall.jpg" id="bg1"]
+[ext_resource type="Texture2D" path="res://art/fundo/rivais/brown_leather.jpg" id="bg2"]
+
+[resource]
+script = ExtResource("1")
+title = "O Gatuno"
+rule = &"colecionador"
+rule_text = "As lembranças que ele derruba vão para o monte dele."
+backgrounds = [ExtResource("bg0"), ExtResource("bg1"), ExtResource("bg2")]
+table_shadow = Color(0.1, 0.035, 0.045, 1)
+table_mid = Color(0.45, 0.15, 0.15, 1)
+table_high = Color(0.8, 0.57, 0.4, 1)
+cards = [ExtResource("rust"), ExtResource("wick"), ExtResource("creak"), ExtResource("knot"), ExtResource("moth"), ExtResource("shriek"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
+hand = ExtResource("hand")
+voice = 2
+lines = {
+&"entrada": ["Senta. Guarda bem os bolsos.", "Cartas bonitas. Seria uma pena sumirem."],
+&"perdeu": ["Essa agora é minha.", "Você nem ia usar mesmo.", "Achado não é roubado."],
+&"nitida": ["Opa. Essa vale mais agora.", "Cuida bem dela pra mim."],
+&"monte": ["Seus bolsos estão ficando leves.", "Quase não sobrou o que levar."]
+}

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Resource" path="res://data/cards/maw.tres" id="maw"]
+[ext_resource type="Resource" path="res://data/cards/slump.tres" id="slump"]
+[ext_resource type="Resource" path="res://data/cards/rust.tres" id="rust"]
+[ext_resource type="Resource" path="res://data/cards/gnash.tres" id="gnash"]
+[ext_resource type="Resource" path="res://data/cards/husk.tres" id="husk"]
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/hands/faminto.tres" id="hand"]
+[ext_resource type="Texture2D" path="res://art/fundo/rivais/rusty_painted_metal.jpg" id="bg0"]
+[ext_resource type="Texture2D" path="res://art/fundo/rivais/peeling_painted_wall.jpg" id="bg1"]
+[ext_resource type="Texture2D" path="res://art/fundo/rivais/decrepit_wallpaper.jpg" id="bg2"]
+
+[resource]
+script = ExtResource("1")
+title = "O Faminto"
+backgrounds = [ExtResource("bg0"), ExtResource("bg1"), ExtResource("bg2")]
+table_shadow = Color(0.08, 0.065, 0.03, 1)
+table_mid = Color(0.36, 0.28, 0.14, 1)
+table_high = Color(0.74, 0.64, 0.42, 1)
+cards = [ExtResource("maw"), ExtResource("maw"), ExtResource("slump"), ExtResource("slump"), ExtResource("slump"), ExtResource("rust"), ExtResource("gnash"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
+hand = ExtResource("hand")
+voice = 3
+lines = {
+&"entrada": ["Faz tanto tempo... que eu não como.", "Que cheiro é esse? É lembrança?"],
+&"perdeu": ["Mais. Mais uma.", "Essa tinha gosto de casa.", "Não alimentou. Nunca alimenta."],
+&"nitida": ["Essa está... gorda.", "Me dá essa. Por favor."],
+&"monte": ["Não acaba. Não pode acabar.", "Só mais um pouquinho aí dentro..."]
+}

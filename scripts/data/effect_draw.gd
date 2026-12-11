@@ -11,4 +11,4 @@ func describe() -> String:
 
 
 func explain() -> String:
-	return "Eco: quando entra na mesa, quem a jogou compra %d carta." % amount
+	return "Eco: quando entra aberta ou é revelada, o dono compra %d carta." % amount

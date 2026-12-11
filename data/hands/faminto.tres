@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="HandProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/hand_profile.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/maos/faminto.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+arm_base = Vector2(440, 150)
+wrist = Vector2(505, 1060)
+tip = Vector2(531, 1645)
+joints = PackedVector2Array(672, 1255, 730, 1305, 775, 1362, 590, 1325, 622, 1465, 652, 1595, 515, 1330, 521, 1478, 531, 1645, 432, 1328, 421, 1450, 415, 1595, 364, 1295, 324, 1385, 309, 1495)
+style = &"faminto"
+move_stiffness = 175.0
+move_damping = 20.0
+return_stiffness = 28.0
+return_damping = 10.0
+tempo = 0.9
+linger = 0.55
+slap_force = 1.1
+finger_stiffness = 160.0
+finger_damping = 12.0
+breath = Vector2(8, 26)
+breath_rate = Vector2(1.6, 2.4)
+drum_every = Vector2(6, 10)
+tremor = 3.5

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Resource" path="res://data/cards/lurk.tres" id="lurk"]
+[ext_resource type="Resource" path="res://data/cards/drip.tres" id="drip"]
+[ext_resource type="Resource" path="res://data/cards/slump.tres" id="slump"]
+[ext_resource type="Resource" path="res://data/cards/dusk.tres" id="dusk"]
+[ext_resource type="Resource" path="res://data/cards/goteira.tres" id="goteira"]
+[ext_resource type="Resource" path="res://data/cards/husk.tres" id="husk"]
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/hands/nobre.tres" id="hand"]
+[ext_resource type="Texture2D" path="res://art/fundo/rivais/dark_wooden_planks.jpg" id="bg0"]
+[ext_resource type="Texture2D" path="res://art/fundo/rivais/rough_pine_door.jpg" id="bg1"]
+[ext_resource type="Texture2D" path="res://art/fundo/rivais/brown_leather.jpg" id="bg2"]
+
+[resource]
+script = ExtResource("1")
+title = "O Nobre"
+rule = &"mare"
+rule_text = "A cada 3 turnos dele, você esquece 1 carta."
+backgrounds = [ExtResource("bg0"), ExtResource("bg1"), ExtResource("bg2")]
+table_shadow = Color(0.08, 0.035, 0.025, 1)
+table_mid = Color(0.36, 0.19, 0.12, 1)
+table_high = Color(0.83, 0.62, 0.34, 1)
+cards = [ExtResource("lurk"), ExtResource("lurk"), ExtResource("lurk"), ExtResource("drip"), ExtResource("drip"), ExtResource("slump"), ExtResource("slump"), ExtResource("dusk"), ExtResource("goteira"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
+hand = ExtResource("hand")
+voice = 1
+lines = {
+&"entrada": ["Chegou até aqui. Que insistência.", "Sente-se. Tente não manchar a mesa."],
+&"perdeu": ["Previsível.", "Alguém recolha isso.", "Não era grande coisa, era?"],
+&"nitida": ["Que esforço comovente.", "Polir não transforma lata em prata."],
+&"monte": ["Está acabando. Eu tenho todo o tempo.", "Pode se retirar quando quiser. Não pode."]
+}

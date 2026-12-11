@@ -11,4 +11,4 @@ func describe() -> String:
 
 
 func explain() -> String:
-	return "Embalo: ataca já no turno em que entra, sem esperar o próximo."
+	return "Embalo: se entrar aberta, já pode atacar no mesmo turno."

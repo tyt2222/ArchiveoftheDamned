@@ -47,7 +47,8 @@ static func generate(seed_value: int) -> Array:
 				node["next"].append(below["id"])
 			col = chosen
 
-	var boss := {"id": nodes.size(), "row": ROWS, "col": COLS / 2, "kind": Kind.BOSS, "enemy": 2, "voice": rng.randi_range(1, 5), "next": []}
+	rng.randi() # mantém os mapas das runs já gravadas
+	var boss := {"id": nodes.size(), "row": ROWS, "col": COLS / 2, "kind": Kind.BOSS, "enemy": 4, "next": []}
 	nodes.append(boss)
 	for node in nodes:
 		if node["row"] == ROWS - 1:
@@ -74,7 +75,7 @@ static func _node_at(nodes: Array, by_cell: Dictionary, row: int, col: int) -> D
 	var cell := Vector2i(row, col)
 	if not by_cell.has(cell):
 		by_cell[cell] = nodes.size()
-		nodes.append({"id": nodes.size(), "row": row, "col": col, "kind": Kind.FIGHT, "enemy": 0, "voice": 1, "next": []})
+		nodes.append({"id": nodes.size(), "row": row, "col": col, "kind": Kind.FIGHT, "enemy": 0, "next": []})
 	return nodes[by_cell[cell]]
 
 
@@ -93,8 +94,8 @@ static func _decide(node: Dictionary, rng: RandomNumberGenerator) -> void:
 		node["kind"] = Kind.MEMORY
 	else:
 		node["kind"] = Kind.FIGHT
-	var pool: Array = [0, 0, 1] if row <= 1 else ([0, 1] if row <= 3 else [1, 1, 2])
+	var pool: Array = [0, 0, 1] if row <= 1 else ([1, 2, 3] if row <= 3 else [2, 3, 3])
 	if node["kind"] == Kind.HARD:
-		pool = [1, 2]
+		pool = [2, 3]
 	node["enemy"] = pool[rng.randi_range(0, pool.size() - 1)]
-	node["voice"] = rng.randi_range(1, Murmur.DUEL_VOICES)
+	rng.randi() # idem

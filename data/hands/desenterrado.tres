@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HandProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/hand_profile.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/maos/desenterrado.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+arm_base = Vector2(427, 150)
+wrist = Vector2(500, 1060)
+tip = Vector2(531, 1648)
+joints = PackedVector2Array(672, 1252, 730, 1305, 777, 1362, 590, 1325, 622, 1455, 650, 1600, 515, 1328, 521, 1475, 529, 1648, 434, 1325, 421, 1455, 415, 1600, 364, 1295, 325, 1375, 310, 1495)
+style = &"desenterrado"
+move_stiffness = 150.0
+move_damping = 21.0
+jerk = 0.13
+tempo = 1.35
+slap_force = 2.2
+finger_stiffness = 90.0
+finger_damping = 6.0
+limp_finger = 3
+breath = Vector2(3, 4)
+breath_rate = Vector2(0.3, 0.45)
+drum_every = Vector2(0, 0)

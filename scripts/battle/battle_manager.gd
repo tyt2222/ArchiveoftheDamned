@@ -7,11 +7,13 @@ signal evolved(side: int, lane: int)
 signal revived(side: int)
 signal tide(amount: int)
 signal rule_used # o rival acabou de usar a habilidade dele
+signal dripped(amount: int) # a Goteira pingou nos dois montes
 
-enum Phase { INICIO, COMPRA, PRINCIPAL, COMBATE, FIM }
+enum Phase { INICIO, COMPRA, PRINCIPAL, BATALHA, FIM }
 
 const PLAYER := 0
 const ENEMY := 1
+const DIRECT := -1 # alvo do ataque que vai no monte
 const MAX_ESSENCE := 2
 const MAX_HAND := 5
 const STARTING_HAND := 4
@@ -19,9 +21,11 @@ const STARTING_MEMORIES := 2
 const REVIVE_AMOUNT := 8
 const LOCKED_LANE := 2
 const TIDE_EVERY := 3
-const TIDE_AMOUNT := 2
+const TIDE_AMOUNT := 1
 
 var board := Board.new()
+var terrain: CardData # um só na mesa, valendo para os dois lados
+var terrain_age := 0 # turnos desde que ele entrou
 var decks: Array = []
 var hands: Array = [[], []]
 var essence: Array = [0, 0]
@@ -66,6 +70,36 @@ static func direct_damage(attacker: CardData) -> int:
 	return damage
 
 
+# Dano do golpe de uma carta contra outra, contando o terreno.
+func hit(attacker: CardData, defender: CardData) -> int:
+	if attacker.atk <= 0:
+		return 0
+	var damage := attacker.atk + _terrain_attack()
+	for effect in defender.effects:
+		damage -= effect.damage_reduction()
+	if terrain != null:
+		for effect in terrain.effects:
+			damage -= effect.damage_reduction()
+	return maxi(damage, 0)
+
+
+# Dano de um ataque direto.
+func direct_hit(attacker: CardData) -> int:
+	return direct_damage(attacker) + _terrain_attack() if attacker.atk > 0 else 0
+
+
+func _terrain_attack() -> int:
+	var bonus := 0
+	if terrain != null:
+		for effect in terrain.effects:
+			bonus += effect.attack_bonus()
+	return bonus
+
+
+static func pierces(card: CardData) -> bool:
+	return card.effects.any(func(effect: Effect) -> bool: return effect.pierces())
+
+
 # Gaveta livre e destrancada.
 func is_open(side: int, lane: int) -> bool:
 	return board.is_free(side, lane) and not is_locked(lane)
@@ -80,19 +114,95 @@ func can_play(side: int, hand_index: int, lane: int) -> bool:
 		return false
 	if hand_index < 0 or hand_index >= hands[side].size():
 		return false
-	return is_open(side, lane) and hands[side][hand_index].cost <= essence[side]
+	var card: CardData = hands[side][hand_index]
+	return not card.is_terrain and is_open(side, lane) and card.cost <= essence[side]
 
 
-func play_card(side: int, hand_index: int, lane: int) -> bool:
+func can_play_terrain(side: int, hand_index: int) -> bool:
+	if is_over() or side != active or phase != Phase.PRINCIPAL:
+		return false
+	if hand_index < 0 or hand_index >= hands[side].size():
+		return false
+	var card: CardData = hands[side][hand_index]
+	return card.is_terrain and card.cost <= essence[side]
+
+
+# Só há um terreno: o novo toma o lugar do antigo, seja de quem for.
+func play_terrain(side: int, hand_index: int) -> bool:
+	if not can_play_terrain(side, hand_index):
+		return false
+	var card: CardData = hands[side].pop_at(hand_index)
+	essence[side] -= card.cost
+	terrain = card
+	terrain_age = 0
+	logged.emit("%s prepara o terreno: %s" % [_side_name(side), card.title], side)
+	return true
+
+
+# Virada para baixo, a carta entra em defesa e nenhuma habilidade dispara ainda.
+func play_card(side: int, hand_index: int, lane: int, face_down := false) -> bool:
 	if not can_play(side, hand_index, lane):
 		return false
 	var card: CardData = hands[side].pop_at(hand_index)
 	essence[side] -= card.cost
-	board.place(side, lane, Creature.new(card))
+	var creature := Creature.new(card)
+	creature.fresh = true
+	board.place(side, lane, creature)
+	if face_down:
+		creature.face_down = true
+		creature.position = Creature.Position.DEFESA
+		logged.emit("%s baixa uma carta virada" % _side_name(side), side)
+		return true
 	logged.emit("%s invoca %s" % [_side_name(side), card.title], side)
 	for effect in card.effects:
 		effect.on_summon(self, side, lane)
 	return true
+
+
+func can_flip(side: int, lane: int) -> bool:
+	if is_over() or side != active or phase != Phase.PRINCIPAL:
+		return false
+	var creature := board.get_creature(side, lane)
+	return creature != null and creature.can_flip()
+
+
+# Virar por conta própria: a carta fica em ataque.
+func flip(side: int, lane: int) -> bool:
+	if not can_flip(side, lane):
+		return false
+	var creature := board.get_creature(side, lane)
+	creature.position = Creature.Position.ATAQUE
+	creature.moved = true
+	_reveal(side, lane, -1)
+	return true
+
+
+func can_change_position(side: int, lane: int) -> bool:
+	if is_over() or side != active or phase != Phase.PRINCIPAL:
+		return false
+	var creature := board.get_creature(side, lane)
+	return creature != null and creature.can_change_position()
+
+
+func change_position(side: int, lane: int) -> bool:
+	if not can_change_position(side, lane):
+		return false
+	var creature := board.get_creature(side, lane)
+	var defending := creature.position == Creature.Position.ATAQUE
+	creature.position = Creature.Position.DEFESA if defending else Creature.Position.ATAQUE
+	creature.moved = true
+	logged.emit("%s passa para %s" % [creature.data.title, "defesa" if defending else "ataque"], side)
+	return true
+
+
+# `cause_lane` é a gaveta de quem atacou a carta, ou -1 se ela foi virada pelo dono.
+func _reveal(side: int, lane: int, cause_lane: int) -> void:
+	var creature := board.get_creature(side, lane)
+	creature.face_down = false
+	logged.emit("%s é revelado" % creature.data.title, side)
+	for effect in creature.data.effects:
+		effect.on_summon(self, side, lane)
+		effect.on_flip(self, side, lane, cause_lane)
 
 
 func can_discard(side: int, hand_index: int) -> bool:
@@ -112,25 +222,27 @@ func discard(side: int, hand_index: int) -> bool:
 	return true
 
 
-# Resolve o turno de uma vez. A interface usa as três etapas para animar.
-func end_turn() -> void:
-	begin_combat()
-	for lane in Board.LANES:
-		attack(lane)
-	finish_turn()
-
-
-func begin_combat() -> void:
-	if not is_over():
-		phase = Phase.COMBATE
-
-
-func will_attack(lane: int) -> bool:
+# Alvos da criatura ativa na gaveta: qualquer carta rival ou, com a mesa dele vazia, o monte.
+func attack_targets(lane: int) -> Array:
 	var attacker := board.get_creature(active, lane)
-	return not is_over() and attacker != null and attacker.can_attack and attacker.data.atk > 0
+	if is_over() or attacker == null or not attacker.can_strike():
+		return []
+	if phase != Phase.PRINCIPAL and phase != Phase.BATALHA:
+		return []
+	if can_draw(active): # primeiro a compra, depois a batalha
+		return []
+	var targets: Array = []
+	for other in Board.LANES:
+		if board.get_creature(1 - active, other) != null:
+			targets.append(other)
+	return targets if not targets.is_empty() else [DIRECT]
 
 
-func finish_turn() -> void:
+func can_attack_target(side: int, lane: int, target: int) -> bool:
+	return side == active and target in attack_targets(lane)
+
+
+func end_turn() -> void:
 	if is_over():
 		return
 	phase = Phase.FIM
@@ -193,6 +305,13 @@ func damage_creature(side: int, lane: int, amount: int) -> void:
 	creature.hp -= amount
 	if creature.hp <= 0:
 		board.remove(side, lane)
+		_farewell(side, lane, creature.data)
+
+
+# Habilidades de quem acabou de sair da mesa.
+func _farewell(side: int, lane: int, card: CardData) -> void:
+	for effect in card.effects:
+		effect.on_death(self, side, lane)
 
 
 func _begin_turn(side: int) -> void:
@@ -206,11 +325,21 @@ func _begin_turn(side: int) -> void:
 		if creature == null:
 			continue
 		creature.can_attack = true
+		creature.attacked = false
+		creature.moved = false
+		creature.fresh = false
+		# Virada, a carta fica parada no tempo: não amadurece nem age.
+		if creature.face_down:
+			continue
 		creature.turns_alive += 1
 		if creature.turns_alive >= Creature.TURNS_TO_EVOLVE:
 			_try_evolve(side, lane)
 		for effect in creature.data.effects:
 			effect.on_turn_start(self, side, lane)
+	if terrain != null:
+		terrain_age += 1
+		for effect in terrain.effects:
+			effect.on_turn_start(self, side, -1)
 	if side == ENEMY and rule == &"mare" and not is_over():
 		_enemy_turn_count += 1
 		if _enemy_turn_count % TIDE_EVERY == 0:
@@ -228,33 +357,73 @@ func _begin_turn(side: int) -> void:
 	phase = Phase.PRINCIPAL
 
 
-# Ataca com a criatura da gaveta e informa o que aconteceu, para a interface.
-func attack(lane: int) -> Dictionary:
-	if not will_attack(lane):
+# Ataca o alvo com a criatura da gaveta e informa o que aconteceu, para a interface.
+# O primeiro ataque encerra a fase principal.
+func attack(lane: int, target: int) -> Dictionary:
+	if not can_attack_target(active, lane, target):
 		return {}
 	var side := active
 	var other := 1 - side
 	var attacker := board.get_creature(side, lane)
-	var defender := board.get_creature(other, lane)
-	if defender == null:
-		var direct := direct_damage(attacker.data)
-		burn(other, direct)
-		return {"direct": true, "damage": direct, "killed": false}
-	var damage := damage_against(attacker.data, defender.data)
-	var report := {"direct": false, "damage": damage, "killed": false}
-	defender.hp -= damage
-	logged.emit("%s causa %d em %s" % [attacker.data.title, damage, defender.data.title], side)
-	if defender.hp > 0:
+	phase = Phase.BATALHA
+	attacker.attacked = true
+	var report := {"direct": target == DIRECT, "damage": 0, "counter": 0, "overflow": 0,
+			"killed": false, "attacker_killed": false, "flipped": false}
+	if target == DIRECT:
+		report["damage"] = direct_hit(attacker.data)
+		burn(other, report["damage"])
 		return report
-	report["killed"] = true
-	board.remove(other, lane)
-	# Derrubar uma Lacuna não traz lembrança nenhuma.
-	if not defender.data.is_gap:
-		_try_evolve(side, lane)
-		if side == ENEMY and rule == &"colecionador":
-			decks[side].put_bottom(defender.data)
-			rule_used.emit()
+	var defender := board.get_creature(other, target)
+	if defender.face_down:
+		report["flipped"] = true
+		_reveal(other, target, lane)
+		# A revelação pode derrubar quem atacou ou acabar o duelo.
+		if board.get_creature(side, lane) != attacker:
+			report["attacker_killed"] = true
+			return report
+		if is_over():
+			return report
+	var open := defender.position == Creature.Position.ATAQUE
+	var defender_card := defender.data
+	var attacker_card := attacker.data
+	var damage := hit(attacker_card, defender_card)
+	var counter := hit(defender_card, attacker_card) if open else 0
+	report["damage"] = damage
+	report["counter"] = counter
+	report["killed"] = damage >= defender.hp
+	report["attacker_killed"] = counter >= attacker.hp
+	if report["killed"] and (open or pierces(attacker_card)):
+		report["overflow"] = damage - defender.hp
+	defender.hp -= damage
+	attacker.hp -= counter
+	logged.emit("%s causa %d em %s" % [attacker_card.title, damage, defender_card.title], side)
+	if report["killed"]:
+		board.remove(other, target)
+	if report["attacker_killed"]:
+		board.remove(side, lane)
+	if report["killed"]:
+		_on_kill(side, lane, defender_card)
+	if report["attacker_killed"]:
+		_on_kill(other, target, attacker_card)
+	if report["killed"]:
+		_farewell(other, target, defender_card)
+	if report["attacker_killed"]:
+		_farewell(side, lane, attacker_card)
+	if report["overflow"] > 0:
+		burn(other, report["overflow"])
 	return report
+
+
+# Quem derruba uma lembrança fica mais nítido, se sobreviver ao golpe.
+func _on_kill(side: int, lane: int, victim: CardData) -> void:
+	# Derrubar uma Lacuna não traz lembrança nenhuma.
+	if victim.is_gap:
+		return
+	if board.get_creature(side, lane) != null:
+		_try_evolve(side, lane)
+	if side == ENEMY and rule == &"colecionador":
+		decks[side].put_bottom(victim)
+		rule_used.emit()
 
 
 func _try_evolve(side: int, lane: int) -> void:

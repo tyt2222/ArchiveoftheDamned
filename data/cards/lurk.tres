@@ -3,9 +3,14 @@
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/cards/lurk_sharp.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/data/effect_shade.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/data/effect_ambush.gd" id="4"]
 
 [sub_resource type="Resource" id="effect"]
 script = ExtResource("3")
+amount = 1
+
+[sub_resource type="Resource" id="ambush"]
+script = ExtResource("4")
 amount = 1
 
 [resource]
@@ -16,7 +21,7 @@ emotion = &"medo"
 color = Color(0.227, 0.169, 0.333, 1)
 cost = 1
 atk = 2
-hp = 1
+hp = 2
 stage = 0
 evolves_to = ExtResource("2")
-effects = [SubResource("effect")]
+effects = [SubResource("effect"), SubResource("ambush")]

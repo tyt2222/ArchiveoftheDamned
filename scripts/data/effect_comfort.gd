@@ -14,4 +14,4 @@ func describe() -> String:
 
 
 func explain() -> String:
-	return "Calor: quando entra na mesa, cura em %d as outras cartas do mesmo lado." % amount
+	return "Calor: quando entra aberta ou é revelada, cura em %d as outras cartas do mesmo lado." % amount

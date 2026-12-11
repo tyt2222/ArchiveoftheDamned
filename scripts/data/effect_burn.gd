@@ -11,4 +11,4 @@ func describe() -> String:
 
 
 func explain() -> String:
-	return "Susto: quando entra na mesa, o adversário perde %d carta do monte." % amount
+	return "Susto: quando entra aberta ou é revelada, o adversário perde %d carta do monte." % amount

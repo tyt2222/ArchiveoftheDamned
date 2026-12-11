@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="HandProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/hand_profile.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/maos/menino.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+arm_base = Vector2(430, 150)
+wrist = Vector2(502, 1060)
+tip = Vector2(531, 1642)
+joints = PackedVector2Array(670, 1250, 728, 1303, 775, 1360, 592, 1335, 620, 1462, 648, 1595, 515, 1340, 522, 1478, 530, 1642, 434, 1335, 420, 1455, 415, 1595, 364, 1298, 326, 1385, 309, 1495)
+style = &"menino"
+move_stiffness = 125.0
+move_damping = 10.0
+tempo = 0.85
+slap_force = 1.6
+finger_stiffness = 150.0
+finger_damping = 7.0
+breath = Vector2(14, 20)
+breath_rate = Vector2(1.2, 2.1)
+drum_every = Vector2(1.5, 3.0)

@@ -3,7 +3,8 @@ extends Node
 # Autoload: o que persiste entre os duelos de uma run.
 const STARTING_FRAGMENTS := 3
 const SHOP_SLOTS := 3
-const REWARDS := ["wick", "rust", "slump", "maw", "creak", "lurk", "shriek", "drip"]
+const REWARDS := ["wick", "rust", "slump", "maw", "creak", "lurk", "shriek", "drip",
+		"knot", "chime", "gnash", "moth", "wail", "dusk", "fogueira", "porao", "jardim", "goteira"]
 const CARDS_DIR := "res://data/cards/"
 const SAVE_FILE := "user://run.save"
 # O que vai para o arquivo além do baralho.
@@ -14,9 +15,11 @@ const STARTER := {
 	"maw": 1, "creak": 1, "husk": 15,
 }
 const ENEMIES := [
-	"res://data/enemies/rival_1.tres",
-	"res://data/enemies/rival_2.tres",
-	"res://data/enemies/rival_3.tres",
+	"res://data/enemies/menino.tres",
+	"res://data/enemies/gatuno.tres",
+	"res://data/enemies/faminto.tres",
+	"res://data/enemies/desenterrado.tres",
+	"res://data/enemies/nobre.tres",
 ]
 
 var deck: Array = []
@@ -161,10 +164,6 @@ func learn(enemy: EnemyData) -> void:
 		autosave()
 
 
-func current_voice() -> int:
-	return room().get("voice", 1)
-
-
 func is_boss_fight() -> bool:
 	return room().get("kind", -1) == MapGen.Kind.BOSS
 
@@ -208,6 +207,8 @@ func add_fragments(amount: int) -> void:
 
 # Quanto uma lembrança pesa na balança: as mais fortes e caras pesam mais.
 static func price_of(card: CardData) -> int:
+	if card.is_terrain:
+		return 2
 	return clampi(card.cost + int(round((card.atk + card.hp) / 3.0)), 1, 5)
 
 

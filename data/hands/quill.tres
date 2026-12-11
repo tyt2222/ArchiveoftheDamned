@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="HandProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/hand_profile.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/maos/npc.png" id="2"]
+[ext_resource type="Texture2D" path="res://art/maos/npc_apontando.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+pointing = ExtResource("3")

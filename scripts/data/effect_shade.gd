@@ -7,8 +7,8 @@ func direct_bonus() -> int:
 
 
 func describe() -> String:
-	return "Vulto: +%d em gaveta vazia" % amount
+	return "Vulto: +%d no ataque direto" % amount
 
 
 func explain() -> String:
-	return "Vulto: se a gaveta da frente estiver vazia, apaga %d carta a mais." % amount
+	return "Vulto: no ataque direto, apaga %d carta a mais." % amount

@@ -10,6 +10,8 @@ const LINES := {
 	&"monte": ["Sobrou pouco aí dentro.", "Cuidado. Você está quase vazio."],
 }
 
+var lines: Dictionary = {} # falas do rival; o que faltar sai de LINES
+
 var _left := 0.0
 var _next := {}
 
@@ -18,13 +20,16 @@ func react(kind: StringName) -> void:
 	# O aviso de monte baixo passa na frente; os outros esperam a fala acabar.
 	if visible and kind != &"monte":
 		return
-	var index: int = _next.get(kind, randi() % LINES[kind].size())
-	_next[kind] = (index + 1) % LINES[kind].size()
+	var options: Array = lines.get(kind, LINES.get(kind, []))
+	if options.is_empty():
+		return
+	var index: int = _next.get(kind, randi() % options.size())
+	_next[kind] = (index + 1) % options.size()
 	position = AREA.position
 	custom_minimum_size = AREA.size
 	size = AREA.size
 	_left = SECONDS
-	say(LINES[kind][index])
+	say(options[index])
 
 
 func hush() -> void:

@@ -14,6 +14,8 @@ const TINTS := { # lavagem de cor da emoção, atrás do retrato
 	&"saudade": Color("b98a2e"), &"euforia": Color("c0612c"), &"luto": Color("6a5577"),
 	&"raiva": Color("9c2f20"), &"ansiedade": Color("6f7a2e"), &"medo": Color("35427a"),
 	&"desespero": Color("b2461a"), &"melancolia": Color("43708c"), &"vazio": Color("6b675e"),
+	&"culpa": Color("6e4b34"), &"alivio": Color("4f8a76"), &"inveja": Color("4d7a2a"),
+	&"vergonha": Color("a04f5c"), &"panico": Color("7d4f9a"), &"cansaco": Color("4f5872"),
 }
 
 # COMPLETA é a do jogo; LAYOUT serve para exportar a moldura vazia.
@@ -159,14 +161,29 @@ func _draw_ability() -> void:
 	if text.is_empty():
 		_write(_typed, "quem era?", Vector2(30, 306), 240, 21)
 		return
+	if card.effects.size() > 1:
+		_draw_two_abilities()
+		return
 	var parts := text.split(": ")
 	_write(_title, parts[0].to_upper(), Vector2(30, 291), 240, 21)
 	if parts.size() > 1:
 		draw_multiline_string(_typed, Vector2(34, 310), parts[1], HORIZONTAL_ALIGNMENT_CENTER, 232, 16, 2, INK)
 
 
+# Com duas habilidades, cada uma ocupa um nome e uma linha curta.
+func _draw_two_abilities() -> void:
+	for i in 2:
+		var parts: PackedStringArray = card.effects[i].describe().split(": ")
+		_write(_title, parts[0].to_upper(), Vector2(30, 284 + i * 25), 240, 15)
+		if parts.size() > 1:
+			_write(_typed, parts[1], Vector2(28, 296 + i * 25), 244, 13)
+
+
 # Ataque junto à ponta de pena, habilidade em símbolo no meio, vida sobre o lacre.
 func _draw_stats() -> void:
+	if card.is_terrain:
+		_write(_title, "TERRENO" if mode == Mode.COMPLETA else "", Vector2(24, 379), 252, 32)
+		return
 	var nib := Vector2(80, 366)
 	_poly([nib + Vector2(0, -22), nib + Vector2(13, -1), nib + Vector2(6, 17), nib + Vector2(-6, 17), nib + Vector2(-13, -1)])
 	draw_line(nib + Vector2(0, -18), nib + Vector2(0, -2), PAPER, 2.0)
@@ -220,6 +237,25 @@ func _draw_symbol(at: Vector2) -> void:
 			draw_circle(Vector2(-12, 0), 5, INK)
 			for radius in [11, 19, 27]:
 				draw_arc(Vector2(-12, 0), radius, -0.7, 0.7, 12, INK, 3.0, true)
+		"knot": # nó
+			_ring(Vector2(-7, 0), 10, 4.0)
+			_ring(Vector2(7, 0), 10, 4.0)
+		"chime": # sino
+			_poly([Vector2(-14, 10), Vector2(-8, -8), Vector2(0, -14), Vector2(8, -8), Vector2(14, 10)])
+			draw_circle(Vector2(0, 15), 4, INK)
+		"gnash": # presa atravessando uma linha
+			_poly([Vector2(-8, -18), Vector2(8, -18), Vector2(0, 19)])
+			draw_line(Vector2(-18, 3), Vector2(18, 3), INK, 3.0)
+		"moth": # asas
+			_poly([Vector2(0, 0), Vector2(-19, -13), Vector2(-14, 12)])
+			_poly([Vector2(0, 0), Vector2(19, -13), Vector2(14, 12)])
+		"wail": # boca aberta
+			_ring(Vector2.ZERO, 17, 3.0)
+			draw_circle(Vector2(0, 3), 9, INK)
+		"dusk": # sol se pondo
+			draw_arc(Vector2(0, 5), 13, PI, TAU, 20, INK, 5.0, true)
+			for y in [7, 15]:
+				draw_line(Vector2(-18, y), Vector2(18, y), INK, 3.0)
 		"drip": # gotas
 			for drop in [Vector2(-10, -4), Vector2(9, -9), Vector2(3, 10)]:
 				_poly([drop + Vector2(0, -9), drop + Vector2(5, 1), drop + Vector2(0, 6), drop + Vector2(-5, 1)])

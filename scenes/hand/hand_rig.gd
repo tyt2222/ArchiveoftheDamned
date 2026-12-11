@@ -2,29 +2,15 @@ class_name HandRig
 extends Node2D
 
 # Mão com esqueleto: a imagem vira uma malha presa a ossos criados por código.
-# Para trocar a arte, troque o arquivo e ajuste as juntas abaixo (em pixels da imagem).
-const TEXTURE := preload("res://art/maos/npc.png")
-const POINTING := preload("res://art/maos/npc_apontando.png") # mesmo enquadramento
-const POINT_TIP := Vector2(578, 1625) # ponta do indicador na imagem apontando
+# A arte, as juntas e o jeito de se mexer vêm do HandProfile.
 const SHADOW := preload("res://scenes/hand/hand_shadow.gdshader")
 const SHADOW_OFFSET := Vector2(38, 48) # na tela, com a mão na altura normal
 const CELL := 24.0
 # Distância do fim do braço até a ponta dos dedos: a mão nunca desce mais que isso.
 const ARM_LENGTH := 1635.0
-const ARM_BASE := Vector2(440, 150)
-const WRIST := Vector2(510, 1060)
-const TIP := Vector2(532, 1635) # ponta do dedo médio: é a posição do nó
-const FINGERS := [ # base, meio, ponta: polegar, indicador, médio, anelar, mínimo
-	[Vector2(668, 1245), Vector2(728, 1298), Vector2(772, 1362)],
-	[Vector2(592, 1335), Vector2(622, 1458), Vector2(652, 1598)],
-	[Vector2(515, 1352), Vector2(524, 1478), Vector2(532, 1635)],
-	[Vector2(434, 1340), Vector2(422, 1452), Vector2(414, 1595)],
-	[Vector2(362, 1300), Vector2(326, 1384), Vector2(308, 1495)],
-]
 const KNUCKLE_BLEND := 55.0
-const STIFFNESS := 130.0
-const DAMPING := 11.0
 
+var profile: HandProfile # definir antes de pôr na árvore
 var gripping := false
 var pointing := false
 var height := 1.0 # distância da mesa: afasta a sombra
@@ -48,19 +34,28 @@ var _press := 0.0 # 1 no instante do tapa na mesa, volta a 0
 var _body: Node2D
 var _last_position := Vector2.ZERO
 var _time := 0.0
+# O que o tique da mão soma neste quadro.
+var _turn: Array = [0.0, 0.0, 0.0, 0.0, 0.0]
+var _bend: Array = [0.0, 0.0, 0.0, 0.0, 0.0]
+var _offset := Vector2.ZERO
+var _hop := 0.0 # pulinho: sai da mesa
+var _episode_wait := 2.5
+var _episode_time := -1.0
+var _episode_count := 0
 
 
 func _ready() -> void:
 	var body := Node2D.new()
-	body.position = -TIP
+	body.position = -profile.tip
 	add_child(body)
 	_body = body
 
 	var skeleton := Skeleton2D.new()
-	var arm := _add_bone(skeleton, ARM_BASE, Vector2.ZERO, WRIST)
-	_palm = _add_bone(arm, WRIST, ARM_BASE, FINGERS[2][0])
-	for finger in FINGERS:
-		var base := _add_bone(_palm, finger[0], WRIST, finger[1])
+	var arm := _add_bone(skeleton, profile.arm_base, Vector2.ZERO, profile.wrist)
+	_palm = _add_bone(arm, profile.wrist, profile.arm_base, _finger(2)[0])
+	for f in 5:
+		var finger := _finger(f)
+		var base := _add_bone(_palm, finger[0], profile.wrist, finger[1])
 		var middle := _add_bone(base, finger[1], finger[0], finger[2])
 		_bones.append([base, middle])
 	_dark.shader = SHADOW
@@ -68,7 +63,7 @@ func _ready() -> void:
 	_shadow_mesh.material = _dark
 	body.add_child(_shadow_mesh)
 	_shadow_pointer = Sprite2D.new()
-	_shadow_pointer.texture = POINTING
+	_shadow_pointer.texture = profile.pointing
 	_shadow_pointer.centered = false
 	_shadow_pointer.material = _dark
 	body.add_child(_shadow_pointer)
@@ -78,11 +73,16 @@ func _ready() -> void:
 	_bind(_mesh, skeleton, arm)
 	_bind(_shadow_mesh, skeleton, arm)
 	_pointer = Sprite2D.new()
-	_pointer.texture = POINTING
+	_pointer.texture = profile.pointing
 	_pointer.centered = false
 	_pointer.visible = false
 	body.add_child(_pointer)
 	_last_position = position
+
+
+# Base, meio e ponta do dedo `f`.
+func _finger(f: int) -> PackedVector2Array:
+	return profile.joints.slice(f * 3, f * 3 + 3)
 
 
 func _add_bone(parent: Node, at: Vector2, parent_at: Vector2, end: Vector2) -> Bone2D:
@@ -98,8 +98,8 @@ func _add_bone(parent: Node, at: Vector2, parent_at: Vector2, end: Vector2) -> B
 
 # Grade de triângulos sobre a imagem; células totalmente transparentes ficam de fora.
 func _build_mesh() -> Polygon2D:
-	var image := TEXTURE.get_image()
-	var size := Vector2(TEXTURE.get_size())
+	var image := profile.texture.get_image()
+	var size := Vector2(profile.texture.get_size())
 	var columns := int(ceil(size.x / CELL))
 	var rows := int(ceil(size.y / CELL))
 	var points := PackedVector2Array()
@@ -116,7 +116,7 @@ func _build_mesh() -> Polygon2D:
 			triangles.append(PackedInt32Array([corner, corner + 1, corner + columns + 2]))
 			triangles.append(PackedInt32Array([corner, corner + columns + 2, corner + columns + 1]))
 	var mesh := Polygon2D.new()
-	mesh.texture = TEXTURE
+	mesh.texture = profile.texture
 	mesh.polygon = points
 	mesh.uv = points
 	mesh.polygons = triangles
@@ -138,17 +138,18 @@ func _bind(mesh: Polygon2D, skeleton: Skeleton2D, arm: Bone2D) -> void:
 		var point := mesh.polygon[i]
 		var nearest := 0
 		var best := INF
-		for f in FINGERS.size():
-			var distance := minf(_distance(point, FINGERS[f][0], FINGERS[f][1]), _distance(point, FINGERS[f][1], FINGERS[f][2]))
+		for f in 5:
+			var joint := _finger(f)
+			var distance := minf(_distance(point, joint[0], joint[1]), _distance(point, joint[1], joint[2]))
 			if distance < best:
 				best = distance
 				nearest = f
-		var finger: Array = FINGERS[nearest]
+		var finger := _finger(nearest)
 		var axis: Vector2 = (finger[2] - finger[0]).normalized()
-		var along := (point - finger[0] as Vector2).dot(axis)
+		var along := (point - finger[0]).dot(axis)
 		var in_finger := smoothstep(-KNUCKLE_BLEND, KNUCKLE_BLEND * 0.5, along) * (1.0 - smoothstep(45.0, 85.0, best))
 		var to_middle := smoothstep(-30.0, 30.0, along - finger[0].distance_to(finger[1]))
-		var in_arm := 1.0 - smoothstep(WRIST.y - 60.0, WRIST.y + 60.0, point.y)
+		var in_arm := 1.0 - smoothstep(profile.wrist.y - 60.0, profile.wrist.y + 60.0, point.y)
 		weights[0][i] = (1.0 - in_finger) * in_arm
 		weights[1][i] = (1.0 - in_finger) * (1.0 - in_arm)
 		weights[2 + nearest * 2][i] = in_finger * (1.0 - to_middle)
@@ -167,23 +168,25 @@ func _distance(point: Vector2, from: Vector2, to: Vector2) -> float:
 func slap() -> void:
 	_press = 1.0
 	for f in _speed.size():
-		_speed[f] += (f - 2) * 1.8
+		_speed[f] += (f - 2) * 1.8 * profile.slap_force
 
 
 # Os dedos ficam para trás quando a mão se move e voltam como mola.
 func _process(delta: float) -> void:
 	if delta <= 0.0:
 		return
-	_pointer.visible = pointing
-	_mesh.visible = not pointing
-	_shadow_pointer.visible = pointing
-	_shadow_mesh.visible = not pointing
+	var show_pointer := pointing and profile.pointing != null
+	_pointer.visible = show_pointer
+	_mesh.visible = not show_pointer
+	_shadow_pointer.visible = show_pointer
+	_shadow_mesh.visible = not show_pointer
 	delta = minf(delta, 1.0 / 30.0)
 	_press = move_toward(_press, 0.0, delta * 4.5)
 	var hit := sin(_press * PI)
-	# A sombra cai sempre para o mesmo lado da tela, mesmo com o braço girado.
-	_dark.set_shader_parameter("shift", (SHADOW_OFFSET * height * (1.0 - hit * 0.8)).rotated(-global_rotation) / global_scale.x)
 	_time += delta
+	_run_tic(delta)
+	# A sombra cai sempre para o mesmo lado da tela, mesmo com o braço girado.
+	_dark.set_shader_parameter("shift", (SHADOW_OFFSET * (height + _hop) * (1.0 - minf(hit * 0.8 * profile.slap_force, 1.0))).rotated(-global_rotation) / global_scale.x)
 	var velocity := (position - _last_position) / delta
 	_last_position = position
 	var drag := clampf(-velocity.rotated(-global_rotation).x * 0.00022, -0.22, 0.22)
@@ -192,23 +195,29 @@ func _process(delta: float) -> void:
 	_grip += _grip_speed * delta
 	_spread = lerpf(_spread, 0.0 if gripping else clampf(velocity.length() / 1400.0, 0.0, 1.0), 1.0 - exp(-delta * 10.0))
 	# Parada, a mão respira; encolhe um pouco no tapa. A ponta do dedo não sai do lugar.
-	var squash := 1.0 - hit * 0.05
-	var breath := Vector2(sin(_time * 0.7) * 10.0, sin(_time * 1.15) * 15.0) * clampf(1.0 - _grip, 0.0, 1.0)
+	var squash := (1.0 - hit * 0.05 * profile.slap_force) * (1.0 + _hop * 0.05)
+	var calm := clampf(1.0 - _grip, 0.0, 1.0)
+	var breath := Vector2(sin(_time * profile.breath_rate.x) * profile.breath.x, sin(_time * profile.breath_rate.y) * profile.breath.y)
+	var shiver := Vector2(sin(_time * 47.0), sin(_time * 61.0 + 1.0)) * profile.tremor
 	_body.scale = Vector2.ONE * squash
-	_body.position = -TIP * squash + breath
+	_body.position = -profile.tip * squash + (breath + _offset) * calm + shiver
 	# De vez em quando, os dedos tamborilam na mesa.
 	_next_drum -= delta
-	if _next_drum <= 0.0 and not gripping and not pointing:
+	if _next_drum <= 0.0 and profile.drum_every.y > 0.0 and not gripping and not pointing:
 		_drum = 0.0
-		_next_drum = randf_range(5.0, 10.0)
+		_next_drum = randf_range(profile.drum_every.x, profile.drum_every.y)
 	if _drum >= 0.0:
 		_drum += delta
 		if _drum > 1.2:
 			_drum = -1.0
+	var free := 0.0 if pointing else calm # o tique para quando a mão tem o que fazer
 	for f in _bones.size():
+		var limp: bool = f == profile.limp_finger
 		var idle := sin(_time * 1.6 + f * 0.9) * 0.012
-		var target: float = drag * (1.0 + f * 0.12) + idle
-		_speed[f] += ((target - _sway[f]) * STIFFNESS - _speed[f] * DAMPING) * delta
+		var target: float = drag * (1.0 + f * 0.12) + idle + (0.1 if limp else 0.0)
+		var stiffness := profile.finger_stiffness * (0.15 if limp else 1.0)
+		var damping := profile.finger_damping * (0.3 if limp else 1.0)
+		_speed[f] += ((target - _sway[f]) * stiffness - _speed[f] * damping) * delta
 		_sway[f] += _speed[f] * delta
 		var close: float = (2 - f) * 0.15 * _grip - (2 - f) * 0.09 * _spread # agarra juntando os dedos; viaja com eles abertos
 		var tap := 0.0
@@ -218,9 +227,97 @@ func _process(delta: float) -> void:
 				tap = sin(phase / 0.18 * PI)
 		var base: Bone2D = _bones[f][0]
 		var middle: Bone2D = _bones[f][1]
-		base.rotation = _sway[f] * 0.6 + close
-		middle.rotation = _sway[f] * 0.8 + close * 1.5
+		base.rotation = _sway[f] * 0.6 + close + _turn[f] * free
+		middle.rotation = _sway[f] * 0.8 + close * 1.5 + _turn[f] * 0.8 * free
 		# O dedo que tamborila (e todos, ao agarrar) encurta: visto de cima, está se dobrando.
 		var curl := clampf(_grip, 0.0, 1.0) * (0.04 if f == 0 else 0.09)
-		base.scale = Vector2(1.0, 1.0 - tap * 0.1 - curl)
+		base.scale = Vector2(1.0, 1.0 - tap * 0.1 - curl - _bend[f] * free)
 	_palm.rotation = (_sway[2] as float) * 0.25 + sin(_time * 1.1) * 0.008
+
+
+# ---- tiques: o que cada mão faz sozinha ----
+
+
+func _run_tic(delta: float) -> void:
+	_turn.fill(0.0)
+	_bend.fill(0.0)
+	_offset = Vector2.ZERO
+	_hop = 0.0
+	match profile.style:
+		&"menino":
+			_tic_menino(delta)
+		&"gatuno":
+			_tic_gatuno(delta)
+		&"faminto":
+			_tic_faminto()
+		&"desenterrado":
+			_tic_desenterrado(delta)
+		&"nobre":
+			_tic_nobre(delta)
+
+
+# Avanço (0 a 1) de um gesto que se repete de tempos em tempos; -1 entre um e outro.
+func _episode(delta: float, wait_min: float, wait_max: float, duration: float) -> float:
+	if _episode_time < 0.0:
+		_episode_wait -= delta
+		if _episode_wait > 0.0:
+			return -1.0
+		_episode_wait = randf_range(wait_min, wait_max)
+		_episode_time = 0.0
+		_episode_count += 1
+	_episode_time += delta
+	if _episode_time >= duration:
+		_episode_time = -1.0
+		return -1.0
+	return _episode_time / duration
+
+
+# Não para quieto: os dedos se mexem um de cada vez e a mão dá dois pulinhos.
+func _tic_menino(delta: float) -> void:
+	for f in range(1, 5):
+		_turn[f] = pow(maxf(0.0, sin(_time * 7.0 - f * 1.7)), 3.0) * 0.08
+		_bend[f] = pow(maxf(0.0, sin(_time * 5.3 + f * 2.4)), 6.0) * 0.11
+	var hop := _episode(delta, 2.0, 4.0, 0.7)
+	if hop >= 0.0:
+		_hop = absf(sin(hop * TAU)) * 0.9
+		_offset.y = -_hop * 40.0
+
+
+# Rola os dedos em onda, como quem gira uma moeda, e às vezes escorrega a mão para o seu lado.
+func _tic_gatuno(delta: float) -> void:
+	var rolling := smoothstep(-0.2, 0.5, sin(_time * 1.3))
+	for f in 5:
+		_bend[f] = maxf(0.0, sin(_time * 7.0 - f * 0.9)) * 0.12 * rolling
+		_turn[f] = cos(_time * 7.0 - f * 0.9) * 0.045 * rolling
+	var slide := _episode(delta, 5.0, 9.0, 1.7)
+	if slide >= 0.0:
+		_offset = Vector2(80, 170) * pow(sin(slide * PI), 2.0)
+
+
+# Fecha a mão como garra, devagar, sem nunca parar de tremer.
+func _tic_faminto() -> void:
+	var claw := pow(maxf(0.0, sin(_time * 2.1)), 4.0)
+	for f in 5:
+		_turn[f] = (2 - f) * 0.13 * claw + sin(_time * 38.0 + f * 2.0) * 0.012
+		_bend[f] = claw * 0.14
+	_offset.y = -claw * 35.0
+
+
+# Um dedo se contrai de repente e relaxa devagar.
+func _tic_desenterrado(delta: float) -> void:
+	var twitch := _episode(delta, 1.2, 3.5, 0.45)
+	if twitch >= 0.0:
+		var f: int = [1, 4, 2, 0][_episode_count % 4]
+		var snap := minf(twitch / 0.1, 1.0 - twitch)
+		_turn[f] = (0.28 if f > 2 else -0.28) * snap
+		_bend[f] = 0.16 * snap
+
+
+# O mínimo sempre erguido; entediado, bate um dedo de cada vez, sem pressa.
+func _tic_nobre(delta: float) -> void:
+	_turn[4] = 0.17
+	_bend[4] = 0.1
+	var tap := _episode(delta, 1.8, 3.0, 0.9)
+	if tap >= 0.0:
+		var f := 3 - _episode_count % 3
+		_bend[f] = sin(tap * PI) * 0.14

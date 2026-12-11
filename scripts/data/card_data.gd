@@ -10,6 +10,7 @@ const STAGE_NAMES := ["Vaga", "Nítida", "Vívida", "Eterna"]
 @export var title: String
 @export var color: Color = Color("5a4632")
 @export var is_gap := false
+@export var is_terrain := false # fica no espaço de terreno e vale para o dono
 @export var emotion: StringName = &"vazio" # o que a criatura carrega por trás
 @export var cost: int = 1
 @export var atk: int = 1

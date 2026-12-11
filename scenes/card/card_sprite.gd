@@ -5,6 +5,7 @@ extends TextureRect
 const SHADER := preload("res://scenes/card/card.gdshader")
 const MAX_TILT := 0.6
 const SPEED_TILT := 0.0007
+const TURN_TIME := 0.45
 
 # Inclinação desejada quando parada (por exemplo, olhando para o mouse).
 var look := Vector2.ZERO
@@ -63,6 +64,26 @@ func _process(delta: float) -> void:
 # Vira a carta de lado para a frente, como se acabasse de ser baixada.
 func flip_in() -> void:
 	_tilt = Vector2(0.0, 1.45)
+
+
+# A carta se levanta, gira até a nova posição e, se a face muda, vira no meio do caminho.
+func turn_to(face: Texture2D, angle: float, size_scale: float, seconds := TURN_TIME) -> void:
+	var old_face := texture
+	var old_angle := rotation
+	var old_scale := scale.x
+	var step := func(t: float) -> void:
+		var eased := smoothstep(0.0, 1.0, t)
+		var hop := 1.0 + sin(t * PI) * 0.22
+		var width := 1.0
+		if face != old_face:
+			width = absf(cos(eased * PI)) # de perfil no meio da virada
+			if eased >= 0.5:
+				texture = face
+		rotation = lerp_angle(old_angle, angle, eased)
+		var grown := lerpf(old_scale, size_scale, eased) * hop
+		scale = Vector2(grown * width, grown)
+		lift = sin(t * PI)
+	create_tween().tween_method(step, 0.0, 1.0, seconds)
 
 
 # O golpe rasga a carta. Com `heal`, as metades se juntam de novo e fica só a marca.

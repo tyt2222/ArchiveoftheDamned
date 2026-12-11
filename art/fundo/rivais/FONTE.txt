@@ -1,6 +1,8 @@
 Texturas do Poly Haven (https://polyhaven.com/textures), licença CC0 (domínio público).
 Recortadas e convertidas para tons de cinza; a cor é aplicada no jogo.
 
-O Porteiro: rough_pine_door, dark_wooden_planks, rusty_painted_metal
-O Colecionador: decrepit_wallpaper, brown_leather, peeling_painted_wall
-O Afogado: worn_mossy_plasterwall, blue_plaster_weathered, mossy_rock
+O Menino: rough_pine_door, dark_wooden_planks, brown_leather
+O Gatuno: decrepit_wallpaper, peeling_painted_wall, brown_leather
+O Faminto: rusty_painted_metal, peeling_painted_wall, decrepit_wallpaper
+O Desenterrado: mossy_rock, worn_mossy_plasterwall, blue_plaster_weathered
+O Nobre: dark_wooden_planks, rough_pine_door, brown_leather

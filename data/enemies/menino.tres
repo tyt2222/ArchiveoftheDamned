@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Resource" path="res://data/cards/maw.tres" id="maw"]
+[ext_resource type="Resource" path="res://data/cards/shriek.tres" id="shriek"]
+[ext_resource type="Resource" path="res://data/cards/lurk.tres" id="lurk"]
+[ext_resource type="Resource" path="res://data/cards/moth.tres" id="moth"]
+[ext_resource type="Resource" path="res://data/cards/husk.tres" id="husk"]
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/hands/menino.tres" id="hand"]
+[ext_resource type="Texture2D" path="res://art/fundo/rivais/rough_pine_door.jpg" id="bg0"]
+[ext_resource type="Texture2D" path="res://art/fundo/rivais/dark_wooden_planks.jpg" id="bg1"]
+[ext_resource type="Texture2D" path="res://art/fundo/rivais/brown_leather.jpg" id="bg2"]
+
+[resource]
+script = ExtResource("1")
+title = "O Menino"
+backgrounds = [ExtResource("bg0"), ExtResource("bg1"), ExtResource("bg2")]
+table_shadow = Color(0.09, 0.05, 0.027, 1)
+table_mid = Color(0.42, 0.25, 0.15, 1)
+table_high = Color(0.8, 0.58, 0.36, 1)
+cards = [ExtResource("maw"), ExtResource("maw"), ExtResource("shriek"), ExtResource("shriek"), ExtResource("lurk"), ExtResource("moth"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
+hand = ExtResource("hand")
+voice = 4
+lines = {
+&"entrada": ["Oba, alguém pra brincar!", "Você demorou! Vem, vem!"],
+&"perdeu": ["Ganhei essa! Ganhei!", "De novo! De novo!", "Você nem viu, né?"],
+&"nitida": ["Ei, isso não vale!", "Como você fez isso? Me ensina!"],
+&"monte": ["Já vai acabar? Mas a gente acabou de começar.", "Quando acabar, você brinca de novo?"]
+}

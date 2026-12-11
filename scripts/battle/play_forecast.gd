@@ -1,26 +1,27 @@
 class_name PlayForecast
 extends RefCounted
 
-# O que acontece se o jogador baixar `card` na gaveta `lane`, sem mexer no duelo.
+# O que acontece se o jogador baixar uma carta ou atacar, sem mexer no duelo.
+# Cartas viradas do rival são desconhecidas: a prévia não as entrega.
 const GOOD := 1
 const NEUTRAL := 0
 const BAD := -1
 
 
+# Baixar `card` aberta na gaveta `lane`.
 # {"lines": [[texto, tom], ...], "kills": a carta da frente cai por causa desta jogada}
-static func of(battle: BattleManager, card: CardData, lane: int) -> Dictionary:
+static func of_summon(battle: BattleManager, card: CardData, lane: int) -> Dictionary:
 	var lines: Array = []
 	var foe := battle.board.get_creature(BattleManager.ENEMY, lane)
-	var foe_hp := foe.hp if foe != null else 0
-	var haste := false
 	var kills := false
-	# Primeiro, o que as habilidades fazem na hora em que a carta entra.
+	var haste := false
 	for effect in card.effects:
 		if effect is EffectHaste:
 			haste = true
 		elif effect is EffectSlam and foe != null:
-			foe_hp -= effect.amount
-			if foe_hp <= 0:
+			if foe.face_down:
+				lines.append(["Estrondo: %d na carta virada" % effect.amount, GOOD])
+			elif effect.amount >= foe.hp:
 				kills = true
 				lines.append(["Estrondo derruba %s" % foe.data.title, GOOD])
 			else:
@@ -34,39 +35,60 @@ static func of(battle: BattleManager, card: CardData, lane: int) -> Dictionary:
 		elif effect is EffectRain:
 			lines.append(["Todo turno o rival esquece %d" % effect.amount, GOOD])
 
-	var facing := foe != null and foe_hp > 0
-	var attack := ["Ela não ataca", NEUTRAL]
-	var drops_foe := false
-	if card.atk > 0:
-		if not facing:
-			attack = ["Apaga %d do monte rival" % BattleManager.direct_damage(card), GOOD]
-		else:
-			var damage := BattleManager.damage_against(card, foe.data)
-			drops_foe = damage >= foe_hp
-			if drops_foe:
-				attack = ["Derruba %s" % foe.data.title, GOOD]
-			else:
-				attack = ["Causa %d em %s (fica com %d)" % [damage, foe.data.title, foe_hp - damage], NEUTRAL]
-
-	var defense: Array = []
-	var dies := false
-	if facing and foe.data.atk > 0:
-		var taken := BattleManager.damage_against(foe.data, card)
-		dies = taken >= card.hp
-		if dies:
-			defense = ["Morre para %s" % foe.data.title, BAD]
-		else:
-			defense = ["Aguenta %s (fica com %d)" % [foe.data.title, card.hp - taken], NEUTRAL]
-
-	# Com Embalo ela bate antes de apanhar; sem ele, o rival joga primeiro.
-	if haste:
-		lines.append(["Já: " + attack[0], attack[1]])
-		kills = kills or drops_foe
-		if not defense.is_empty() and not drops_foe:
-			lines.append(["No turno dele: " + defense[0], defense[1]])
+	if card.atk <= 0:
+		lines.append(["Ela não ataca", NEUTRAL])
+	elif haste:
+		lines.append(["Já pode atacar", GOOD])
 	else:
-		if not defense.is_empty():
-			lines.append(["No turno dele: " + defense[0], defense[1]])
-		if not dies:
-			lines.append(["No seu: " + attack[0], attack[1]])
+		lines.append(["Ataca a partir do próximo turno", NEUTRAL])
+
+	for other in Board.LANES:
+		var threat := battle.board.get_creature(BattleManager.ENEMY, other)
+		if threat == null or threat.face_down or (kills and other == lane):
+			continue
+		if threat.data.atk > 0 and battle.hit(threat.data, card) >= card.hp:
+			lines.append(["Em ataque, cai para %s" % threat.data.title, BAD])
+			break
 	return {"lines": lines, "kills": kills}
+
+
+# Baixar um terreno.
+static func of_terrain(battle: BattleManager, card: CardData) -> Dictionary:
+	var lines: Array = []
+	for effect in card.effects:
+		lines.append([effect.explain(), NEUTRAL])
+	if battle.terrain != null:
+		lines.append(["Toma o lugar de %s" % battle.terrain.title, NEUTRAL])
+	return {"lines": lines, "kills": false}
+
+
+# Atacar `target` (gaveta rival ou BattleManager.DIRECT) com a sua carta da gaveta `lane`.
+# {"lines": [...], "kills": o alvo cai, "dies": a sua carta cai}
+static func of_attack(battle: BattleManager, lane: int, target: int) -> Dictionary:
+	var mine := battle.board.get_creature(BattleManager.PLAYER, lane)
+	if target == BattleManager.DIRECT:
+		return {"lines": [["Apaga %d do monte rival" % battle.direct_hit(mine.data), GOOD]], "kills": false, "dies": false}
+	var foe := battle.board.get_creature(BattleManager.ENEMY, target)
+	if foe.face_down:
+		return {"lines": [["Carta virada: desconhecida", NEUTRAL]], "kills": false, "dies": false}
+	var lines: Array = []
+	var damage := battle.hit(mine.data, foe.data)
+	var kills := damage >= foe.hp
+	var dies := false
+	if kills:
+		lines.append(["Derruba %s" % foe.data.title, GOOD])
+	else:
+		lines.append(["Causa %d em %s (fica com %d)" % [damage, foe.data.title, foe.hp - damage], NEUTRAL])
+	var open := foe.position == Creature.Position.ATAQUE
+	if kills and damage > foe.hp and (open or BattleManager.pierces(mine.data)):
+		lines.append(["O rival esquece %d" % (damage - foe.hp), GOOD])
+	if not open:
+		lines.append(["Em defesa: não revida", NEUTRAL])
+	else:
+		var counter := battle.hit(foe.data, mine.data)
+		dies = counter >= mine.hp
+		if dies:
+			lines.append(["%s cai no revide" % mine.data.title, BAD])
+		elif counter > 0:
+			lines.append(["Revide: você fica com %d" % (mine.hp - counter), NEUTRAL])
+	return {"lines": lines, "kills": kills, "dies": dies}
