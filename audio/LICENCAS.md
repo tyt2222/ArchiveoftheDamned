@@ -15,4 +15,12 @@ A carta destruída (derrubar) é uma mistura dos sons de golpe, papel rasgando e
 - Trilha calma (musica_calma.ogg): CleytonKauffman, "Ambient Horror Track 01" — https://opengameart.org/content/ambient-horror-track-01
 - Trilha da batalha (musica_batalha.ogg): TinyWorlds, "Horror Loop" — https://opengameart.org/content/horror-loop
 
+- Gotas na água (pingo): rubberduck, "40 CC0 water / splash / slime SFX" — https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+- Jardim (jardim, ambiente_jardim): "Birds and Wind - Ambient" — https://opengameart.org/content/birds-and-wind-ambient-birds-wind-and-synth
+- Carta curada pelo Jardim (florescer): o mesmo som de nitida.
+- Porão, som de fundo (ambiente_porao): JaggedStone, "Loopable Dungeon Ambience" — https://opengameart.org/content/loopable-dungeon-ambience
+- Porão entrando e golpe abafado (porao, abrigo): os sons de tapa e golpe, mais graves e com eco.
+
+Os sons de água e fogo (agua, fogo, labareda, ambiente_agua, ambiente_fogo) foram gerados para o jogo por `tools/gerar_sons_terrenos.py`.
+
 `derrota` continua gerados por código (ver `scripts/audio/sfx.gd`).

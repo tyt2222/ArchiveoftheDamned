@@ -91,9 +91,9 @@ Custo 1. Há um só em jogo, e o efeito vale para os dois lados.
 
 | Terreno | id | Efeito |
 |---|---|---|
-| Fogueira | fogueira | todas as cartas causam 1 de dano a mais |
-| Porão | porao | todo golpe causa 1 de dano a menos |
-| Jardim | jardim | no começo de cada turno, cura 2 nas cartas de quem vai jogar |
+| Fogueira | fogueira | todas as cartas causam 1 de dano a mais. A mesa fica em brasa e o fogo sobe a cada golpe |
+| Porão | porao | todo golpe causa 1 de dano a menos. A mesa vira um porão de pedra com um lampião, que balança a cada golpe |
+| Jardim | jardim | no começo de cada turno, cura 2 nas cartas de quem vai jogar. A mesa se cobre de musgo, folhas e flores |
 | Goteira | goteira | a cada 3 turnos, os dois lados perdem 1 carta do monte. A mesa vira um rio |
 
 ## Tutorial

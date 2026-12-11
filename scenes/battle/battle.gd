@@ -67,6 +67,9 @@ var _table_cards: Control
 var _table_nodes := {}
 var _shown_terrain: CardData # o terreno que está desenhado na mesa
 var _river: River
+var _hearth: Hearth
+var _garden: Garden
+var _cellar: Cellar
 var _hand: Control
 var _dragged: CardSprite
 var _hovered: CardSprite
@@ -131,6 +134,7 @@ func _ready() -> void:
 		_sfx.play(&"apagar"))
 	battle.rule_used.connect(_reveal_rival)
 	battle.dripped.connect(_on_drip)
+	battle.bloomed.connect(_on_bloom)
 	_setup_battle()
 	_show_rule()
 	if RunState.quill:
@@ -163,6 +167,13 @@ func _on_drip(amount: int) -> void:
 	_sfx.play(&"apagar")
 
 
+# O Jardim curou: brotam flores em volta da carta.
+func _on_bloom(side: int, lane: int, amount: int) -> void:
+	_garden.bloom(_lane_center(side, lane), CARD_SIZE / 2)
+	_float_text(_lane_center(side, lane), "+%d" % amount, Color("a8d671"))
+	_sfx.play(&"florescer")
+
+
 # Na água as cartas da mesa balançam, cada uma no seu tempo.
 func _bob_cards() -> void:
 	var time := Time.get_ticks_msec() / 1000.0
@@ -173,7 +184,22 @@ func _bob_cards() -> void:
 
 # O terreno em jogo muda a mesa.
 func _show_terrain_mood() -> void:
-	_river.flooded = battle.terrain != null and battle.terrain.id == &"goteira"
+	var water := battle.terrain != null and battle.terrain.id == &"goteira"
+	var fire := battle.terrain != null and battle.terrain.id == &"fogueira"
+	if water and not _river.flooded:
+		_sfx.play(&"agua")
+	if fire and not _hearth.burning:
+		_sfx.play(&"fogo")
+	var garden := battle.terrain != null and battle.terrain.id == &"jardim"
+	if garden and not _garden.growing:
+		_sfx.play(&"jardim")
+	_garden.growing = garden
+	var cellar := battle.terrain != null and battle.terrain.id == &"porao"
+	if cellar and not _cellar.closing:
+		_sfx.play(&"porao")
+	_cellar.closing = cellar
+	_river.flooded = water
+	_hearth.burning = fire
 
 
 # O monte acabou e a carta do Quill rasgou: o jogador ganha mais uma vida.
@@ -339,6 +365,13 @@ func _build_table() -> void:
 	add_child(_table)
 	_river = River.new(Rect2(_table.position, _table.size), TERRAIN_POS)
 	add_child(_river) # por cima da madeira e por baixo das gavetas e das cartas
+	_hearth = Hearth.new(Rect2(_table.position, _table.size), TERRAIN_POS)
+	add_child(_hearth)
+	_garden = Garden.new(Rect2(_table.position, _table.size), TERRAIN_POS)
+	add_child(_garden)
+	_cellar = Cellar.new(Rect2(_table.position, _table.size), TERRAIN_POS)
+	add_child(_cellar)
+	_river.landed.connect(_sfx.play.bind(&"pingo", 0.15))
 
 	for side in 2:
 		for lane in Board.LANES:
@@ -1297,6 +1330,12 @@ func _animate_attack(lane: int, target: int) -> void:
 	if report["flipped"] and defender_card.effects.any(func(effect: Effect) -> bool: return effect is EffectAmbush):
 		_float_text(from, "emboscada!", Color("ffd35a"))
 	if not stopped:
+		_hearth.flare(goal)
+		if _hearth.burning:
+			_sfx.play(&"labareda")
+		_cellar.jolt(goal)
+		if _cellar.closing:
+			_sfx.play(&"abrigo")
 		var text := "-%d" % report["damage"]
 		if direct:
 			text += " memória(s)"

@@ -8,6 +8,7 @@ signal revived(side: int)
 signal tide(amount: int)
 signal rule_used # o rival acabou de usar a habilidade dele
 signal dripped(amount: int) # a Goteira pingou nos dois montes
+signal bloomed(side: int, lane: int, amount: int) # o Jardim curou uma carta
 
 enum Phase { INICIO, COMPRA, PRINCIPAL, BATALHA, FIM }
 
