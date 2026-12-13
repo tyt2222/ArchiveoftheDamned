@@ -10,7 +10,7 @@ A história além disso ainda será escrita.
 
 ## Combate
 - Três gavetas por lado. A gaveta só diz onde a carta fica: quem ataca escolhe o alvo.
-- **Deck = memórias = vida.** Ataque direto apaga cartas do topo do deck. Perde quem tiver o deck zerado por um golpe ou efeito, ou começar o turno sem carta para comprar, ou terminar o turno sem monte e sem cartas na mão. Comprar a última carta não acaba o duelo, e quem ainda tem carta na mesa não perde só por isso: elas seguem lutando, e qualquer golpe no monte vazio decide.
+- **O duelo acaba quando um lado fica sem monte e sem carta na mesa,** mesmo que ainda segure cartas na mão. Ataque direto e o dano que sobra de uma carta derrubada apagam cartas do monte, mas monte vazio sozinho não derrota. O esquecimento é sorteado e prefere as Lacunas (peso 4 contra 1 das lembranças), então o dano gasta Husks antes de lembranças. Para o duelo não empacar (cartas na mesa que não se matam), quem começa três turnos seguidos sem monte e sem mão perde. Se os dois lados ficam sem nada ao mesmo tempo, vence quem atacou. Depois do 20º turno de um lado, o cansaço apaga uma carta dele por turno (do monte e, sem monte, da mão), para nenhum duelo durar para sempre.
 - **Turno:** compra, fase principal (baixar, virar, mudar posição), batalha e fim. O primeiro ataque encerra a fase principal.
 - **Baixar:** em **ataque** (aberta, as habilidades de entrada disparam) ou **virada** (de costas, em defesa, nada dispara).
 - **Virar:** a partir do turno seguinte. A carta fica em ataque e as habilidades de entrada disparam.
@@ -26,7 +26,7 @@ A história além disso ainda será escrita.
 - **Foco:** +1 por turno, no máximo 2 (as duas velas). Arquivar uma carta da mão dá +1; com o foco cheio o jogo pede confirmação.
 - Cada carta é uma **lembrança**, com uma habilidade própria. Não há ciclo de vantagem.
 - **Lacunas** (custo 0, ataque 0, vida 1): os buracos na memória. Bloqueiam ou são arquivadas por foco.
-- Deck inicial: 5 lembranças e 15 Lacunas. Cada lembrança recuperada substitui uma Lacuna.
+- Deck inicial: 5 lembranças em duas cópias cada (10 cartas) e 10 Lacunas. Cada lembrança recuperada substitui uma Lacuna.
 - A mão inicial vem com pelo menos 2 lembranças.
 - Derrubar uma Lacuna não faz a carta evoluir.
 - Criatura recém-invocada só ataca no próximo turno do dono.
@@ -46,10 +46,30 @@ vencer uma sala, ao comprar na loja e quando a carta do Quill rasga. Fechar no m
 | O Gatuno | As lembranças que ele derruba vão para o fundo do monte dele. De vez em quando a mão tenta furtar uma carta sua da mesa: clique nela para dar um tapa. | Rápida; rola os dedos em onda e escorrega para o seu lado. |
 | O Faminto | nenhuma | Treme, fecha em garra, avança depressa e demora para soltar. |
 | O Desenterrado | A Gaveta III fica trancada para os dois. | Anda aos trancos, um dedo pende, outros se contraem; tapa pesado. |
-| A Nobre (última) | No primeiro turno ela abre a Sala do Tesouro, um terreno que não pode ser trocado. A cada 3 turnos dela, uma carta sua vira ouro: não faz nada e cai com um golpe. Vencida, ela oferece duas gemas e você fica com uma (por enquanto só enfeita a mesa). | Lenta e precisa, mínimo erguido, pousa a carta sem bater. |
+| A Mercenária (rara: 12% das salas de duelo da terceira fileira em diante) | A cada 2 turnos dela, um tiro de 1 na sua carta aberta de maior ataque. Baralho de ataque: Fang, Jolt, Gnash, Spite. Inspirada na Little Red Riding Hooded Mercenary. | Parada, de luva escura e faixas cinza com a barra do casaco vermelha; o indicador aperta um gatilho de vez em quando. No tiro, a mão sai da tela, volta segurando um revólver, atira (clarão, fumaça, cápsula, coice) e leva a arma embora. |
+| A Nobre (última) | No primeiro turno ela abre a Sala do Tesouro, um terreno que não pode ser trocado. A cada 5 turnos dela, uma carta sua vira ouro: não faz nada e cai com um golpe. Vencida, ela oferece duas gemas e você fica com uma (por enquanto só enfeita a mesa). | Lenta e precisa, mínimo erguido, pousa a carta sem bater. |
+
+A mão de cada rival também baixa as cartas do seu jeito (`_hand_places` e `_settle_card` em `scenes/battle/battle.gd`, pelo `style` da mão): o Menino finge duas vezes e a carta quica; o Gatuno passa rente à mesa sem parar; o Faminto arranca para o alto e bate forte; o Desenterrado desce em dois trancos e a carta raspa e assenta torta; a Nobre ergue a carta, mostra e a deixa pousar; a Mercenária baixa em linha reta, seca.
+
+Esquecer é um evento: a carta apagada sai do monte, a tinta borra e some até sobrar papel em branco (`forget` em `scenes/card/card.gdshader`) e o papel queima. A música acompanha o monte: quanto menos cartas, mais abafada e lenta (`scripts/audio/ambience.gd`), e um limitador no canal principal impede que muitos efeitos juntos estourem.
 
 Cada rival tem falas e voz próprias (`data/enemies/<id>.tres`) e uma mão (`data/hands/<id>.tres`: arte, juntas e
 movimento). Para uma mão nova: JPEG em fundo preto em `art/maos/fonte/`, rodar `python tools/maos/recortar_maos.py`.
+
+### Como cada rival joga
+A IA de `scripts/battle/enemy_ai.gd` tem uma base e um estilo por rival (`ai` em `data/enemies/*.tres`, ajustes em `EnemyAI.STYLES`):
+
+| Rival | Estilo | Na prática |
+|---|---|---|
+| Menino | impulsivo | baixa tudo aberto, às vezes esquece de atacar e às vezes ataca sem pensar; vai muito no monte |
+| Gatuno | oportunista | esconde metade das cartas e persegue as lembranças mais caras, que viram dele |
+| Faminto | voraz | baixa tudo aberto, aceita qualquer troca e vai direto no monte |
+| Desenterrado | muralha | fica em defesa, esconde cartas e só se levanta para um ataque que compensa, no máximo 3 por turno |
+| Nobre | dona do jogo | guarda as cartas baratas até a mão encher, abre com o terreno e só ataca sem pagar nada |
+| Mercenária | caçadora | baixa aberto e foca sempre a carta mais forte do adversário |
+
+Metas de vitória do jogador (simulador, `tests/sim_balance.gd`, que aceita nomes de rivais depois de `--`):
+Menino 80%, Gatuno 70%, Faminto 60%, Desenterrado 55%, Mercenária 50%, Nobre 45%.
 
 ## Mapa
 O tutorial leva ao mapa, que desce do alto: 6 fileiras de salas e o último rival. Três caminhos que se cruzam, sempre os mesmos
@@ -60,8 +80,8 @@ sala de novo ou recomeçar com um mapa novo.
 **Mercador:** vende 3 cartas por fragmentos; a comprada substitui um Husk. Você começa com 3 fragmentos e ganha 2 por
 combate (4 no difícil). Cartas fortes custam mais; um terreno custa 2.
 
-**Tesouro:** 2 por mapa, a partir da segunda fileira. Um baú pequeno (modelo 3D em `tools/bau/`) chega fechado; um clique
-abre a tampa. Dentro há 4 a 7 fragmentos, uma pedra ou um terreno, sempre o mesmo para a mesma semente e sala. O terreno fica
+**Tesouro:** 2 por mapa, a partir da segunda fileira. Um baú pequeno (modelo 3D em `art/bau/tripo/`, arrumado por `scenes/treasure/chest_model.gd`) chega já aberto,
+com uma sombra de contato na mesa. Dentro há 4 a 7 fragmentos, uma pedra ou um terreno, sempre o mesmo para a mesma semente e sala. O terreno fica
 encostado no fundo do baú (passe o mouse para vê-lo inteiro): **Levar** (substitui um Husk) ou **Passar** (ele queima). Sem Husk
 para trocar, o baú traz fragmentos. Terrenos só saem dos baús e do mercador, que sempre guarda um na última prateleira.
 As pedras são 3D em todo o jogo (`GemMesh`).
@@ -91,6 +111,13 @@ Cada monstro carrega uma emoção, mostrada na cor da carta. Os nomes são em in
 | Husk (lacuna) | husk | vazio | 0 | 0/1 | nenhuma |
 
 Por enquanto o retrato é um ponto de interrogação. Ilustrações finais: salvar em `art/cartas/<id>.png`, proporção quase quadrada (232x190); entram no lugar do ponto de interrogação.
+
+## Magias e armadilhas
+Cartas que não são criaturas e não vão para as gavetas. Custam foco como as outras. Saem das recompensas e do mercador.
+
+- **Magia** (ex.: Rascunho, custo 1: compre 2 cartas). Arraste sobre a mesa; o efeito vem na hora e a carta se gasta.
+- **Armadilha** (ex.: Pregos, custo 1: o ataque falha e quem atacou leva 2). Arraste para trás do seu monte: ela fica ali, virada ("ARMADA"), até uma carta do rival atacar. Só uma por jogador; passar o mouse mostra qual é.
+- A IA ainda não usa magias nem armadilhas (por isso o simulador de balanceamento as ignora).
 
 ## Terrenos
 Custo 1. Há um só em jogo, e o efeito vale para os dois lados.

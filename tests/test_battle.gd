@@ -97,8 +97,20 @@ func _test_evolves_after_two_turns() -> void:
 
 func _test_empty_deck_loses() -> void:
 	var battle := _new_battle()
+	battle.board.place(BattleManager.ENEMY, 0, Creature.new(load("res://data/cards/wick.tres")))
 	battle.burn(BattleManager.ENEMY, 99)
-	_check(battle.winner == BattleManager.PLAYER, "deck vazio perde")
+	_check(not battle.is_over(), "monte vazio, mas com carta na mesa, não perde")
+	battle.board.remove(BattleManager.ENEMY, 0)
+	battle.burn(BattleManager.ENEMY, 99)
+	_check(battle.winner == BattleManager.PLAYER, "sem monte e sem carta na mesa, perde, ainda que com cartas na mão")
+	# O esquecimento prefere as Lacunas.
+	var lost := 0
+	for trial in 300:
+		var pile := Deck.new([_card("husk"), _card("husk"), _card("husk"), _card("husk"), _card("husk"), _card("husk"), _card("husk"), _card("husk"), _card("wick"), _card("rust")])
+		for card in pile.burn(3):
+			if not card.is_gap:
+				lost += 1
+	_check(lost < 110, "as Lacunas são esquecidas primeiro (%d lembranças perdidas)" % lost)
 
 
 func _test_attack_report() -> void:
@@ -270,8 +282,10 @@ func _test_vault() -> void:
 	battle.essence[player] = 2
 	_check(not battle.can_play_terrain(player, 0), "o jogador não troca a sala")
 	battle.end_turn()
+	for i in 4:
+		battle.end_turn()
+	_check(not battle.board.get_creature(player, 1).gilded, "antes do quinto turno nada vira ouro")
 	battle.end_turn()
-	_check(not battle.board.get_creature(player, 1).gilded, "antes do terceiro turno nada vira ouro")
 	battle.end_turn()
 	var statue := battle.board.get_creature(player, 1)
 	_check(statue.gilded and statue.hp == 1 and statue.data.atk == 0, "a carta vira ouro")
@@ -394,20 +408,22 @@ func _test_bond() -> void:
 func _test_revive() -> void:
 	# Sem a carta, o monte vazio é derrota.
 	var plain := _new_battle()
+	plain.hands[BattleManager.PLAYER] = []
 	plain.burn(BattleManager.PLAYER, 99)
 	_check(plain.winner == BattleManager.ENEMY, "sem segunda vida, o monte vazio perde")
-	# Comprar a última carta não acaba o duelo; o turno seguinte sem monte, sim.
+	# Sem monte e sem carta na mesa perde, mesmo segurando cartas na mão.
 	var last := _new_battle()
 	var side := last.active
-	last.draw_cards(side, 99)
-	last.hands[side] = last.hands[side].slice(0, 1)
-	last.draw_cards(side, 99)
-	_check(not last.is_over(), "comprar a última carta não acaba o duelo")
+	last.board.place(side, 0, Creature.new(load("res://data/cards/wick.tres")))
 	last.decks[side] = Deck.new([])
 	last.end_turn()
-	_check(not last.is_over(), "o rival ainda joga o turno dele")
-	last.end_turn()
-	_check(last.winner == 1 - side, "começar o turno sem monte perde")
+	_check(not last.is_over(), "com carta na mesa, sem monte e com carta na mão, o duelo segue")
+	var held := _new_battle()
+	var holder_hand := held.active
+	held.decks[holder_hand] = Deck.new([])
+	_check(not held.hands[holder_hand].is_empty(), "o teste parte de uma mão cheia")
+	held.end_turn()
+	_check(held.winner == 1 - holder_hand, "sem monte e sem carta na mesa perde, mesmo com cartas na mão")
 	var empty := _new_battle()
 	var broke := empty.active
 	empty.decks[broke] = Deck.new([])
@@ -424,14 +440,42 @@ func _test_revive() -> void:
 	_check(not field.is_over(), "com carta na mesa, terminar o turno sem monte e sem mão não perde")
 	field.end_turn()
 	_check(not field.is_over(), "com carta na mesa, começar o turno sem monte não perde")
+	for i in 4:
+		field.end_turn()
+	_check(field.winner == 1 - holder, "mas três turnos seguidos sem monte, mesmo com carta na mesa, perdem")
+	field = _new_battle()
+	holder = field.active
+	field.board.place(holder, 0, Creature.new(load("res://data/cards/wick.tres")))
+	field.decks[holder] = Deck.new([])
+	field.hands[holder] = []
+	field.end_turn()
+	field.end_turn()
 	field.burn(holder, 1)
-	_check(field.winner == 1 - holder, "um golpe no monte vazio ainda decide")
+	_check(not field.is_over(), "um golpe no monte vazio não decide: ainda há carta na mesa")
+	# Quem derruba a última carta do outro lado vence.
+	var last_card := _new_battle()
+	var hunter := last_card.active
+	var prey := 1 - hunter
+	last_card.decks[prey] = Deck.new([])
+	last_card.hands[prey] = []
+	last_card.board.place(prey, 0, Creature.new(_card("husk")))
+	_put(last_card, hunter, 1, "maw")
+	last_card.attack(1, 0)
+	_check(last_card.winner == hunter, "derrubar a última carta da mesa, sem monte, vence o duelo")
+	# Um duelo parado não dura para sempre: o cansaço apaga uma carta por turno.
+	var tired := _new_battle()
+	for i in 120:
+		if tired.is_over():
+			break
+		tired.end_turn()
+	_check(tired.is_over(), "o cansaço acaba um duelo em que ninguém faz nada")
 	# Com a carta, rasga uma vez e o jogo continua com monte novo.
 	var saved := _new_battle()
 	var pool: Array = []
 	for i in 12:
 		pool.append(_card("wick"))
 	saved.revive_pool = pool
+	saved.hands[BattleManager.PLAYER] = []
 	var tears := [0]
 	saved.revived.connect(func(_side: int) -> void: tears[0] += 1)
 	saved.burn(BattleManager.PLAYER, 99)
@@ -495,6 +539,46 @@ func _test_rival_rules() -> void:
 	for i in 6:
 		tide.end_turn()
 	_check(rises[0] == 1, "a maré sobe a cada 3 turnos do rival")
+
+	var snare := _new_battle()
+	var me := snare.active
+	var foe := 1 - me
+	snare.hands[me] = [load("res://data/cards/pregos.tres"), load("res://data/cards/rascunho.tres"), load("res://data/cards/pregos.tres")]
+	snare.essence[me] = 5
+	_check(snare.can_arm(me, 0) and not snare.can_play(me, 0, 0) and not snare.can_cast(me, 0), "armadilha se arma, não vai para gaveta nem se usa como magia")
+	_check(snare.arm(me, 0) and snare.traps[me] != null and snare.essence[me] == 4, "armar gasta o foco e guarda a carta")
+	_check(not snare.can_arm(me, 1) and not snare.can_arm(me, 0), "só uma armadilha por jogador")
+	var before_hand: int = snare.hands[me].size()
+	_check(snare.cast(me, 0) and snare.hands[me].size() == before_hand - 1 + 2 and snare.essence[me] == 3, "a magia se usa na hora e compra 2")
+	snare.end_turn()
+	var attacker := _put(snare, foe, 0, "loom")
+	var guarded := _put(snare, me, 0, "wick")
+	var report := snare.attack(0, 0)
+	_check(report["negated"] and guarded.hp == guarded.data.hp, "a armadilha faz o ataque falhar")
+	_check(attacker.hp == attacker.data.hp - 2 and snare.traps[me] == null, "quem atacou leva 2 e a armadilha se gasta")
+
+	var patient := _new_battle()
+	var owner := patient.active
+	patient.hands[owner] = [load("res://data/cards/pregos.tres")]
+	patient.essence[owner] = 2
+	patient.arm(owner, 0)
+	patient.end_turn()
+	_put(patient, 1 - owner, 0, "loom")
+	_put(patient, owner, 0, "wick")
+	patient.hold_trap = true
+	var passed := patient.attack(0, 0)
+	_check(not passed["negated"] and patient.traps[owner] != null and passed["damage"] > 0, "deixar passar mantém a armadilha armada")
+
+	var hunter := _new_battle()
+	hunter.rule = &"cacada"
+	var weak := _put(hunter, BattleManager.PLAYER, 0, "wick")
+	var strong := _put(hunter, BattleManager.PLAYER, 1, "loom")
+	var hidden := _put(hunter, BattleManager.PLAYER, 2, "spite")
+	hidden.face_down = true
+	for i in 4:
+		hunter.end_turn()
+	_check(strong.hp == strong.data.hp - 1, "a Mercenária atira na carta aberta mais forte a cada 2 turnos")
+	_check(weak.hp == weak.data.hp and hidden.hp == hidden.data.hp, "as outras cartas não levam tiro")
 
 
 func _test_forecast() -> void:

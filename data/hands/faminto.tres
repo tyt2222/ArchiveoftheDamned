@@ -2,10 +2,14 @@
 
 [ext_resource type="Script" path="res://scripts/data/hand_profile.gd" id="1"]
 [ext_resource type="Texture2D" path="res://art/maos/faminto.png" id="2"]
+[ext_resource type="PackedScene" path="res://art/maos/faminto3d/faminto.glb" id="3"]
+[ext_resource type="JSON" path="res://art/maos/faminto3d/juntas.json" id="4"]
 
 [resource]
 script = ExtResource("1")
 texture = ExtResource("2")
+model = ExtResource("3")
+joints_3d = ExtResource("4")
 arm_base = Vector2(440, 150)
 wrist = Vector2(505, 1060)
 tip = Vector2(531, 1645)

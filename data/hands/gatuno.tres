@@ -2,15 +2,20 @@
 
 [ext_resource type="Script" path="res://scripts/data/hand_profile.gd" id="1"]
 [ext_resource type="Texture2D" path="res://art/maos/gatuno.png" id="2"]
+[ext_resource type="PackedScene" path="res://art/maos/gatuno3d/gatuno.glb" id="3"]
+[ext_resource type="JSON" path="res://art/maos/gatuno3d/juntas.json" id="4"]
 
 [resource]
 script = ExtResource("1")
+model = ExtResource("3")
+joints_3d = ExtResource("4")
 texture = ExtResource("2")
 arm_base = Vector2(430, 150)
 wrist = Vector2(504, 1060)
 tip = Vector2(531, 1645)
 joints = PackedVector2Array(675, 1250, 728, 1308, 775, 1362, 592, 1335, 622, 1465, 652, 1595, 515, 1340, 522, 1478, 531, 1645, 434, 1338, 421, 1455, 415, 1595, 362, 1305, 326, 1388, 309, 1495)
 style = &"gatuno"
+model_scale = 1.15
 move_stiffness = 190.0
 move_damping = 26.0
 tempo = 0.72

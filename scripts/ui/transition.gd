@@ -18,7 +18,7 @@ func _ready() -> void:
 
 
 func to(path: String) -> void:
-	_run(func() -> void: get_tree().change_scene_to_file(path))
+	_run(func() -> void: get_tree().change_scene_to_file(TableStage.route(path)))
 
 
 func reload() -> void:

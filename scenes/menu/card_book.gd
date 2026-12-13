@@ -562,7 +562,7 @@ func _draw_card_notes() -> void:
 			about = " ".join(parts)
 	var side := Vector2(200, 600) # entre a seta da esquerda e a da direita
 	_notes.draw_multiline_string(text, side, about, HORIZONTAL_ALIGNMENT_LEFT, 420, Idioma.fit_lines(text, about, 420, 17, 3), 3, UiStyle.INK)
-	if entry["known"] and not card.is_terrain:
+	if entry["known"] and not card.is_special():
 		var stats := Idioma.t("Ataque %d · Vida %d · Velas %d") % [card.atk, card.hp, card.cost]
 		_notes.draw_string(UiStyle.typed_font(), Vector2(670, 598), stats, HORIZONTAL_ALIGNMENT_LEFT, 400, 18, UiStyle.INK)
 

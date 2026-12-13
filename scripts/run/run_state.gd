@@ -6,7 +6,7 @@ const SHOP_SLOTS := 3
 const REWARDS := ["wick", "rust", "slump", "maw", "creak", "lurk", "shriek", "drip",
 		"knot", "chime", "gnash", "moth", "wail", "dusk",
 		"pebble", "clam", "fang", "bellow", "oaf", "loom", "mope",
-		"thorn", "murmur", "jolt", "gloom", "pry", "quake", "spite", "tether"]
+		"thorn", "murmur", "jolt", "gloom", "pry", "quake", "spite", "tether", "rascunho", "pregos"]
 # Terrenos só se acham nos baús do tesouro e no mercador.
 const TERRAINS := ["fogueira", "porao", "jardim", "goteira"]
 const CARDS_DIR := "res://data/cards/"
@@ -27,10 +27,10 @@ const ENDLESS_FRAGMENTS := 6 # o que se ganha ao descer mais uma volta
 const SAVE_FILE := "user://run.save"
 # O que vai para o arquivo além do baralho.
 const SAVED := ["active", "map_seed", "node", "cleared", "fragments", "defeated", "sold", "quill", "quill_torn", "quill_pos", "quill_turn", "candle_spots", "known_rules", "gems", "gem_spots", "loop"]
-# Ele acorda quase sem nada: 5 lembranças e 15 buracos.
+# Ele acorda com 5 lembranças, duas cópias de cada, e só 10 buracos: menos Husks a cada compra.
 const STARTER := {
-	"rust": 1, "wick": 1, "slump": 1,
-	"maw": 1, "creak": 1, "husk": 15,
+	"rust": 2, "wick": 2, "slump": 2,
+	"maw": 2, "creak": 2, "husk": 10,
 }
 const ENEMIES := [
 	"res://data/enemies/menino.tres",
@@ -38,6 +38,8 @@ const ENEMIES := [
 	"res://data/enemies/faminto.tres",
 	"res://data/enemies/desenterrado.tres",
 	"res://data/enemies/nobre.tres",
+	"res://data/enemies/mercenaria.tres",
+	"res://data/enemies/generico.tres",
 ]
 
 var deck: Array = []
@@ -126,7 +128,7 @@ func empowered(cards: Array) -> Array:
 
 
 func _stronger(card: CardData) -> CardData:
-	if card.is_gap or card.is_terrain:
+	if card.is_gap or card.is_special():
 		return card
 	var out: CardData = card.duplicate()
 	out.hp += loop
@@ -142,7 +144,7 @@ func _stronger(card: CardData) -> CardData:
 
 # Só lembranças aceitam pedra, e uma só.
 static func can_set_gem(card: CardData) -> bool:
-	return not card.is_gap and not card.is_terrain and card.gem == &""
+	return not card.is_gap and not card.is_special() and card.gem == &""
 
 
 # A cópia da carta com a pedra cravada; a forma evoluída herda a pedra.
@@ -255,10 +257,14 @@ func current_enemy() -> EnemyData:
 
 # O jogador já viu este rival usar a habilidade? Sem habilidade, não há o que esconder.
 func knows(enemy: EnemyData) -> bool:
+	if enemy.generic:
+		return false
 	return enemy.rule == &"" or known_rules.has(String(enemy.rule))
 
 
 func learn(enemy: EnemyData) -> void:
+	if enemy.generic:
+		return
 	if not knows(enemy):
 		known_rules.append(String(enemy.rule))
 		autosave()
@@ -344,7 +350,7 @@ func add_fragments(amount: int) -> void:
 
 # Quanto uma lembrança pesa na balança: as mais fortes e caras pesam mais.
 static func price_of(card: CardData) -> int:
-	if card.is_terrain:
+	if card.is_special():
 		return 2
 	return clampi(card.cost + int(round((card.atk + card.hp) / 3.0)), 1, 5)
 

@@ -1,31 +1,35 @@
 [gd_resource type="Resource" script_class="EnemyData" format=3]
 
-[ext_resource type="Resource" path="res://data/cards/loom.tres" id="loom"]
-[ext_resource type="Resource" path="res://data/cards/clam.tres" id="clam"]
-[ext_resource type="Resource" path="res://data/cards/tether.tres" id="tether"]
 [ext_resource type="Resource" path="res://data/cards/knot.tres" id="knot"]
 [ext_resource type="Resource" path="res://data/cards/wick.tres" id="wick"]
 [ext_resource type="Resource" path="res://data/cards/slump.tres" id="slump"]
 [ext_resource type="Resource" path="res://data/cards/maw.tres" id="maw"]
-[ext_resource type="Resource" path="res://data/cards/chime.tres" id="chime"]
+[ext_resource type="Resource" path="res://data/cards/gnash.tres" id="gnash"]
 [ext_resource type="Resource" path="res://data/cards/porao.tres" id="porao"]
+[ext_resource type="Resource" path="res://data/cards/jolt.tres" id="jolt"]
+[ext_resource type="Resource" path="res://data/cards/tether.tres" id="tether"]
+[ext_resource type="Resource" path="res://data/cards/loom.tres" id="loom"]
+[ext_resource type="Resource" path="res://data/cards/gloom.tres" id="gloom"]
+[ext_resource type="Resource" path="res://data/cards/thorn.tres" id="thorn"]
+[ext_resource type="Resource" path="res://data/cards/bellow.tres" id="bellow"]
+[ext_resource type="Resource" path="res://data/cards/spite.tres" id="spite"]
 [ext_resource type="Resource" path="res://data/cards/husk.tres" id="husk"]
 [ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/hands/desenterrado.tres" id="hand"]
-[ext_resource type="Texture2D" path="res://art/fundo/rivais/mossy_rock.jpg" id="bg0"]
-[ext_resource type="Texture2D" path="res://art/fundo/rivais/worn_mossy_plasterwall.jpg" id="bg1"]
-[ext_resource type="Texture2D" path="res://art/fundo/rivais/blue_plaster_weathered.jpg" id="bg2"]
+[ext_resource type="Texture2D" path="res://art/fundo/rivais/excavated_soil_wall.jpg" id="bg0"]
+[ext_resource type="Texture2D" path="res://art/fundo/rivais/mossy_rock.jpg" id="bg2"]
 
 [resource]
 script = ExtResource("1")
 title = "O Desenterrado"
+ai = &"desenterrado"
 rule = &"trancada"
 rule_text = "A Gaveta III está trancada para os dois."
-backgrounds = [ExtResource("bg0"), ExtResource("bg1"), ExtResource("bg2")]
+backgrounds = [ExtResource("bg0"), ExtResource("bg2")]
 table_shadow = Color(0.035, 0.09, 0.1, 1)
 table_mid = Color(0.17, 0.39, 0.41, 1)
 table_high = Color(0.68, 0.75, 0.62, 1)
-cards = [ExtResource("knot"), ExtResource("knot"), ExtResource("wick"), ExtResource("wick"), ExtResource("slump"), ExtResource("maw"), ExtResource("chime"), ExtResource("porao"), ExtResource("clam"), ExtResource("tether"), ExtResource("loom"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
+cards = [ExtResource("knot"), ExtResource("knot"), ExtResource("wick"), ExtResource("wick"), ExtResource("slump"), ExtResource("maw"), ExtResource("gnash"), ExtResource("porao"), ExtResource("jolt"), ExtResource("tether"), ExtResource("loom"), ExtResource("gloom"), ExtResource("thorn"), ExtResource("bellow"), ExtResource("spite"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
 hand = ExtResource("hand")
 voice = 5
 lines = {

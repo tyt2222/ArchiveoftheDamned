@@ -1,0 +1,2 @@
+Modelo 3D do baú da sala do tesouro (69 peças, texturas embutidas), fornecido pelo autor do jogo.
+O arquivo foi descomprimido (meshopt e quantização) para o Godot importar; as peças são arrumadas em scenes/treasure/chest_model.gd.

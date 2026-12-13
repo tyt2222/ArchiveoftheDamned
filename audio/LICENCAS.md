@@ -24,3 +24,5 @@ A carta destruída (derrubar) é uma mistura dos sons de golpe, papel rasgando e
 Os sons de água e fogo (agua, fogo, labareda, ambiente_agua, ambiente_fogo) foram gerados para o jogo por `tools/gerar_sons_terrenos.py`.
 
 `derrota` continua gerados por código (ver `scripts/audio/sfx.gd`).
+
+Os efeitos com pico acima de -1 dBFS (golpes, ataques, tiros, carimbos e outros) passaram por um limitador e ganharam entrada e saída suaves de poucos milissegundos, para não estourarem nem estalarem ao tocar juntos.

@@ -7,18 +7,22 @@ const GAMES := 600
 const TURN_LIMIT := 200
 const Run := preload("res://scripts/run/run_state.gd")
 # [rival, lembranças que o jogador já recuperou quando o enfrenta, meta de vitória]
-const STAGES := [["menino", 0, 80], ["gatuno", 1, 70], ["faminto", 2, 60], ["desenterrado", 3, 55], ["nobre", 4, 45]]
+const STAGES := [["menino", 0, 80], ["gatuno", 1, 70], ["faminto", 2, 60], ["desenterrado", 3, 55], ["nobre", 4, 45], ["mercenaria", 3, 50]]
 
 
 func _init() -> void:
 	print("rival          cartas  vitórias  meta   turnos")
+	# Com nomes de rivais depois de "--", mede só esses.
+	var only := Array(OS.get_cmdline_user_args()).filter(func(arg: String) -> bool: return arg != "cartas")
 	for stage in STAGES:
+		if not only.is_empty() and not only.has(stage[0]):
+			continue
 		var result := _measure(stage[0], stage[1], [])
 		print("%-14s %6d %8d%% %4d%% %8.1f" % [stage[0], stage[1], result[0], stage[2], result[1]])
 	if "cartas" in OS.get_cmdline_user_args():
 		print("\ncarta        2 cópias no baralho inicial: média contra os 5 rivais")
 		print("(nenhuma)    %d%%" % _average([]))
-		for id in Run.REWARDS:
+		for id in _creatures():
 			print("%-12s %d%%" % [id, _average([id, id])])
 	quit()
 
@@ -39,6 +43,7 @@ func _measure(rival: String, rewards: int, extra: Array) -> Array:
 		seed(game * 7919 + 13)
 		var battle := BattleManager.new()
 		battle.rule = enemy.rule
+		battle.ai_style = enemy.ai
 		battle.vault = enemy.vault
 		battle.start(_player_deck(rewards, extra), enemy.cards)
 		for turn in TURN_LIMIT:
@@ -64,8 +69,14 @@ func _player_deck(rewards: int, extra: Array) -> Array:
 			deck.append(load(Run.CARDS_DIR + id + ".tres"))
 	var added: Array = extra.duplicate()
 	for i in rewards:
-		added.append(Run.REWARDS[randi() % Run.REWARDS.size()])
+		var creatures := _creatures()
+		added.append(creatures[randi() % creatures.size()])
 	for id in added:
 		var gap := deck.find_custom(func(card: CardData) -> bool: return card.is_gap)
 		deck[gap] = load(Run.CARDS_DIR + id + ".tres")
 	return deck
+
+
+# A IA ainda não usa magia nem armadilha: as recompensas dessas cartas ficam de fora da simulação.
+static func _creatures() -> Array:
+	return Run.REWARDS.filter(func(id: String) -> bool: return not load(Run.CARDS_DIR + id + ".tres").is_special())

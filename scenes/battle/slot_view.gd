@@ -44,4 +44,7 @@ func _draw() -> void:
 	var lines := Idioma.t(text).split("\n")
 	for i in lines.size():
 		var y := size.y / 2 + (i - (lines.size() - 1) / 2.0) * 20 + 5
-		draw_string(font, Vector2(0, y), lines[i], HORIZONTAL_ALIGNMENT_CENTER, size.x, Idioma.fit(font, lines[i], size.x - 6, 19), color)
+		var fitted := Idioma.fit(font, lines[i], size.x - 6, 19)
+		# Um contorno de papel escuro por baixo: o nome continua legível sobre qualquer madeira, tecido ou terreno.
+		draw_string_outline(font, Vector2(0, y), lines[i], HORIZONTAL_ALIGNMENT_CENTER, size.x, fitted, 5, Color(0.08, 0.05, 0.03, 0.85))
+		draw_string(font, Vector2(0, y), lines[i], HORIZONTAL_ALIGNMENT_CENTER, size.x, fitted, color.lightened(0.12))

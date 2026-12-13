@@ -1,30 +1,37 @@
 [gd_resource type="Resource" script_class="EnemyData" format=3]
 
-[ext_resource type="Resource" path="res://data/cards/pry.tres" id="pry"]
 [ext_resource type="Resource" path="res://data/cards/rust.tres" id="rust"]
 [ext_resource type="Resource" path="res://data/cards/wick.tres" id="wick"]
 [ext_resource type="Resource" path="res://data/cards/creak.tres" id="creak"]
 [ext_resource type="Resource" path="res://data/cards/knot.tres" id="knot"]
 [ext_resource type="Resource" path="res://data/cards/moth.tres" id="moth"]
 [ext_resource type="Resource" path="res://data/cards/shriek.tres" id="shriek"]
+[ext_resource type="Resource" path="res://data/cards/pry.tres" id="pry"]
+[ext_resource type="Resource" path="res://data/cards/lurk.tres" id="lurk"]
+[ext_resource type="Resource" path="res://data/cards/thorn.tres" id="thorn"]
+[ext_resource type="Resource" path="res://data/cards/chime.tres" id="chime"]
+[ext_resource type="Resource" path="res://data/cards/gnash.tres" id="gnash"]
+[ext_resource type="Resource" path="res://data/cards/wail.tres" id="wail"]
+[ext_resource type="Resource" path="res://data/cards/loom.tres" id="loom"]
+[ext_resource type="Resource" path="res://data/cards/gloom.tres" id="gloom"]
 [ext_resource type="Resource" path="res://data/cards/husk.tres" id="husk"]
 [ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/hands/gatuno.tres" id="hand"]
-[ext_resource type="Texture2D" path="res://art/fundo/rivais/decrepit_wallpaper.jpg" id="bg0"]
-[ext_resource type="Texture2D" path="res://art/fundo/rivais/peeling_painted_wall.jpg" id="bg1"]
-[ext_resource type="Texture2D" path="res://art/fundo/rivais/brown_leather.jpg" id="bg2"]
+[ext_resource type="Texture2D" path="res://art/fundo/rivais/hessian_380.jpg" id="bg0"]
+[ext_resource type="Texture2D" path="res://art/fundo/rivais/wool_boucle.jpg" id="bg1"]
 
 [resource]
 script = ExtResource("1")
 title = "O Gatuno"
+ai = &"gatuno"
 steals = true
 rule = &"colecionador"
 rule_text = "As lembranças que ele derruba vão para o monte dele."
-backgrounds = [ExtResource("bg0"), ExtResource("bg1"), ExtResource("bg2")]
+backgrounds = [ExtResource("bg0"), ExtResource("bg1")]
 table_shadow = Color(0.1, 0.035, 0.045, 1)
 table_mid = Color(0.45, 0.15, 0.15, 1)
 table_high = Color(0.8, 0.57, 0.4, 1)
-cards = [ExtResource("rust"), ExtResource("wick"), ExtResource("creak"), ExtResource("knot"), ExtResource("moth"), ExtResource("shriek"), ExtResource("husk"), ExtResource("pry"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
+cards = [ExtResource("rust"), ExtResource("wick"), ExtResource("creak"), ExtResource("knot"), ExtResource("moth"), ExtResource("shriek"), ExtResource("pry"), ExtResource("lurk"), ExtResource("thorn"), ExtResource("chime"), ExtResource("gnash"), ExtResource("wail"), ExtResource("loom"), ExtResource("gloom"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
 hand = ExtResource("hand")
 voice = 2
 lines = {

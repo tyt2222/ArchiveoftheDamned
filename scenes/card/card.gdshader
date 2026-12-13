@@ -13,12 +13,20 @@ uniform float tear_cut = 0.0; // até onde a fenda já desceu (0 = carta inteira
 uniform float tear_slant = 0.5;
 uniform float tear_seed = 0.0;
 uniform float blur = 0.0; // 1 = lembrança ainda fora de foco
+uniform float forget = 0.0; // 1 = a tinta já se desfez e a carta virou papel em branco
 uniform float gold = 0.0; // quanto da carta já virou ouro, de baixo para cima
 uniform float jewel = 0.0; // 1 = há uma pedra cravada na carta
 uniform vec3 jewel_tone : source_color = vec3(0.5, 0.1, 0.15);
 
 const float GROW = 1.3;
 const float DISTANCE = 900.0;
+
+// Luz dinâmica: o cursor e as velas acendem o relevo da arte (a tinta fica afundada no papel).
+global uniform vec2 light_mouse;
+global uniform vec2 light_candle;
+uniform vec3 local_light = vec3(0.0); // luz própria (x, y da tela; z > 0 liga): a lupa fica longe do cursor de verdade
+uniform float relief = 1.0; // 0 desliga a luz dinâmica
+uniform float thickness = 16.0; // espessura do maço de papel, em pixels da carta; 0 = carta chata
 
 varying vec4 tint;
 
@@ -72,7 +80,37 @@ void fragment() {
 			discard; // a fenda: aparece o que está embaixo
 		}
 	}
-	if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
+	bool side = false;
+	vec3 side_color = vec3(0.0);
+	bool inside = uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0;
+	// Espessura: o contorno da carta (inclusive a borda rasgada) é empurrado para dentro, em fatias.
+	// Se a face não está aqui mas uma fatia mais funda está, o raio entrou pela lateral do maço.
+	if (thickness > 0.0 && tear_cut <= 0.0 && burn <= 0.0 && gold <= 0.0 && (!inside || texture(TEXTURE, uv).a < 0.5)) {
+		for (int k = 1; k <= 10; k++) {
+			float depth = float(k) / 10.0;
+			float t_k = (thickness * depth - dot(eye, normal)) / dot(ray, normal);
+			vec3 hit_k = eye + ray * t_k;
+			vec2 uv_k = vec2(dot(hit_k, right), dot(hit_k, down)) / card_size + 0.5;
+			if (uv_k.x >= 0.0 && uv_k.x <= 1.0 && uv_k.y >= 0.0 && uv_k.y <= 1.0 && texture(TEXTURE, uv_k).a >= 0.5) {
+				vec2 px = 2.0 / vec2(textureSize(TEXTURE, 0));
+				// Para que lado a borda olha: de dentro do papel para fora.
+				vec2 outward = -vec2(texture(TEXTURE, uv_k + vec2(px.x, 0.0)).a - texture(TEXTURE, uv_k - vec2(px.x, 0.0)).a, texture(TEXTURE, uv_k + vec2(0.0, px.y)).a - texture(TEXTURE, uv_k - vec2(0.0, px.y)).a);
+				vec3 rim = texture(TEXTURE, clamp(uv_k + normalize(outward + 0.0001) * -px * 3.0, vec2(0.0), vec2(1.0))).rgb;
+				float pages = 0.5 + 0.5 * sin(depth * 28.0 + noise(vec2(depth * 9.0, uv_k.x * 5.0 + uv_k.y * 5.0)) * 2.0);
+				vec3 stack = mix(vec3(0.66, 0.58, 0.44), vec3(0.92, 0.86, 0.72), pages);
+				vec3 edge_color = mix(rim * 0.8, stack, 0.5) * (1.0 - depth * 0.25);
+				edge_color = mix(edge_color, jewel_tone * (0.55 + 0.45 * pages) + 0.05, jewel * 0.75);
+				// A lateral que olha para a luz do cursor fica mais clara.
+				vec2 to_light = normalize(light_mouse - SCREEN_UV * vec2(1280.0, 720.0) + 0.0001);
+				float facing = 0.72 + 0.28 * dot(normalize(outward + 0.0001), to_light);
+				side = true;
+				side_color = edge_color * facing;
+				uv = clamp(uv, 0.0, 1.0);
+				break;
+			}
+		}
+	}
+	if (!inside && !side) {
 		discard;
 	}
 	vec4 color = texture(TEXTURE, uv);
@@ -85,6 +123,25 @@ void fragment() {
 			sum += texture(TEXTURE, uv + vec2(cos(angle), sin(angle) * 0.714) * reach);
 		}
 		color = sum / 32.0;
+	}
+
+	// Esquecida: a tinta borra, escorre e some de baixo para cima, deixando só o papel em branco.
+	if (forget > 0.0) {
+		float lum_f = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+		float sat_f = max(max(color.r, color.g), color.b) - min(min(color.r, color.g), color.b);
+		float ink_f = clamp((1.0 - smoothstep(0.32, 0.64, lum_f)) + smoothstep(0.1, 0.4, sat_f), 0.0, 1.0);
+		vec3 smear = vec3(0.0);
+		for (int i = 0; i < 8; i++) {
+			float a_f = float(i) * 0.7854;
+			smear += texture(TEXTURE, uv + vec2(cos(a_f), sin(a_f) * 0.714 + 0.35) * 0.02 * forget).rgb;
+		}
+		smear /= 8.0;
+		float spread = noise(uv * vec2(5.0, 7.0)) * 0.5 + noise(uv * vec2(19.0, 25.0)) * 0.22;
+		float gone = smoothstep(0.0, 0.2, forget * 1.6 - spread - (1.0 - uv.y) * 0.25);
+		vec3 paper_f = vec3(0.86, 0.78, 0.6) * (0.94 + 0.06 * noise(uv * vec2(90.0, 120.0)));
+		vec3 bleed = mix(color.rgb, smear * 1.12, smoothstep(0.0, 0.35, forget));
+		color.rgb = mix(color.rgb, mix(bleed, paper_f, gone), ink_f);
+		color.rgb = mix(color.rgb, color.rgb * vec3(1.04, 1.0, 0.92) + 0.03, forget * 0.35);
 	}
 
 	// Virando ouro: o metal sobe pela carta com a borda derretida e incandescente.
@@ -132,6 +189,34 @@ void fragment() {
 		color.rgb = mix(color.rgb, crystal, rim * 0.95 * jewel);
 		color.rgb = mix(color.rgb, bright, line * 0.8 * jewel);
 		color.rgb += mix(bright, vec3(1.0), 0.45) * shine * 0.38 * jewel;
+	}
+
+	// Relevo: o brilho da arte vira altura, e a inclinação da carta gira as normais junto com ela.
+	if (relief > 0.0) {
+		vec2 texel = 1.0 / vec2(textureSize(TEXTURE, 0));
+		float h_l = dot(texture(TEXTURE, uv - vec2(texel.x * 1.5, 0.0)).rgb, vec3(0.299, 0.587, 0.114));
+		float h_r = dot(texture(TEXTURE, uv + vec2(texel.x * 1.5, 0.0)).rgb, vec3(0.299, 0.587, 0.114));
+		float h_u = dot(texture(TEXTURE, uv - vec2(0.0, texel.y * 1.5)).rgb, vec3(0.299, 0.587, 0.114));
+		float h_d = dot(texture(TEXTURE, uv + vec2(0.0, texel.y * 1.5)).rgb, vec3(0.299, 0.587, 0.114));
+		vec2 fibre = vec2(noise(uv * vec2(180.0, 250.0)), noise(uv * vec2(180.0, 250.0) + 17.0)) - 0.5;
+		vec3 bump = normalize(-normal + right * ((h_l - h_r) * 3.0 + fibre.x * 0.25) + down * ((h_u - h_d) * 3.0 + fibre.y * 0.25));
+		vec2 here = SCREEN_UV * vec2(1280.0, 720.0);
+		vec3 gain = vec3(0.0);
+		// O cursor: uma luz branca fria, perto da mesa.
+		vec3 to_mouse = vec3((local_light.z > 0.0 ? local_light.xy : light_mouse) - here, -95.0);
+		float near_m = 1.0 / (1.0 + pow(length(to_mouse.xy) / 170.0, 2.0));
+		vec3 lm = normalize(to_mouse);
+		float diff_m = max(dot(bump, -lm * vec3(-1.0, -1.0, 1.0)), 0.0);
+		gain += vec3(0.95, 0.97, 1.0) * (diff_m * 0.3 + pow(max(dot(reflect(lm, bump), vec3(0.0, 0.0, 1.0)), 0.0), 22.0) * (0.2 + 0.7 * jewel)) * near_m * 0.8;
+		// As velas: calor alaranjado que tremula.
+		vec3 to_candle = vec3(light_candle - here, -110.0);
+		float flame = 0.85 + 0.15 * sin(TIME * 9.0 + sin(TIME * 23.0) * 2.0);
+		float near_c = flame / (1.0 + pow(length(to_candle.xy) / 300.0, 2.0));
+		vec3 lc = normalize(to_candle);
+		float diff_c = max(dot(bump, -lc * vec3(-1.0, -1.0, 1.0)), 0.0);
+		gain += vec3(1.0, 0.68, 0.38) * diff_c * 0.55 * near_c;
+		// Sem luz por perto, a carta fica um pouco mais baixa; com ela, o relevo aparece sem clarear o papel.
+		color.rgb = color.rgb * (0.9 + gain * 0.7 * relief) + gain * 0.05 * relief * color.a;
 	}
 
 	// A face que se afasta da luz escurece um pouco.
@@ -185,4 +270,7 @@ void fragment() {
 		}
 	}
 	COLOR = color * tint;
+	if (side) {
+		COLOR = vec4(side_color, 1.0) * tint;
+	}
 }

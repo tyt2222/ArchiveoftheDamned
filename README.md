@@ -6,7 +6,7 @@ lembrança que virou monstro, e o seu baralho é tudo o que ainda resta na sua m
 ## O que tem no jogo
 
 - Duelos em três gavetas por lado, com cartas em ataque, defesa ou viradas para baixo.
-- O baralho é a vida: quem fica sem cartas no monte perde.
+- O duelo acaba quando um lado fica sem cartas no monte e na mesa (a mão não conta); golpes no monte apagam cartas, de preferência as Lacunas.
 - 14 monstros, 4 terrenos e as Lacunas, os buracos na memória.
 - Um terreno por vez na mesa, valendo para os dois lados.
 - Cinco rivais, cada um com mão, voz e, alguns, uma regra própria.
@@ -82,7 +82,8 @@ Para mandar a alguém, compacte o `.exe` em um `.zip`.
 - **Habilidade:** um script novo em `scripts/data/` que estende `Effect`.
 - **Texto novo:** escreva em português no código (com `Idioma.t("...")` se for desenhado à mão ou tiver
   `%d`/`%s`) e acrescente uma linha em `translations/textos.csv`. Se usar um ideograma novo, rode
-  `tools/preparar_fontes.py`.
+  `tools/preparar_fontes.py`. Para trocar a redação em português sem mexer no código, preencha a coluna
+  `pt` dessa linha: ela vale no lugar do texto do código (vazia, vale o próprio texto).
 - **Ilustração de carta:** `art/cartas/<id>.png`, proporção 232x190.
 - **Mão de rival:** JPEG em fundo preto em `art/maos/fonte/` e `python tools/maos/recortar_maos.py`
   (precisa do Pillow).

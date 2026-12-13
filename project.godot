@@ -1,3 +1,11 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
 config_version=5
 
 [application]
@@ -5,8 +13,8 @@ config_version=5
 config/name="Archive of the Damned"
 config/version="0.1.0"
 run/main_scene="res://scenes/menu/menu.tscn"
-config/icon="res://art/logo/icone.png"
 config/features=PackedStringArray("4.7")
+config/icon="res://art/logo/icone.png"
 
 [autoload]
 
@@ -15,19 +23,30 @@ Settings="*res://scripts/ui/settings_menu.gd"
 Transition="*res://scripts/ui/transition.gd"
 FinalLook="*res://scripts/ui/final_look.gd"
 Pointer="*res://scripts/ui/pointer.gd"
+CardLight="*res://scripts/ui/card_light.gd"
 
 [display]
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
-window/stretch/aspect="keep"
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://translations/textos.en.translation", "res://translations/textos.es.translation", "res://translations/textos.ru.translation", "res://translations/textos.zh_CN.translation")
+locale/translations=PackedStringArray("res://translations/textos.en.translation", "res://translations/textos.es.translation", "res://translations/textos.ru.translation", "res://translations/textos.zh_CN.translation", "res://translations/textos.pt.translation")
 locale/fallback="pt"
 
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
+
+[shader_globals]
+
+light_mouse={
+"type": "vec2",
+"value": Vector2(640, 300)
+}
+light_candle={
+"type": "vec2",
+"value": Vector2(-1000, -1000)
+}

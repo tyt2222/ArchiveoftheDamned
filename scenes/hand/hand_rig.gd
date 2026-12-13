@@ -5,6 +5,8 @@ extends Node2D
 # A arte, as juntas e o jeito de se mexer vêm do HandProfile.
 const SHADOW := preload("res://scenes/hand/hand_shadow.gdshader")
 const SHADOW_OFFSET := Vector2(38, 48) # na tela, com a mão na altura normal
+const SHADOW_LENGTH := 0.5 # fração do deslocamento original: a sombra fica mais colada à mão
+const SHADOW_RISE := 0.6 # quanto a altura da mão afasta a sombra (1 era o valor original)
 const CELL := 24.0
 # Distância do fim do braço até a ponta dos dedos: a mão nunca desce mais que isso.
 const ARM_LENGTH := 1635.0
@@ -21,6 +23,7 @@ var _next_drum := 4.0
 var _mesh: Polygon2D
 var _pointer: Sprite2D
 var _dark := ShaderMaterial.new()
+var _lamps: Array = [] # luzes do duelo, em coordenadas de tela: {at, radius, strength, tint}
 var _shadow_mesh: Polygon2D
 var _shadow_pointer: Sprite2D
 var _bones: Array = [] # dois ossos por dedo: [base, meio]
@@ -42,6 +45,8 @@ var _hop := 0.0 # pulinho: sai da mesa
 var _episode_wait := 2.5
 var _episode_time := -1.0
 var _episode_count := 0
+var _tic_turn: Array = [0.0, 0.0, 0.0, 0.0, 0.0] # o tique suavizado
+var _tic_bend: Array = [0.0, 0.0, 0.0, 0.0, 0.0]
 
 
 func _ready() -> void:
@@ -165,6 +170,11 @@ func _distance(point: Vector2, from: Vector2, to: Vector2) -> float:
 
 
 # Tapa na mesa ao largar uma carta: a mão achata, a sombra encosta e os dedos abrem.
+# Luzes do duelo, as mesmas que iluminam a mesa (a HandRig3D usa para iluminar o modelo).
+func set_lamps(points: Array) -> void:
+	_lamps = points
+
+
 func slap() -> void:
 	_press = 1.0
 	for f in _speed.size():
@@ -186,7 +196,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	_run_tic(delta)
 	# A sombra cai sempre para o mesmo lado da tela, mesmo com o braço girado.
-	_dark.set_shader_parameter("shift", global_transform.affine_inverse().basis_xform(SHADOW_OFFSET * (height + _hop) * (1.0 - minf(hit * 0.8 * profile.slap_force, 1.0))))
+	_dark.set_shader_parameter("shift", global_transform.affine_inverse().basis_xform(SHADOW_OFFSET * SHADOW_LENGTH * (1.0 + (height + _hop - 1.0) * SHADOW_RISE) * (1.0 - minf(hit * 0.8 * profile.slap_force, 1.0))))
 	var velocity := (position - _last_position) / delta
 	_last_position = position
 	var drag := clampf(-velocity.rotated(-global_rotation).x * 0.00022, -0.22, 0.22)
@@ -243,9 +253,27 @@ func _run_tic(delta: float) -> void:
 	_bend.fill(0.0)
 	_offset = Vector2.ZERO
 	_hop = 0.0
+	# O tique só roda com a mão parada: viajando, levantada, agarrando, apontando ou batendo na mesa, ele para.
+	var traveling := (position - _last_position).length() / maxf(delta, 0.001) > 40.0
+	if traveling or absf(height - 1.0) > 0.12 or gripping or pointing or _press > 0.01:
+		_episode_time = -1.0
+	else:
+		_run_style(delta)
+	# O que o tique pede vai sendo alcançado, sem saltos: um dedo que sobe ou desce de vez não "teletransporta".
+	var follow := 1.0 - exp(-delta * 9.0)
+	for f in 5:
+		_tic_turn[f] = lerpf(_tic_turn[f], _turn[f], follow)
+		_tic_bend[f] = lerpf(_tic_bend[f], _bend[f], follow)
+		_turn[f] = _tic_turn[f]
+		_bend[f] = _tic_bend[f]
+
+
+func _run_style(delta: float) -> void:
 	match profile.style:
 		&"menino":
 			_tic_menino(delta)
+		&"generico":
+			_tic_generico(delta)
 		&"gatuno":
 			_tic_gatuno(delta)
 		&"faminto":
@@ -254,6 +282,10 @@ func _run_tic(delta: float) -> void:
 			_tic_desenterrado(delta)
 		&"nobre":
 			_tic_nobre(delta)
+		&"quill":
+			_tic_quill(delta)
+		&"mercenaria":
+			_tic_mercenaria(delta)
 
 
 # Avanço (0 a 1) de um gesto que se repete de tempos em tempos; -1 entre um e outro.
@@ -283,6 +315,24 @@ func _tic_menino(delta: float) -> void:
 		_offset.y = -_hop * 40.0
 
 
+# Sem pressa, de tempos em tempos faz uma coisa só: tamborila o indicador na mesa (três batidas) ou gira o polegar sobre
+# o anelar, mexendo no anel.
+func _tic_generico(delta: float) -> void:
+	var act := _episode(delta, 2.0, 4.5, 2.4)
+	if act < 0.0:
+		return
+	var envelope := sin(act * PI)
+	if _episode_count % 2 == 1:
+		var tap := pow(absf(sin(act * PI * 3.0)), 2.0) * envelope
+		_bend[1] = tap * 0.32
+		_offset.y = tap * 8.0
+	else:
+		var circle := sin(act * TAU * 2.0)
+		_turn[0] = circle * 0.25 * envelope
+		_bend[0] = (0.16 + 0.1 * circle) * envelope
+		_bend[3] = 0.09 * envelope
+
+
 # Rola os dedos em onda, como quem gira uma moeda, e às vezes escorrega a mão para o seu lado.
 func _tic_gatuno(delta: float) -> void:
 	var rolling := smoothstep(-0.2, 0.5, sin(_time * 1.3))
@@ -303,6 +353,16 @@ func _tic_faminto() -> void:
 	_offset.y = -claw * 35.0
 
 
+# Parada como quem espera a presa; de vez em quando o indicador aperta um gatilho que não está lá.
+func _tic_mercenaria(delta: float) -> void:
+	var squeeze := _episode(delta, 2.5, 5.0, 0.55)
+	if squeeze >= 0.0:
+		var pull := minf(squeeze / 0.12, 1.0 - squeeze)
+		_bend[1] = pull * 0.3
+		_turn[1] = -pull * 0.05
+		_offset.y = pull * 9.0
+
+
 # Um dedo se contrai de repente e relaxa devagar.
 func _tic_desenterrado(delta: float) -> void:
 	var twitch := _episode(delta, 1.2, 3.5, 0.45)
@@ -311,6 +371,18 @@ func _tic_desenterrado(delta: float) -> void:
 		var snap := minf(twitch / 0.1, 1.0 - twitch)
 		_turn[f] = (0.28 if f > 2 else -0.28) * snap
 		_bend[f] = 0.16 * snap
+
+
+# Mestre paciente: de vez em quando junta o polegar e o indicador como quem segura uma pena e escreve no ar,
+# deslizando a mão de leve de um lado para o outro.
+func _tic_quill(delta: float) -> void:
+	var write := _episode(delta, 3.0, 6.0, 1.6)
+	if write >= 0.0:
+		var ease := sin(write * PI)
+		_bend[0] = ease * 0.18
+		_bend[1] = ease * 0.12
+		_turn[1] = sin(write * TAU * 3.0) * 0.05 * ease
+		_offset = Vector2(sin(write * TAU * 3.0) * 14.0, 0.0) * ease
 
 
 # O mínimo sempre erguido; entediado, bate um dedo de cada vez, sem pressa.

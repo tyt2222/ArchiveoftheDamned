@@ -126,6 +126,13 @@ func focus_in(done: float, seconds: float) -> void:
 	tween.tween_property(self, "modulate", Color.WHITE, seconds * left)
 
 
+# A tinta se desfaz até a carta ficar em branco. Devolve o tween para quem quiser encadear o fogo.
+func forget_ink(seconds: float) -> Tween:
+	var tween := create_tween()
+	tween.tween_method(func(value: float) -> void: _material.set_shader_parameter("forget", value), 0.0, 1.0, seconds).set_trans(Tween.TRANS_SINE)
+	return tween
+
+
 func burn_away(seconds: float) -> void:
 	_material.set_shader_parameter("burn_seed", randf() * 30.0)
 	_material.set_shader_parameter("burn_origin", Vector2(randf_range(0.15, 0.85), 1.05))

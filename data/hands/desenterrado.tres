@@ -2,9 +2,13 @@
 
 [ext_resource type="Script" path="res://scripts/data/hand_profile.gd" id="1"]
 [ext_resource type="Texture2D" path="res://art/maos/desenterrado.png" id="2"]
+[ext_resource type="PackedScene" path="res://art/maos/desenterrado3d/desenterrado.glb" id="3"]
+[ext_resource type="JSON" path="res://art/maos/desenterrado3d/juntas.json" id="4"]
 
 [resource]
 script = ExtResource("1")
+model = ExtResource("3")
+joints_3d = ExtResource("4")
 texture = ExtResource("2")
 arm_base = Vector2(427, 150)
 wrist = Vector2(500, 1060)

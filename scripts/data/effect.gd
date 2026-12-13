@@ -19,6 +19,16 @@ func on_turn_start(_battle: BattleManager, _side: int, _lane: int) -> void:
 	pass
 
 
+# Magia: age ao ser usada.
+func on_cast(_battle: BattleManager, _side: int) -> void:
+	pass
+
+
+# Armadilha: uma carta do rival atacou. Devolve true se o ataque falha.
+func on_attacked(_battle: BattleManager, _side: int, _attacker_side: int, _attacker_lane: int, _target: int) -> bool:
+	return false
+
+
 func on_death(_battle: BattleManager, _side: int, _lane: int) -> void:
 	pass
 

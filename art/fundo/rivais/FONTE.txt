@@ -1,8 +1,9 @@
 Texturas do Poly Haven (https://polyhaven.com/textures), licença CC0 (domínio público).
-Recortadas e convertidas para tons de cinza; a cor é aplicada no jogo.
+Recortadas e convertidas para tons de cinza, com brilho e contraste igualados; a cor é aplicada no jogo.
 
-O Menino: rough_pine_door, dark_wooden_planks, brown_leather
-O Gatuno: decrepit_wallpaper, peeling_painted_wall, brown_leather
-O Faminto: rusty_painted_metal, peeling_painted_wall, decrepit_wallpaper
-O Desenterrado: mossy_rock, worn_mossy_plasterwall, blue_plaster_weathered
-O Nobre: dark_wooden_planks, rough_pine_door, brown_leather
+O Menino (quarto de criança): gingham_check (toalha xadrez), curly_teddy_checkered (cobertor felpudo)
+O Gatuno (sacos e tecido de casaco): hessian_380, wool_boucle
+O Faminto (cozinha suja e lata): dirty_tiles, worn_tile_floor
+O Desenterrado (terra e raízes): excavated_soil_wall, mossy_rock
+O Nobre (veludo, damasco e mármore): velour_velvet, floral_jacquard
+A Mercenária (placas de metal): rust_coarse_01

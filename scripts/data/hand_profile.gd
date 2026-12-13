@@ -5,6 +5,13 @@ extends Resource
 @export_group("Arte")
 @export var texture: Texture2D
 @export var pointing: Texture2D # opcional, no mesmo enquadramento
+@export var model: PackedScene # mão 3D (opcional): com ela, o duelo usa a HandRig3D
+@export var joints_3d: JSON # as juntas do modelo, de tools/maos/editor_mao.gd
+@export var model_scale := 1.0 # 3D: tamanho em relação ao padrão, só para casos especiais (criança, mulher, brutamontes)
+@export var accessories: Array = [] # 3D: anéis e outros enfeites presos a um dedo: {"name": "anel_ouro", "finger": &"anelar"}; as posições vêm do acessorios.json da mão
+@export var vary := false # 3D: NPC genérico, sorteia tom de pele, tamanho e anéis a cada duelo (HandVariant)
+@export var skin_look: Dictionary = {} # 3D: tom de pele próprio (shader hand_skin): {"tone": Color, "rough": float, "contrast": float}; vale mais que skin_tint
+@export var skin_tint := Color.WHITE # 3D: multiplica a cor do modelo (para igualar o tom de pele entre mãos)
 @export var point_tip := Vector2(578, 1625) # ponta do indicador na imagem apontando
 @export var arm_base := Vector2(440, 150)
 @export var wrist := Vector2(510, 1060)
@@ -33,6 +40,10 @@ extends Resource
 @export var finger_stiffness := 130.0
 @export var finger_damping := 11.0
 @export var limp_finger := -1 # um dedo que pende, quase solto
+@export var finger_limits := PackedFloat32Array() # 3D: por dedo (polegar a mínimo), fração da dobra; vazio = todos inteiros
+@export var curl_limit := 1.0 # 3D: fração do ângulo de dobra dos dedos (modelos de dedos curtos e abertos fecham torto com a dobra inteira)
+@export var straighten := 0.0 # 3D: quanto o leque em repouso é desfeito (0 a 1), para dedos que já saem tortos para o lado
+@export var close_fingers := 0.0 # 3D: quanto os dedos se alinham ao agarrar, para modelos de dedos abertos (0 a 1)
 @export var breath := Vector2(10, 15)
 @export var breath_rate := Vector2(0.7, 1.15)
 @export var drum_every := Vector2(5, 10) # intervalo da batucada; zero desliga

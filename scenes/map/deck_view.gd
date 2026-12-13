@@ -55,7 +55,7 @@ func _deal() -> void:
 	var order: Array = range(RunState.deck.size())
 	var rank := func(i: int) -> int:
 		var card: CardData = RunState.deck[i]
-		return 2 if card.is_gap else (1 if card.is_terrain else 0)
+		return 2 if card.is_gap else (1 if card.is_special() else 0)
 	order.sort_custom(func(a: int, b: int) -> bool:
 		return rank.call(a) < rank.call(b) if rank.call(a) != rank.call(b) else a < b)
 	var rows := ceili(order.size() / float(COLUMNS))

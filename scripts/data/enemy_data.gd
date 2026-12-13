@@ -3,7 +3,9 @@ extends Resource
 
 @export var title: String
 @export var cards: Array = []
+@export var generic := false # NPC sem nome: o nome fica sempre borrado, e a mão varia a cada duelo
 @export var rule: StringName # regra própria do duelo; ver BattleManager
+@export var ai: StringName # jeito de jogar; ver EnemyAI.STYLES
 @export var rule_text: String
 @export var vault: CardData # terreno só dele, que ninguém consegue trocar
 @export var steals := false # a mão tenta furtar uma carta da mesa; um tapa impede

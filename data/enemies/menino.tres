@@ -1,25 +1,29 @@
 [gd_resource type="Resource" script_class="EnemyData" format=3]
 
-[ext_resource type="Resource" path="res://data/cards/fang.tres" id="fang"]
 [ext_resource type="Resource" path="res://data/cards/maw.tres" id="maw"]
 [ext_resource type="Resource" path="res://data/cards/shriek.tres" id="shriek"]
 [ext_resource type="Resource" path="res://data/cards/lurk.tres" id="lurk"]
 [ext_resource type="Resource" path="res://data/cards/moth.tres" id="moth"]
+[ext_resource type="Resource" path="res://data/cards/fang.tres" id="fang"]
+[ext_resource type="Resource" path="res://data/cards/wick.tres" id="wick"]
+[ext_resource type="Resource" path="res://data/cards/chime.tres" id="chime"]
+[ext_resource type="Resource" path="res://data/cards/jolt.tres" id="jolt"]
+[ext_resource type="Resource" path="res://data/cards/gnash.tres" id="gnash"]
 [ext_resource type="Resource" path="res://data/cards/husk.tres" id="husk"]
 [ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/hands/menino.tres" id="hand"]
-[ext_resource type="Texture2D" path="res://art/fundo/rivais/rough_pine_door.jpg" id="bg0"]
-[ext_resource type="Texture2D" path="res://art/fundo/rivais/dark_wooden_planks.jpg" id="bg1"]
-[ext_resource type="Texture2D" path="res://art/fundo/rivais/brown_leather.jpg" id="bg2"]
+[ext_resource type="Texture2D" path="res://art/fundo/rivais/gingham_check.jpg" id="bg0"]
+[ext_resource type="Texture2D" path="res://art/fundo/rivais/curly_teddy_checkered.jpg" id="bg1"]
 
 [resource]
 script = ExtResource("1")
 title = "O Menino"
-backgrounds = [ExtResource("bg0"), ExtResource("bg1"), ExtResource("bg2")]
+ai = &"menino"
+backgrounds = [ExtResource("bg0"), ExtResource("bg1")]
 table_shadow = Color(0.09, 0.05, 0.027, 1)
 table_mid = Color(0.42, 0.25, 0.15, 1)
 table_high = Color(0.8, 0.58, 0.36, 1)
-cards = [ExtResource("maw"), ExtResource("maw"), ExtResource("shriek"), ExtResource("shriek"), ExtResource("lurk"), ExtResource("moth"), ExtResource("fang"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
+cards = [ExtResource("maw"), ExtResource("maw"), ExtResource("shriek"), ExtResource("shriek"), ExtResource("lurk"), ExtResource("moth"), ExtResource("fang"), ExtResource("fang"), ExtResource("wick"), ExtResource("chime"), ExtResource("jolt"), ExtResource("gnash"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
 hand = ExtResource("hand")
 voice = 4
 lines = {

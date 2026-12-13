@@ -27,7 +27,11 @@ const REVIVE_AMOUNT := 8
 const LOCKED_LANE := 2
 const TIDE_EVERY := 3
 const TIDE_AMOUNT := 1
-const GILD_EVERY := 3 # turnos do rival entre uma carta virar ouro e a próxima
+const FATIGUE_TURN := 20 # depois do 20º turno de um lado, ele esquece uma carta por turno
+const STARVE_TURNS := 3 # turnos seguidos sem monte e sem mão, só com cartas na mesa, até perder
+const SHOT_EVERY := 2 # a Mercenária mira na carta mais forte a cada tantos turnos dela
+const SHOT_AMOUNT := 1
+const GILD_EVERY := 5 # turnos do rival entre uma carta virar ouro e a próxima
 
 var board := Board.new()
 var terrain: CardData # um só na mesa, valendo para os dois lados
@@ -45,10 +49,17 @@ var pending_draw := 0
 var revive_pool: Array = []
 # Regra do rival (EnemyData.rule); vazio = duelo comum. Definir antes de start().
 var rule := &""
+var ai_style := &"" # o jeito de jogar do rival; ver EnemyAI.STYLES
+var ai_memory := {} # o que a IA já fez neste turno
 var _enemy_turn_count := 0
 # Terreno próprio do rival (EnemyData.vault): entra no primeiro turno dele e não sai mais.
 var vault: CardData
 var _vault_turns := 0
+var traps: Array = [null, null] # a armadilha armada de cada lado, virada
+var sprung: CardData # a última armadilha que disparou, para a interface mostrar
+var hold_trap := false # o dono da armadilha escolheu deixar o próximo ataque passar
+var _turns_taken := [0, 0] # turnos já jogados por cada lado
+var _starved := [0, 0] # turnos seguidos de cada lado começados com o monte vazio
 
 
 func start(player_cards: Array, enemy_cards: Array, shuffle := true) -> void:
@@ -107,7 +118,7 @@ func _terrain_attack() -> int:
 
 # Quanto o terreno soma ao ataque desta carta, para ela mostrar o número novo.
 func attack_bonus(card: CardData) -> int:
-	return _terrain_attack() if card != null and not card.is_terrain and card.atk > 0 else 0
+	return _terrain_attack() if card != null and not card.is_special() and card.atk > 0 else 0
 
 
 func announce(kind: StringName, from: Vector2i, to: Vector2i, amount: int, killed := false) -> void:
@@ -133,7 +144,7 @@ func can_play(side: int, hand_index: int, lane: int) -> bool:
 	if hand_index < 0 or hand_index >= hands[side].size():
 		return false
 	var card: CardData = hands[side][hand_index]
-	return not card.is_terrain and is_open(side, lane) and card.cost <= essence[side]
+	return not card.is_special() and is_open(side, lane) and card.cost <= essence[side]
 
 
 func can_play_terrain(side: int, hand_index: int) -> bool:
@@ -143,6 +154,47 @@ func can_play_terrain(side: int, hand_index: int) -> bool:
 		return false
 	var card: CardData = hands[side][hand_index]
 	return card.is_terrain and card.cost <= essence[side] and not terrain_locked()
+
+
+func can_cast(side: int, hand_index: int) -> bool:
+	if is_over() or side != active or phase != Phase.PRINCIPAL:
+		return false
+	if hand_index < 0 or hand_index >= hands[side].size():
+		return false
+	var card: CardData = hands[side][hand_index]
+	return card.is_spell and card.cost <= essence[side]
+
+
+# Magia: o efeito vem na hora e a carta se gasta.
+func cast(side: int, hand_index: int) -> bool:
+	if not can_cast(side, hand_index):
+		return false
+	var card: CardData = hands[side].pop_at(hand_index)
+	essence[side] -= card.cost
+	logged.emit("%s usa %s" % [_side_name(side), card.title], side)
+	for effect in card.effects:
+		effect.on_cast(self, side)
+	return true
+
+
+func can_arm(side: int, hand_index: int) -> bool:
+	if is_over() or side != active or phase != Phase.PRINCIPAL:
+		return false
+	if hand_index < 0 or hand_index >= hands[side].size():
+		return false
+	var card: CardData = hands[side][hand_index]
+	return card.is_trap and card.cost <= essence[side] and traps[side] == null
+
+
+# Armadilha: fica virada, num espaço só por jogador, até o rival atacar.
+func arm(side: int, hand_index: int) -> bool:
+	if not can_arm(side, hand_index):
+		return false
+	var card: CardData = hands[side].pop_at(hand_index)
+	essence[side] -= card.cost
+	traps[side] = card
+	logged.emit("%s arma uma armadilha" % _side_name(side), side)
+	return true
 
 
 func terrain_locked() -> bool:
@@ -272,10 +324,9 @@ func end_turn() -> void:
 	phase = Phase.FIM
 	pending_draw = 0
 	# Sem monte, sem mão e sem nada na mesa, não há com que continuar.
-	if decks[active].is_empty() and hands[active].is_empty() and not _has_creatures(active):
-		_check_defeat(active)
-		if is_over():
-			return
+	_check_defeat(active)
+	if is_over():
+		return
 	_begin_turn(1 - active)
 
 
@@ -353,6 +404,7 @@ func steal(lane: int) -> CardData:
 	board.remove(PLAYER, lane)
 	decks[ENEMY].put_bottom(creature.data)
 	logged.emit("O rival furta %s" % creature.data.title, ENEMY)
+	_check_defeat(PLAYER)
 	return creature.data
 
 
@@ -365,6 +417,7 @@ func damage_creature(side: int, lane: int, amount: int) -> void:
 	if creature.hp <= 0 and not _rescue(side, lane):
 		board.remove(side, lane)
 		_farewell(side, lane, creature.data)
+		_check_defeat(side)
 
 
 # Cada carta com Elo que está sem par se liga à outra aliada de maior ataque.
@@ -452,14 +505,36 @@ func _begin_turn(side: int) -> void:
 			tide.emit(TIDE_AMOUNT)
 			rule_used.emit()
 			burn(PLAYER, TIDE_AMOUNT)
+	if side == ENEMY and rule == &"cacada" and not is_over():
+		_enemy_turn_count += 1
+		if _enemy_turn_count % SHOT_EVERY == 0:
+			_take_aim()
 	if is_over():
 		return
-	# Comprar a última carta não acaba o duelo; começar o turno sem ter o que comprar, sim,
-	# a menos que ainda haja cartas na mesa: elas seguem lutando, e um golpe no monte vazio decide.
-	if decks[side].is_empty() and not _has_creatures(side):
+	# O duelo só acaba quando um lado fica sem nada: monte, mão e mesa vazios.
+	# Para não empacar (cartas na mesa que não se matam), três turnos seguidos sem monte e sem mão também perdem.
+	_check_defeat(side)
+	if is_over():
+		return
+	# Duelo longo demais: o cansaço apaga uma carta por turno, do monte e, sem monte, da mão.
+	_turns_taken[side] += 1
+	if _turns_taken[side] > FATIGUE_TURN:
+		if not decks[side].is_empty():
+			burn(side, 1)
+		elif not hands[side].is_empty():
+			var forgotten: CardData = hands[side].pop_at(randi() % hands[side].size())
+			logged.emit("O cansaço apaga %s" % forgotten.title, side)
 		_check_defeat(side)
 		if is_over():
 			return
+	if decks[side].is_empty() and hands[side].is_empty():
+		_starved[side] += 1
+		if _starved[side] >= STARVE_TURNS:
+			_defeat(side)
+			if is_over():
+				return
+	else:
+		_starved[side] = 0
 	phase = Phase.COMPRA
 	if side == manual_side:
 		pending_draw = 1
@@ -469,6 +544,22 @@ func _begin_turn(side: int) -> void:
 
 
 # No primeiro turno do rival a sala aparece; depois, de tempos em tempos, ela doura uma carta.
+# O contrato: um tiro na carta aberta de maior ataque do jogador.
+func _take_aim() -> void:
+	var best := -1
+	for lane in Board.LANES:
+		var target := board.get_creature(PLAYER, lane)
+		if target == null or target.face_down:
+			continue
+		if best < 0 or target.data.atk > board.get_creature(PLAYER, best).data.atk:
+			best = lane
+	if best < 0:
+		return
+	logged.emit("Um tiro na sua carta mais forte", ENEMY)
+	rule_used.emit()
+	strike(&"tiro", Vector2i(ENEMY, best), Vector2i(PLAYER, best), SHOT_AMOUNT)
+
+
 func _run_vault() -> void:
 	_vault_turns += 1
 	if terrain != vault:
@@ -503,6 +594,14 @@ func _gild_one() -> void:
 # Ataca o alvo com a criatura da gaveta e informa o que aconteceu, para a interface.
 # O primeiro ataque encerra a fase principal.
 func attack(lane: int, target: int) -> Dictionary:
+	var report := _resolve_attack(lane, target)
+	# Quem derruba a última carta do outro lado vence; se os dois ficam sem nada, vence quem atacou.
+	_check_defeat(1 - active)
+	_check_defeat(active)
+	return report
+
+
+func _resolve_attack(lane: int, target: int) -> Dictionary:
 	if not can_attack_target(active, lane, target):
 		return {}
 	var side := active
@@ -511,7 +610,19 @@ func attack(lane: int, target: int) -> Dictionary:
 	phase = Phase.BATALHA
 	attacker.attacked = true
 	var report := {"direct": target == DIRECT, "damage": 0, "counter": 0, "overflow": 0,
-			"killed": false, "attacker_killed": false, "flipped": false}
+			"killed": false, "attacker_killed": false, "flipped": false, "negated": false}
+	var trap: CardData = null if hold_trap else traps[other]
+	hold_trap = false
+	if trap != null:
+		traps[other] = null
+		sprung = trap
+		logged.emit("%s dispara %s" % [_side_name(other), trap.title], other)
+		for effect in trap.effects:
+			if effect.on_attacked(self, other, side, lane, target):
+				report["negated"] = true
+		if report["negated"]:
+			report["attacker_killed"] = board.get_creature(side, lane) != attacker
+			return report
 	if target == DIRECT:
 		report["damage"] = direct_hit(attacker.data)
 		burn(other, report["damage"])
@@ -582,8 +693,15 @@ func _try_evolve(side: int, lane: int) -> void:
 		evolved.emit(side, lane)
 
 
+# Perde quem fica sem monte e sem carta na mesa, ainda que segure cartas na mão.
 func _check_defeat(side: int) -> void:
-	if is_over() or not decks[side].is_empty():
+	if is_over() or not decks[side].is_empty() or _has_creatures(side):
+		return
+	_defeat(side)
+
+
+func _defeat(side: int) -> void:
+	if is_over():
 		return
 	if side == PLAYER and not revive_pool.is_empty():
 		var pool := revive_pool.duplicate()

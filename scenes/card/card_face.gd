@@ -195,8 +195,9 @@ func _draw_two_abilities() -> void:
 
 # Ataque junto à ponta de pena, habilidade em símbolo no meio, vida sobre o lacre.
 func _draw_stats() -> void:
-	if card.is_terrain:
-		_write(_title, Idioma.t("TERRENO") if mode == Mode.COMPLETA else "", Vector2(24, 379), 252, 32)
+	if card.is_special():
+		var word := "TERRENO" if card.is_terrain else ("MAGIA" if card.is_spell else "ARMADILHA")
+		_write(_title, Idioma.t(word) if mode == Mode.COMPLETA else "", Vector2(24, 379), 252, 32 if word.length() < 9 else 26)
 		return
 	var nib := Vector2(80, 366)
 	_poly([nib + Vector2(0, -22), nib + Vector2(13, -1), nib + Vector2(6, 17), nib + Vector2(-6, 17), nib + Vector2(-13, -1)])

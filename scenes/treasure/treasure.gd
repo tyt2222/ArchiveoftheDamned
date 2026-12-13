@@ -4,15 +4,12 @@ extends Control
 # memória, uma pedra ou uma lembrança; a lembrança o jogador pode levar ou deixar.
 const MAP_SCENE := "res://scenes/map/map.tscn"
 const BACKGROUND := preload("res://art/fundo/mesa.png")
-const CHEST := preload("res://art/bau/bau.glb")
 const SHARDS := preload("res://art/loja/fragmentos.png")
 const CARD_SHADER := preload("res://scenes/treasure/card_3d.gdshader")
 const FOV := 30.0
 const CHEST_AT := Vector2(640, 430) # onde o baú aparece na tela
-const HIT := Rect2(420, 330, 440, 260)
 const YAW := -0.42 # o baú de três quartos, como na foto de referência
 const LID_OPEN := -1.9 # radianos
-const HOVER_LID := -0.07
 const CARD_SIZE := Vector2(1.1, 1.54)
 
 var _sfx := Sfx.new()
@@ -20,14 +17,14 @@ var _faces := CardFaces.new()
 var _light := TableLight.new(0.4)
 var _view: SubViewport
 var _chest := Node3D.new()
+var _ground := Control.new() # a sombra no chão, desenhada atrás do baú
 var _lid: Node3D
 var _glow_light := OmniLight3D.new()
 var _camera := Camera3D.new()
 var _hud := Control.new()
 var _stage := Control.new() # o que sai do baú
 var _buttons := Control.new()
-var _state := &"closed" # closed, opening, shown, leaving
-var _hovered := false
+var _state := &"opening" # opening (o baú chegando), shown, leaving
 var _time := 0.0
 var _reward: Dictionary
 var _card_look: ShaderMaterial
@@ -36,7 +33,7 @@ var _peeking := false # o mouse está em cima da carta
 var _burning := false
 var _flying := false
 var _held := false # a carta está erguida por causa do mouse ou do fogo
-var _hint := "Clique no baú para abrir"
+var _hint := ""
 var _cover: ColorRect
 
 
@@ -68,6 +65,7 @@ func _ready() -> void:
 	add_child(_cover)
 	create_tween().tween_property(_cover, "color:a", 0.0, 0.7)
 	# Já aberto numa visita anterior: a mesma recompensa espera a decisão.
+	_ground.queue_redraw()
 	_drop_in()
 
 
@@ -75,16 +73,11 @@ func _process(delta: float) -> void:
 	_time += delta
 	_peek(delta)
 	var flicker := sin(_time * 7.0) * 0.04 + sin(_time * 13.0) * 0.02
-	var power := 0.8 if _state == &"closed" else 1.05
+	var power := 1.05
 	_light.set_lights([
 		{"at": CHEST_AT + Vector2(0, -40), "radius": 560.0, "strength": power + flicker * 0.5},
 		{"at": Vector2(640, 660), "radius": 300.0, "strength": 0.35},
 	])
-	if _state == &"closed" and is_instance_valid(_lid):
-		var teased := HOVER_LID if _hovered else 0.0
-		_lid.rotation.x = lerpf(_lid.rotation.x, teased + sin(_time * 1.6) * 0.004, 1.0 - exp(-delta * 12.0))
-		var grow := 1.035 if _hovered else 1.0
-		_chest.scale = _chest.scale.lerp(Vector3.ONE * grow, 1.0 - exp(-delta * 10.0))
 	_hud.queue_redraw()
 
 
@@ -98,6 +91,10 @@ func _build_chest() -> void:
 	_view.own_world_3d = true
 	_view.msaa_3d = Viewport.MSAA_4X
 	add_child(_view)
+	_ground.size = Vector2(1280, 720)
+	_ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ground.draw.connect(_draw_ground)
+	add_child(_ground)
 	var picture := TextureRect.new()
 	picture.texture = _view.get_texture()
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -126,38 +123,40 @@ func _build_chest() -> void:
 	world.environment = air
 	_view.add_child(world)
 
-	var shade := Gradient.new()
-	shade.set_color(0, Color(0, 0, 0, 0.7))
-	shade.set_color(1, Color(0, 0, 0, 0.0))
-	shade.add_point(0.6, Color(0, 0, 0, 0.5))
-	var blot := GradientTexture2D.new()
-	blot.gradient = shade
-	blot.fill = GradientTexture2D.FILL_RADIAL
-	blot.fill_from = Vector2(0.5, 0.5)
-	blot.fill_to = Vector2(1.0, 0.5)
-	var dark := StandardMaterial3D.new()
-	dark.albedo_texture = blot
-	dark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var floor_mesh := PlaneMesh.new()
-	floor_mesh.size = Vector2(6.8, 5.4)
-	var shadow := MeshInstance3D.new()
-	shadow.mesh = floor_mesh
-	shadow.material_override = dark
-	shadow.position = Vector3(0.1, -0.02, 0.1)
-	shadow.rotation.y = YAW
-	_view.add_child(shadow)
 
 	_view.add_child(_chest)
 	_chest.rotation.y = YAW
-	var model: Node3D = CHEST.instantiate()
+	var model: Node3D = ChestModel.build()
 	_chest.add_child(model)
 	_lid = model.find_child("Tampa", true, false)
+	_lid.rotation.x = LID_OPEN # a tampa do modelo não convence fechada: o baú já chega aberto
 	_glow_light.position = Vector3(0, 1.4, 0)
 	_glow_light.light_color = Color(1.0, 0.78, 0.35)
-	_glow_light.light_energy = 0.0
+	_glow_light.light_energy = 0.45
 	_glow_light.omni_range = 4.5
 	_chest.add_child(_glow_light)
+
+
+# A base do baú projetada na tela, em camadas escuras que esmaecem para fora: é o que faz ele
+# parecer apoiado na mesa, e não solto diante dela.
+func _draw_ground() -> void:
+	var half := Vector2(1.53, 0.95) # metade da base do baú
+	var corner := 0.25
+	var spread := 0.65
+	var layers := 16
+	for i in range(layers - 1, -1, -1):
+		var grow := spread * float(i) / (layers - 1)
+		var radius := corner + grow
+		var points := PackedVector2Array()
+		for c in 4:
+			var center := Vector2(half.x - corner if c == 0 or c == 3 else corner - half.x, half.y - corner if c < 2 else corner - half.y)
+			for step in 6:
+				var angle := (c - 1) * PI / 2.0 + step * PI / 10.0
+				var flat := center + Vector2.from_angle(angle + PI / 2.0) * radius
+				var world := Vector3(flat.x + 0.1, 0.0, flat.y + 0.05).rotated(Vector3.UP, YAW)
+				points.append(_camera.unproject_position(world))
+		var near := 1.0 - float(i) / (layers - 1) # 1 colado na base, 0 na borda de fora
+		_ground.draw_colored_polygon(points, Color(0, 0, 0, 0.04 + 0.16 * near * near))
 
 
 func _drop_in() -> void:
@@ -165,6 +164,8 @@ func _drop_in() -> void:
 	var fall := create_tween().set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	fall.tween_property(_chest, "position:y", 0.0, 0.7)
 	get_tree().create_timer(0.38).timeout.connect(_sfx.play.bind(&"mesa", 0.1))
+	await fall.finished
+	_reveal()
 
 
 # ---- abrir ----
@@ -174,38 +175,6 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and _state == &"shown" and is_instance_valid(_card):
 		_peeking = _card_area().has_point(event.position)
 		mouse_default_cursor_shape = Control.CURSOR_HELP if _peeking else Control.CURSOR_ARROW
-	elif event is InputEventMouseMotion:
-		var over := HIT.has_point(event.position) and _state == &"closed"
-		if over != _hovered:
-			_hovered = over
-			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if over else Control.CURSOR_ARROW
-			if over:
-				_sfx.play(&"passar", 0.15)
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if _state == &"closed" and HIT.has_point(event.position):
-			_open()
-
-
-func _open() -> void:
-	_state = &"opening"
-	_hovered = false
-	mouse_default_cursor_shape = Control.CURSOR_ARROW
-	_sfx.play(&"carimbo")
-	# O baú treme, a tampa sobe e a luz de dentro vaza.
-	var shake := create_tween()
-	for i in 6:
-		shake.tween_property(_chest, "rotation:z", 0.025 * (1.0 if i % 2 == 0 else -1.0), 0.04)
-	shake.tween_property(_chest, "rotation:z", 0.0, 0.04)
-	await shake.finished
-	_sfx.play(&"virar", 0.1)
-	var lift := create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	lift.tween_property(_lid, "rotation:x", LID_OPEN, 0.7)
-	lift.tween_property(_chest, "scale", Vector3.ONE, 0.2)
-	lift.tween_property(_glow_light, "light_energy", 0.45, 0.7)
-	await get_tree().create_timer(0.35).timeout
-	_sfx.play(&"mesa", 0.05)
-	await lift.finished
-	_reveal()
 
 
 # ---- olhar a carta ----
@@ -225,12 +194,12 @@ func _peek(delta: float) -> void:
 	var up := _peeking or _burning
 	_held = up
 	var rest := Vector3(0.15, 0.6, -0.22)
-	var raised := Vector3(0.15, 2.0, 0.8)
+	var raised := Vector3(1.0, 2.3, 2.2) # bem na frente do baú, para nenhum canto dele cobrir a carta
 	var ease_to := 1.0 - exp(-delta * 11.0)
 	_card.position = _card.position.lerp(raised if up else rest, ease_to)
 	var turned := Vector3(deg_to_rad(-32), -YAW, 0.0) if up else Vector3(deg_to_rad(-50), deg_to_rad(9), deg_to_rad(-4))
 	_card.rotation = _card.rotation.lerp(turned, ease_to)
-	_card.scale = _card.scale.lerp(Vector3.ONE * (1.7 if up else 1.0), ease_to)
+	_card.scale = _card.scale.lerp(Vector3.ONE * (1.5 if up else 1.0), ease_to)
 
 
 # ---- o que estava dentro ----
@@ -279,7 +248,7 @@ func _fill_fragments() -> void:
 		shard.pixel_size = 0.0027
 		shard.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		shard.modulate = Color(1.1, 1.05, 0.95)
-		shard.position = Vector3(sin(i * 2.4) * 0.8, 0.36 + (i % 3) * 0.07, cos(i * 1.9) * 0.4)
+		shard.position = Vector3(sin(i * 2.4) * 0.8, 0.66 + (i % 3) * 0.07, cos(i * 1.9) * 0.35 - 0.3)
 		_chest.add_child(shard)
 
 
@@ -290,14 +259,14 @@ func _fill_gem() -> void:
 	stone.mesh = GemMesh.build(kind)
 	stone.material_override = GemMesh.look(kind)
 	stone.scale = Vector3.ONE * 0.62
-	stone.position = Vector3(0.1, 0.4, -0.05)
+	stone.position = Vector3(0.1, 0.68, -0.3)
 	stone.rotation = Vector3(-1.25, 0.0, 0.35)
 	var spark := OmniLight3D.new()
 	var tone: Color = Gem.KINDS[kind][1]
 	spark.light_color = tone.lightened(0.45)
 	spark.light_energy = 1.2
 	spark.omni_range = 1.8
-	spark.position = Vector3(0, 0.45, 0)
+	spark.position = Vector3(0, 0.75, -0.2)
 	_chest.add_child(spark)
 	_chest.add_child(stone)
 
@@ -388,7 +357,7 @@ func _draw_hud() -> void:
 	var strip := Rect2(430, 26, 420, 40)
 	UiStyle.draw_paper(_hud, strip, Color("cdb184"), 5, Vector2(3, 4))
 	_hud.draw_string(font, Vector2(strip.position.x, strip.end.y - 11), title, HORIZONTAL_ALIGNMENT_CENTER, strip.size.x, 24, UiStyle.INK)
-	var text := Idioma.t(_hint) if _state == &"closed" else _hint
+	var text := _hint
 	if text.is_empty():
 		return
 	var note := Rect2(310, 652, 660, 36)

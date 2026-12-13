@@ -10,6 +10,8 @@ const ROWS := 6 # fileiras de salas; o chefe fica numa fileira a mais
 const PATHS := 3
 const KIND_NAMES := ["Combate", "Combate difícil", "Lembrança", "Último rival", "Mercador", "Tesouro"]
 const TREASURES := 2 # salas do tesouro por mapa
+const RARE_ENEMY := 5 # a Mercenária
+const RARE_CHANCE := 0.12 # chance de uma sala de duelo, da terceira fileira em diante, ser dela
 
 
 # Cada sala: id, row, col, kind, enemy (índice em RunState.ENEMIES), voice (1 a 5) e next (ids).
@@ -112,4 +114,6 @@ static func _decide(node: Dictionary, rng: RandomNumberGenerator) -> void:
 	if node["kind"] == Kind.HARD:
 		pool = [2, 3]
 	node["enemy"] = pool[rng.randi_range(0, pool.size() - 1)]
+	if row >= 2 and rng.randf() < RARE_CHANCE and node["kind"] != Kind.MEMORY and node["kind"] != Kind.SHOP:
+		node["enemy"] = RARE_ENEMY # a Mercenária: rara, só do meio do mapa em diante
 	rng.randi() # idem

@@ -15,6 +15,12 @@ const LINES := {
 }
 
 var lines: Dictionary = {} # falas do rival; o que faltar sai de LINES
+# O tutorial usa o mesmo balão: fica até a próxima fala, num canto um pouco mais largo.
+var sticky := false
+var area := AREA
+var text_width := TEXT_WIDTH
+# Na abertura a mão fica grande no meio da mesa: aí vale o balão largo de SpeechBubble.
+var big := false
 
 var _left := 0.0
 var _next := {}
@@ -27,12 +33,15 @@ func _ready() -> void:
 
 # A fala quebra em até três linhas; o balão cresce para baixo conforme precisa.
 func _fit_text() -> void:
+	if big:
+		super()
+		return
 	var font := UiStyle.text_font()
-	var font_size := Idioma.fit_lines(font, _label.text, TEXT_WIDTH, FONT_SIZE, LINES_MAX)
+	var font_size := Idioma.fit_lines(font, _label.text, text_width, FONT_SIZE, LINES_MAX)
 	_label.add_theme_font_size_override("font_size", font_size)
 	_label.text = _wrap(_label.text, font, font_size)
 	var height := font.get_multiline_string_size(_label.text, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size).y
-	custom_minimum_size = Vector2(AREA.size.x, maxf(AREA.size.y, height + 22.0))
+	custom_minimum_size = Vector2(area.size.x, maxf(area.size.y, height + 22.0))
 	size = custom_minimum_size
 
 
@@ -40,7 +49,7 @@ func _fit_text() -> void:
 # o texto antes de saber a largura e esticava até o pé da tela.
 func _wrap(text: String, font: Font, font_size: int) -> String:
 	var paragraph := TextParagraph.new()
-	paragraph.width = TEXT_WIDTH
+	paragraph.width = text_width
 	paragraph.add_string(text, font, font_size)
 	var lines := PackedStringArray()
 	for i in paragraph.get_line_count():
@@ -71,7 +80,7 @@ func hush() -> void:
 
 func _process(delta: float) -> void:
 	super(delta)
-	if visible and not is_typing():
+	if visible and not is_typing() and not sticky:
 		_left -= delta
 		if _left <= 0.0:
 			hush()

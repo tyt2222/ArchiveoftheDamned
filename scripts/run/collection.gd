@@ -33,7 +33,7 @@ static func all_cards() -> Array:
 		var name := file.trim_suffix(".remap") # no jogo exportado os arquivos ganham esse final
 		if name.ends_with(".tres"):
 			cards.append(load(CARDS_DIR + name))
-	var rank := func(card: CardData) -> int: return 2 if card.is_gap else (1 if card.is_terrain else 0)
+	var rank := func(card: CardData) -> int: return 2 if card.is_gap else (1 if card.is_special() else 0)
 	cards.sort_custom(func(a: CardData, b: CardData) -> bool:
 		return rank.call(a) < rank.call(b) if rank.call(a) != rank.call(b) else String(a.id) < String(b.id))
 	return cards

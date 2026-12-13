@@ -16,7 +16,7 @@ const ENEMY_CARDS := 18
 # O que a mão faz em cada turno dela antes de o jogo ficar livre.
 # "plays": [carta, gaveta]; "attacks": [gaveta, alvo].
 const ENEMY_SCRIPT := [{"plays": [["lurk", 1]], "attacks": []}, {"plays": [], "attacks": [[1, 1]]}]
-const BUBBLE_TOP := Rect2(220, 38, 840, 72)
+const BUBBLE_TOP := Rect2(216, 34, 320, 62) # o mesmo canto do balão da mão nos duelos
 const INTRO_SCALE := 0.36 # a mão é maior na abertura, para o tapa alcançar a mesa
 const BUBBLE_INTRO := Rect2(290, 186, 700, 132)
 
@@ -31,13 +31,11 @@ var _waiting_click := false
 var _line := 0 # conta as falas, para um fim automático não atingir a seguinte
 var _draws_taught := 0
 var _cover := ColorRect.new() # o escuro dos olhos fechados
-var _bubble: SpeechBubble
+var _bubble: HandVoice
 var _choices: VBoxContainer
 var _spot := Spotlight.new()
 var _skip: HoldButton
 var _nudge_id := 0 # qual instrução a dica de ociosidade está vigiando
-var _tip_id := 0 # qual dica do duelo está na tela
-var _coach_seen := {} # situação -> verificações seguidas em que ela valeu; -1 depois de dita
 
 
 func _ready() -> void:
@@ -89,7 +87,10 @@ func _build_overlay() -> void:
 	_cover.z_index = 5
 	add_child(_cover)
 
-	_bubble = SpeechBubble.new()
+	_bubble = HandVoice.new()
+	_bubble.sticky = true
+	_bubble.area = BUBBLE_TOP
+	_bubble.text_width = 266.0
 	_bubble.voice = Murmur.TUTORIAL # sempre a voz grave
 	_bubble.z_index = 7
 	add_child(_bubble)
@@ -176,7 +177,9 @@ func _slap() -> void:
 
 # O que está sobre a mesa e só aparece quando o jogo começa.
 func _board_items() -> Array:
-	var items: Array = get_children().filter(func(node: Node) -> bool: return node is SlotView or node is DeckPile)
+	# Os espaços de armar e de usar magia só aparecem quando se arrasta uma carta que os usa.
+	var hidden: Array = [_slots[ARM_TARGET], _slots[CAST_TARGET]]
+	var items: Array = get_children().filter(func(node: Node) -> bool: return (node is SlotView and not hidden.has(node)) or node is DeckPile)
 	items.append_array([_table_cards, _hand, _candles, _enemy_info])
 	return items
 
@@ -204,11 +207,11 @@ func _reveal_board() -> void:
 
 func _lesson() -> void:
 	_spot.focus([_pile_area(BattleManager.PLAYER), _pile_area(BattleManager.ENEMY)])
-	await _say("Uma regra só: esvazie o monte de quem está na sua frente antes que ele esvazie o seu.")
+	await _say("Uma regra só: deixe o rival sem nenhuma carta antes que ele faça o mesmo com você.")
 	point_at(Vector2(PILE_X, PILE_Y[0]))
 	_spot.focus([_pile_area(BattleManager.PLAYER)])
 	await _say("Esse monte é tudo o que você ainda lembra.")
-	await _say("Golpe que chega nele apaga cartas. Se o monte acabar, você acaba.")
+	await _say("Golpes no monte apagam cartas. Sem monte, mão e mesa, você perde.")
 	point_at(_candles.position + _candles.size / 2)
 	_spot.focus([_area(_candles).grow(10)])
 	await _say("Suas velas pagam as cartas. Acende uma por turno, e só há duas.")
@@ -226,7 +229,7 @@ func _lesson() -> void:
 	await _say("Husk é um buraco na sua cabeça. Até um buraco serve de pavio.")
 	point_at(_slots[DISCARD_TARGET].position + _slots[DISCARD_TARGET].size / 2)
 	_spot.focus([_area(_slots[DISCARD_TARGET]).grow(6)])
-	await _say("Arquivar é a pilha do descarte. Cada carta jogada ali acende uma vela, até o limite de duas.")
+	await _say("Arquivar é o descarte: cada carta ali acende uma vela, até duas.")
 	stop_pointing()
 	_spot.clear()
 	await _play_step("Arraste um Husk até Arquivar e acenda mais uma vela.", &"husk", DISCARD_TARGET)
@@ -234,28 +237,33 @@ func _lesson() -> void:
 	await _end_step("Encerre o turno. Quero ver se eu caio nessa.")
 
 	_spot.focus([_lane_area(BattleManager.PLAYER, 1)])
-	await _say("Atacada, a carta vira. Em defesa ela não revida, mas nada passa para o seu monte.")
-	await _say("Habilidades de entrada disparam quando a carta vira. Você também pode virá-la no seu turno.")
+	await _say("Se for atacada, a carta é revelada.")
+	await _say("Em defesa ela não revida, e nenhum dano chega ao seu monte.")
+	await _say("Habilidades de entrada disparam quando a carta é revelada.")
+	await _say("Você também pode revelá-la no seu turno.")
 	point_at(_slots[TERRAIN_TARGET].position + _slots[TERRAIN_TARGET].size / 2)
 	_spot.focus([_area(_slots[TERRAIN_TARGET]).grow(6)])
-	await _say("Ali fica o terreno: só cabe um, vale para os dois lados e dura até alguém baixar outro por cima.")
+	await _say("Ali fica o terreno: só cabe um, e vale para os dois lados.")
+	await _say("Ele dura até alguém baixar outro por cima.")
 	stop_pointing()
 	_spot.clear()
-	await _play_step("Baixe o Jardim no terreno. A cada turno ele cura 2 das cartas de quem vai jogar.", &"jardim", TERRAIN_TARGET)
+	await _play_step("Baixe o Jardim no terreno: todo turno ele cura 2 nas cartas de quem joga.", &"jardim", TERRAIN_TARGET)
 	await _act_step("Clique no Slump e aperte Virar para pô-lo em ataque.", 1, "posicao")
 	await _act_step("Agora segure o Wick e arraste até o meu Lurk.", 0, "atacar", 1)
-	await _say("Em ataque, os dois se ferem. Se o golpe derruba a carta e ainda sobra dano, a sobra apaga cartas do monte de quem a perdeu.")
+	await _say("Quando duas cartas se enfrentam em ataque, as duas levam dano.")
+	await _say("Se sobrar dano, ele apaga cartas do monte do dono da carta derrubada.")
 	await _say("E repare: a minha mesa ficou vazia.")
 	await _act_step("Sem ninguém na frente, o golpe vai no monte. Arraste o Slump até o meu.", 1, "atacar", BattleManager.DIRECT)
-	await _say("Resistir 2 turnos ou derrubar alguém deixa a lembrança mais nítida: ela evolui e fica mais forte.")
+	await _say("Sobreviver 2 turnos ou derrubar alguém evolui a carta: ela fica mais forte.")
 	_spot.focus([_pile_area(BattleManager.ENEMY)])
 	await _say("Resumindo: puxe, baixe, ataque e encerre o turno. Agora é com você.")
-	await _say("Lá fora é mais difícil: cada rival tem uma regra própria, e você ganha cartas novas, terrenos e pedras. Leia tudo o que aparecer.")
-	await _say("Chega de aula. Esvazie o meu monte, se conseguir. Dessa vez eu jogo de verdade.", BUBBLE_TOP, 1.4)
+	await _say("Lá fora é mais difícil: cada rival tem uma regra própria.")
+	await _say("Você ganha cartas, terrenos e pedras. Leia tudo o que aparecer.")
+	await _say("Chega de aula. Agora eu jogo de verdade.", BUBBLE_TOP, 1.4)
 	await _free_duel()
 
 
-# O duelo sem roteiro. Enquanto ele dura, uma dica curta por situação, dita uma vez só.
+# O duelo sem roteiro: a mão joga de verdade e não dá mais dicas.
 func _free_duel() -> void:
 	_bubble.visible = false # o balão não fica na frente
 	_spot.clear()
@@ -264,75 +272,9 @@ func _free_duel() -> void:
 	_candles.movable = true
 	_busy = false
 	_refresh()
-	_coach_loop()
 	while not battle.is_over():
 		await progressed
 	await _finish()
-
-
-func _coach_loop() -> void:
-	while not battle.is_over() and _mode == Mode.FREE:
-		await _wait(1.4)
-		if battle.is_over() or _busy or battle.active != BattleManager.PLAYER or battle.phase == BattleManager.Phase.FIM:
-			continue
-		var tip := _coach_tip()
-		if not tip.is_empty():
-			_whisper(tip[1])
-
-
-# A primeira situação que valeu por duas verificações seguidas (cerca de 3 s parado) vira dica.
-func _coach_tip() -> Array:
-	var me := BattleManager.PLAYER
-	var hand: Array = battle.hands[me]
-	var can_place := false
-	for i in hand.size():
-		for lane in Board.LANES:
-			if battle.can_play(me, i, lane):
-				can_place = true
-	var can_hit := false
-	for lane in Board.LANES:
-		if not battle.attack_targets(lane).is_empty():
-			can_hit = true
-	var enemy_face_down := false
-	for lane in Board.LANES:
-		var other := battle.board.get_creature(BattleManager.ENEMY, lane)
-		if other != null and other.face_down:
-			enemy_face_down = true
-	var has_husk := hand.any(func(card: CardData) -> bool: return card.is_gap)
-	var situations := [
-		["puxar", battle.can_draw(me), "Seu turno começa puxando uma carta: clique no seu monte."],
-		["velas", battle.essence[me] > 0 and can_place, "Você tem velas sobrando. Baixe uma carta numa gaveta livre, ou arquive um Husk para ganhar outra vela."],
-		["atacar", can_hit, "Sua carta pode atacar: segure-a e arraste até uma carta do rival. Em ataque os dois se ferem, então compare ataque e vida antes."],
-		["virada", enemy_face_down, "Uma carta virada do rival: ninguém sabe o que é. Atacá-la a revela, e ela apanha como se estivesse em defesa."],
-		["cheia", hand.size() >= BattleManager.MAX_HAND and has_husk, "Mão cheia. Arquive um Husk para abrir espaço e ainda acender uma vela."],
-		["monte", battle.decks[me].size() <= 6, "Seu monte está acabando. Ponha cartas em defesa e derrube quem ataca antes que ele chegue ao fim."],
-		["fim", not can_place and not can_hit and not battle.can_draw(me), "Sem mais jogadas? Aperte Encerrar turno, embaixo à direita."],
-	]
-	for situation: Array in situations:
-		var id: String = situation[0]
-		if _coach_seen.get(id, 0) < 0:
-			continue
-		if not situation[1]:
-			if _coach_seen.get(id, 0) > 0:
-				_coach_seen[id] = 0
-			continue
-		_coach_seen[id] = _coach_seen.get(id, 0) + 1
-		if _coach_seen[id] >= 2:
-			_coach_seen[id] = -1
-			return [id, situation[2]]
-	return []
-
-
-func _whisper(text: String) -> void:
-	_tip_id += 1
-	var id := _tip_id
-	_bubble.position = BUBBLE_TOP.position
-	_bubble.size = BUBBLE_TOP.size
-	_bubble.waiting = false
-	_bubble.say(text)
-	await _wait(7.0)
-	if id == _tip_id and _mode == Mode.FREE and not battle.is_over():
-		_bubble.visible = false
 
 
 func _finish() -> void:
@@ -484,7 +426,7 @@ func _explain_job() -> void:
 	await _say("Não morre: vira bicho, e rosna por ter sido largado.\nTodo dia chega mais um sem nome, sem rosto.", area)
 	await _say("Alguém precisa ir buscá-los. Esse alguém é você: o Guia.\nSó quem já perdeu tudo anda entre eles sem se perder.", area)
 	await _say("Cada rival é um esquecido. Vença-o e a lembrança dele\nvolta a ser só lembrança. Você fica com um pedaço.", area)
-	await _say("Mas cuidado: o seu monte é a sua vida.\nCada Husk é um buraco, e o último engole o Guia.", area)
+	await _say("Mas cuidado: golpes no monte apagam memórias,\ne os Husks são esquecidos primeiro.", area)
 	await _say("Siga o mapa. Alguém lá embaixo espera por você.\nQuem sabe é você mesmo.", area)
 
 
@@ -498,17 +440,29 @@ func _go_to_duel() -> void:
 
 # `linger` > 0: depois de escrita, a fala some sozinha após esse tempo (ou antes, se clicar).
 func _say(text: String, area := BUBBLE_TOP, linger := 0.0) -> void:
-	_bubble.position = area.position
-	_bubble.custom_minimum_size = area.size
-	_bubble.size = area.size
+	_place(area)
 	_bubble.say(text)
 	_bubble.waiting = true
 	_waiting_click = true
 	_line += 1
 	if linger > 0.0:
-		_dismiss_later(_line, linger)
+		_dismiss_later(_line, maxf(linger, _reading_time(text)))
 	await _clicked
 	_bubble.waiting = false
+
+
+# Como nos duelos, o balão fica no canto da mão. Só a abertura, com a mão grande no meio da mesa, usa o largo.
+func _place(area: Rect2) -> void:
+	_bubble.big = area == BUBBLE_INTRO
+	_bubble.tail_left = not _bubble.big
+	_bubble.position = area.position
+	_bubble.custom_minimum_size = area.size
+	_bubble.size = area.size
+
+
+# Quanto o balão fica depois de escrito, para dar tempo de ler: cresce com o tamanho do texto.
+func _reading_time(text: String) -> float:
+	return clampf(0.8 + Idioma.t(text).length() / 18.0, 1.6, 7.0)
 
 
 func _dismiss_later(line: int, seconds: float) -> void:
@@ -523,8 +477,7 @@ func _dismiss_later(line: int, seconds: float) -> void:
 
 
 func _instruct(text: String, hint := "") -> void:
-	_bubble.position = BUBBLE_TOP.position
-	_bubble.size = BUBBLE_TOP.size
+	_place(BUBBLE_TOP)
 	_bubble.say(text)
 	_nudge_id += 1
 	if not hint.is_empty():
@@ -586,7 +539,7 @@ func _play_step(text: String, card_id: StringName, target: int, action := "", in
 		_mode = Mode.PLAY
 		_refresh()
 		await intro.call()
-	_instruct(text, "Dica: segure o botão do mouse sobre a carta acesa, arraste até o lugar iluminado e solte.")
+	_instruct(text, "Dica: segure a carta acesa, arraste até o lugar iluminado e solte.")
 	_mode = Mode.PLAY
 	_wanted_card = card_id
 	_wanted_target = target

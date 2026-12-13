@@ -7,4 +7,4 @@ func describe() -> String:
 
 
 func explain() -> String:
-	return Idioma.t("Cobiça: de três em três turnos da Nobre, uma carta sua vira ouro. Este terreno não pode ser trocado.")
+	return Idioma.t("Cobiça: de cinco em cinco turnos da Nobre, uma carta sua vira ouro. Este terreno não pode ser trocado.")

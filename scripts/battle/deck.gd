@@ -1,7 +1,8 @@
 class_name Deck
 extends RefCounted
 
-# O deck são as memórias, ou seja, a vida. O topo é o fim do array.
+# O deck são as memórias que ainda não foram para a mão. O topo é o fim do array.
+const GAP_WEIGHT := 4 # quantas vezes uma Lacuna tem mais chance de ser esquecida que uma lembrança
 var cards: Array = []
 
 
@@ -29,11 +30,21 @@ func put_bottom(card: CardData) -> void:
 	cards.push_front(card)
 
 
-# Devolve as cartas apagadas.
+# Devolve as cartas apagadas. O esquecimento prefere o que ninguém lembra: Lacunas saem mais fácil que lembranças.
 func burn(amount: int) -> Array:
 	var burned: Array = []
 	for i in mini(amount, cards.size()):
-		burned.append(cards.pop_back())
+		var total := 0
+		for card in cards:
+			total += GAP_WEIGHT if card.is_gap else 1
+		var pick := randi() % total
+		var at := 0
+		for j in cards.size():
+			pick -= GAP_WEIGHT if cards[j].is_gap else 1
+			if pick < 0:
+				at = j
+				break
+		burned.append(cards.pop_at(at))
 	return burned
 
 
