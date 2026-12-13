@@ -10,6 +10,11 @@
 [ext_resource type="Resource" path="res://data/cards/dusk.tres" id="dusk"]
 [ext_resource type="Resource" path="res://data/cards/rust.tres" id="rust"]
 [ext_resource type="Resource" path="res://data/cards/husk.tres" id="husk"]
+[ext_resource type="Resource" path="res://data/cards/moth.tres" id="moth"]
+[ext_resource type="Resource" path="res://data/cards/knot.tres" id="knot"]
+[ext_resource type="Resource" path="res://data/cards/maw.tres" id="maw"]
+[ext_resource type="Resource" path="res://data/cards/pregos.tres" id="pregos"]
+[ext_resource type="Resource" path="res://data/cards/rascunho.tres" id="rascunho"]
 [ext_resource type="Resource" path="res://data/cards/tesouro.tres" id="tesouro"]
 [ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/hands/nobre.tres" id="hand"]
@@ -28,9 +33,10 @@ backgrounds = [ExtResource("bg0"), ExtResource("bg1")]
 table_shadow = Color(0.08, 0.035, 0.025, 1)
 table_mid = Color(0.36, 0.19, 0.12, 1)
 table_high = Color(0.83, 0.62, 0.34, 1)
-cards = [ExtResource("pebble"), ExtResource("drip"), ExtResource("drip"), ExtResource("slump"), ExtResource("lurk"), ExtResource("gloom"), ExtResource("loom"), ExtResource("creak"), ExtResource("dusk"), ExtResource("rust"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
+cards = [ExtResource("pebble"), ExtResource("drip"), ExtResource("drip"), ExtResource("slump"), ExtResource("lurk"), ExtResource("gloom"), ExtResource("loom"), ExtResource("creak"), ExtResource("dusk"), ExtResource("rascunho"), ExtResource("pregos"), ExtResource("knot"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
 hand = ExtResource("hand")
 other_hand = ExtResource("hand2")
+music = "res://audio/musica_nobre.ogg"
 voice = 6
 lines = {
 &"entrada": ["Chegou até aqui. Que insistência.", "Sente-se. Tente não manchar a mesa."],

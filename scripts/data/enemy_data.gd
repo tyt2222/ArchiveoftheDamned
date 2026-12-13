@@ -15,5 +15,6 @@ extends Resource
 @export var table_high: Color
 @export var hand: HandProfile
 @export var other_hand: HandProfile # a segunda mão: vencido, ele usa as duas para oferecer uma gema
+@export var music := "" # trilha do duelo (res://audio/...); vazio usa a trilha comum da batalha
 @export var voice := 1 # voz de murmúrio, de 1 a Murmur.DUEL_VOICES
 @export var lines: Dictionary = {} # falas por momento: entrada, perdeu, nitida, monte

@@ -5,6 +5,8 @@ extends RefCounted
 # Não espia: uma carta virada do adversário é um palpite.
 const UNKNOWN_HP := 2
 const TERRAIN := -1 # "gaveta" da jogada que baixa um terreno
+const CAST := -2 # a jogada que usa uma magia
+const ARM := -3 # a jogada que arma uma armadilha
 # O jeito de jogar de cada rival: ajustes sobre a IA-base, que o estilo vazio mantém.
 # O lado do jogador, nas simulações, sempre joga com a IA-base.
 #   noise: sorteio somado à nota de cada jogada        reckless: chance de atacar mesmo sem compensar
@@ -15,17 +17,18 @@ const TERRAIN := -1 # "gaveta" da jogada que baixa um terreno
 #   bluff: chance de esconder a carta mesmo sem motivo  flip_at: nota mínima do ataque para revelar (base 15)
 #   turtle: fica em defesa e só se levanta para um ataque com nota maior que esta   atk_love: peso do ataque ao baixar
 #   hold: custo mínimo das cartas que baixa (guarda as baratas)  terrain_bonus: nota extra para baixar o terreno
+#   trick: nota extra para usar magias e armar armadilhas
 const STYLES := {
 	# Criança: joga por impulso, esquece de atacar e às vezes ataca sem pensar.
 	&"menino": {"noise": 4, "reckless": 0.2, "lazy": 0.1, "open": true, "direct": 60},
 	# Oportunista: esconde cartas, só ataca sem risco e persegue as lembranças mais caras.
-	&"gatuno": {"prize": 12, "bluff": 0.5},
+	&"gatuno": {"prize": 12, "bluff": 0.5, "trick": 3},
 	# Voraz: baixa tudo aberto, troca de carta sem medo e vai direto no monte.
 	&"faminto": {"trade": true, "direct": 80, "atk_love": 2, "open": true},
 	# Muralha: fica em defesa, esconde tudo e só ataca para derrubar sem perder, uma carta por turno.
-	&"desenterrado": {"turtle": 12, "flip_at": 15, "bluff": 0.3, "direct": 40, "max_attacks": 3},
+	&"desenterrado": {"turtle": 12, "flip_at": 15, "bluff": 0.3, "direct": 40, "max_attacks": 3, "trick": 4},
 	# Dona do jogo: guarda as cartas baratas, abre com o terreno e só ataca quando não paga nada.
-	&"nobre": {"hold": 2, "terrain_bonus": 12, "prize": 8, "careful": true},
+	&"nobre": {"hold": 2, "terrain_bonus": 12, "prize": 8, "careful": true, "trick": 2},
 	# Caçadora: baixa aberto e foca sempre a carta mais forte do adversário.
 	&"mercenaria": {"focus": 12, "atk_love": 1, "open": true, "direct": 40},
 }
@@ -41,7 +44,8 @@ static func _k(battle: BattleManager, side: int, key: String, fallback: Variant)
 # Fase principal. Os ataques vêm depois, um por vez, com next_attack().
 static func play_turn(battle: BattleManager) -> void:
 	var side := battle.active
-	battle.ai_memory = {"attacks": 0, "rested": randf() < float(_k(battle, side, "lazy", 0.0))}
+	# casts e armed contam à tela o que a IA usou, para a mão do rival mostrar a magia e a armadilha.
+	battle.ai_memory = {"attacks": 0, "rested": randf() < float(_k(battle, side, "lazy", 0.0)), "casts": [], "armed": false}
 	_gain_focus(battle, side)
 	_flip_cards(battle, side)
 	_set_positions(battle, side)
@@ -51,6 +55,13 @@ static func play_turn(battle: BattleManager) -> void:
 			break
 		if move[1] == TERRAIN:
 			battle.play_terrain(side, move[0])
+		elif move[1] == CAST:
+			var spell: CardData = battle.hands[side][move[0]]
+			if battle.cast(side, move[0]):
+				battle.ai_memory["casts"].append(spell)
+		elif move[1] == ARM:
+			if battle.arm(side, move[0]):
+				battle.ai_memory["armed"] = true
 		else:
 			battle.play_card(side, move[0], move[1], move[2])
 	if not battle.is_over():
@@ -220,7 +231,12 @@ static func _best_move(battle: BattleManager, side: int) -> Array:
 		if card.cost > battle.essence[side]:
 			continue
 		if card.is_spell or card.is_trap:
-			continue # a IA ainda não sabe usar magia nem armadilha
+			var trick := _spell_score(battle, side, card) if card.is_spell else _trap_score(battle, side)
+			var can := battle.can_cast(side, i) if card.is_spell else battle.can_arm(side, i)
+			if can and trick > best_score:
+				best = [i, CAST if card.is_spell else ARM, false]
+				best_score = trick
+			continue
 		# Quem guarda as cartas baratas só as baixa com a mão cheia.
 		if not card.is_gap and not card.is_terrain and card.cost < int(_k(battle, side, "hold", 0)) \
 				and battle.hands[side].size() < BattleManager.MAX_HAND:
@@ -242,6 +258,28 @@ static func _best_move(battle: BattleManager, side: int) -> Array:
 				best = [i, lane, _should_hide(battle, side, card, lane)]
 				best_score = score
 	return best
+
+
+# Magia: quem compra cartas vale se a mão ainda tem lugar para elas; as outras valem pouco, mas valem.
+static func _spell_score(battle: BattleManager, side: int, card: CardData) -> int:
+	var score := 3
+	for effect in card.effects:
+		if effect is EffectDraft:
+			if battle.hands[side].size() - 1 + effect.amount > BattleManager.MAX_HAND:
+				return 0
+			score += effect.amount
+	return score + int(_k(battle, side, "trick", 0))
+
+
+# Armadilha: só vale a pena havendo uma carta do rival que possa atacar; uma só por vez.
+static func _trap_score(battle: BattleManager, side: int) -> int:
+	if battle.traps[side] != null:
+		return 0
+	var foes := 0
+	for lane in Board.LANES:
+		if battle.board.get_creature(1 - side, lane) != null:
+			foes += 1
+	return (6 if foes > 0 else 2) + int(_k(battle, side, "trick", 0))
 
 
 # O terreno vale para os dois: só compensa para quem tem mais cartas na mesa.

@@ -639,6 +639,37 @@ func _test_ai() -> void:
 	var played: Array = range(3).map(func(lane: int) -> Creature: return shy.board.get_creature(rival, lane)).filter(func(c: Creature) -> bool: return c != null)
 	_check(played.size() == 1 and played[0].face_down, "a IA esconde o que morreria")
 
+	# O mapa: os Estranhos ocupam combates comuns, sempre do mesmo jeito para a mesma semente.
+	var generics := 0
+	var named := 0
+	for seed_value in 40:
+		var map := MapGen.generate(seed_value)
+		_check(map == MapGen.generate(seed_value), "o mapa da semente %d não muda" % seed_value)
+		for room: Dictionary in map:
+			if room["enemy"] == MapGen.GENERIC_ENEMY:
+				generics += 1
+				_check(room["kind"] == MapGen.Kind.FIGHT, "o Estranho só aparece em combate comum")
+			elif room["kind"] == MapGen.Kind.FIGHT:
+				named += 1
+	_check(generics > 0 and named > 0 and generics > named, "a maioria dos combates comuns tem um Estranho, e ainda sobram rivais com nome")
+
+	# A IA usa magia e arma armadilha.
+	var tricky := _new_battle()
+	tricky.end_turn()
+	_put(tricky, player, 0, "maw")
+	tricky.hands[rival] = [_card("rascunho"), _card("pregos")]
+	tricky.essence[rival] = 2
+	var hand_before: int = tricky.hands[rival].size()
+	EnemyAI.play_turn(tricky)
+	_check(tricky.traps[rival] != null and tricky.ai_memory["armed"], "a IA arma a armadilha")
+	_check(tricky.ai_memory["casts"].size() == 1 and tricky.hands[rival].size() == hand_before - 2 + 2, "a IA usa a magia e compra")
+	var crowded := _new_battle()
+	crowded.end_turn()
+	crowded.hands[rival] = [_card("rascunho"), _card("creak"), _card("creak"), _card("creak"), _card("creak")]
+	crowded.essence[rival] = 2
+	EnemyAI.play_turn(crowded)
+	_check(crowded.ai_memory["casts"].is_empty() or crowded.hands[rival].size() <= BattleManager.MAX_HAND, "a IA não usa a magia que estouraria a mão")
+
 	# Partidas inteiras entre duas IAs terminam sem travar.
 	for seed_value in 20:
 		seed(seed_value)

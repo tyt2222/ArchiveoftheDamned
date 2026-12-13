@@ -120,22 +120,24 @@ func enter_endless() -> void:
 	autosave()
 
 
-# As cartas do rival nesta volta: cada uma dá +1 de vida por volta e +1 de ataque a cada duas.
+# As cartas do rival nesta volta: cada nível dá +1 de vida e +1 de ataque a cada dois. O nível é a volta do modo infinito
+# mais o `tier` da sala (os Estranhos ficam mais fortes mais fundo no mapa).
 func empowered(cards: Array) -> Array:
-	if loop <= 0:
+	var level := loop + int(room().get("tier", 0))
+	if level <= 0:
 		return cards
-	return cards.map(func(card: CardData) -> CardData: return _stronger(card))
+	return cards.map(func(card: CardData) -> CardData: return _stronger(card, level))
 
 
-func _stronger(card: CardData) -> CardData:
+func _stronger(card: CardData, level: int) -> CardData:
 	if card.is_gap or card.is_special():
 		return card
 	var out: CardData = card.duplicate()
-	out.hp += loop
+	out.hp += level
 	if card.atk > 0:
-		out.atk += (loop + 1) / 2
+		out.atk += (level + 1) / 2
 	if card.evolves_to != null:
-		out.evolves_to = _stronger(card.evolves_to)
+		out.evolves_to = _stronger(card.evolves_to, level)
 	return out
 
 

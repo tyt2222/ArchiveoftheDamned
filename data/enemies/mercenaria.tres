@@ -24,6 +24,7 @@ table_mid = Color(0.32, 0.07, 0.07, 1)
 table_high = Color(0.72, 0.38, 0.3, 1)
 cards = [ExtResource("fang"), ExtResource("fang"), ExtResource("jolt"), ExtResource("jolt"), ExtResource("gnash"), ExtResource("spite"), ExtResource("knot"), ExtResource("moth"), ExtResource("chime"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
 hand = ExtResource("hand")
+music = "res://audio/musica_mercenaria.ogg"
 voice = 4
 lines = {
 &"entrada": ["O contrato é simples. Eu não perco o alvo.", "Não é nada pessoal. Sente. Se vir um lobo, me avise."],

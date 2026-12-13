@@ -25,6 +25,7 @@ table_mid = Color(0.42, 0.25, 0.15, 1)
 table_high = Color(0.8, 0.58, 0.36, 1)
 cards = [ExtResource("maw"), ExtResource("maw"), ExtResource("shriek"), ExtResource("shriek"), ExtResource("lurk"), ExtResource("moth"), ExtResource("fang"), ExtResource("fang"), ExtResource("wick"), ExtResource("chime"), ExtResource("jolt"), ExtResource("gnash"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
 hand = ExtResource("hand")
+music = "res://audio/musica_menino.ogg"
 voice = 4
 lines = {
 &"entrada": ["Oba, alguém pra brincar!", "Você demorou! Vem, vem!"],

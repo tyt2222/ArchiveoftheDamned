@@ -40,6 +40,9 @@ func _process(delta: float) -> void:
 	var wanted := CALM
 	if scene != null and scene.scene_file_path.contains("battle"):
 		wanted = TENSE
+		var duel = scene.duel() if scene.has_method("duel") else null
+		if duel != null and duel.enemy != null and not duel.enemy.music.is_empty():
+			wanted = duel.enemy.music
 	if wanted != _current:
 		_switch(wanted)
 

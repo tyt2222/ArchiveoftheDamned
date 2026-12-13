@@ -26,3 +26,4 @@ Os sons de água e fogo (agua, fogo, labareda, ambiente_agua, ambiente_fogo) for
 `derrota` continua gerados por código (ver `scripts/audio/sfx.gd`).
 
 Os efeitos com pico acima de -1 dBFS (golpes, ataques, tiros, carimbos e outros) passaram por um limitador e ganharam entrada e saída suaves de poucos milissegundos, para não estourarem nem estalarem ao tocar juntos.
+- Trilhas dos rivais (musica_menino, musica_gatuno, musica_faminto, musica_desenterrado, musica_nobre, musica_mercenaria): feitas para o jogo com `tools/gerar_musicas.py`

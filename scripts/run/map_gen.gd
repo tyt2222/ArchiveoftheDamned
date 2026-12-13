@@ -12,6 +12,9 @@ const KIND_NAMES := ["Combate", "Combate difícil", "Lembrança", "Último rival
 const TREASURES := 2 # salas do tesouro por mapa
 const RARE_ENEMY := 5 # a Mercenária
 const RARE_CHANCE := 0.12 # chance de uma sala de duelo, da terceira fileira em diante, ser dela
+const GENERIC_ENEMY := 6 # o Estranho: a mão sem nome das salas comuns
+const GENERIC_CHANCE := 0.65 # chance de um combate comum ser com um Estranho; os rivais com nome ficam com o resto e com os combates difíceis
+const GENERIC_TIER_ROWS := 3 # a cada tantas fileiras o Estranho fica um nível mais forte
 
 
 # Cada sala: id, row, col, kind, enemy (índice em RunState.ENEMIES), voice (1 a 5) e next (ids).
@@ -60,7 +63,21 @@ static func generate(seed_value: int) -> Array:
 			_decide(node, rng)
 	_ensure_shop(nodes, rng)
 	_place_treasures(nodes, seed_value)
+	_place_generics(nodes, seed_value)
 	return nodes
+
+
+# Os combates comuns têm, na maioria, um Estranho no lugar do rival com nome. Sorteio à parte, para o resto do mapa ficar como estava.
+# `tier` diz o quanto o baralho dele fica mais forte, conforme a fileira (ver RunState.empowered).
+static func _place_generics(nodes: Array, seed_value: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value + 31337
+	for node in nodes:
+		if node["kind"] != Kind.FIGHT or node["enemy"] == RARE_ENEMY:
+			continue
+		if rng.randf() < GENERIC_CHANCE:
+			node["enemy"] = GENERIC_ENEMY
+			node["tier"] = int(node["row"]) / GENERIC_TIER_ROWS
 
 
 # Algumas salas viram tesouro. Sorteio à parte, para o resto do mapa ficar como estava.

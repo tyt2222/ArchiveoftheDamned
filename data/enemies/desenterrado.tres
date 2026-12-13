@@ -14,6 +14,7 @@
 [ext_resource type="Resource" path="res://data/cards/bellow.tres" id="bellow"]
 [ext_resource type="Resource" path="res://data/cards/spite.tres" id="spite"]
 [ext_resource type="Resource" path="res://data/cards/husk.tres" id="husk"]
+[ext_resource type="Resource" path="res://data/cards/pregos.tres" id="pregos"]
 [ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/hands/desenterrado.tres" id="hand"]
 [ext_resource type="Texture2D" path="res://art/fundo/rivais/excavated_soil_wall.jpg" id="bg0"]
@@ -29,8 +30,9 @@ backgrounds = [ExtResource("bg0"), ExtResource("bg2")]
 table_shadow = Color(0.035, 0.09, 0.1, 1)
 table_mid = Color(0.17, 0.39, 0.41, 1)
 table_high = Color(0.68, 0.75, 0.62, 1)
-cards = [ExtResource("knot"), ExtResource("knot"), ExtResource("wick"), ExtResource("wick"), ExtResource("slump"), ExtResource("maw"), ExtResource("gnash"), ExtResource("porao"), ExtResource("jolt"), ExtResource("tether"), ExtResource("loom"), ExtResource("gloom"), ExtResource("thorn"), ExtResource("bellow"), ExtResource("spite"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
+cards = [ExtResource("knot"), ExtResource("knot"), ExtResource("wick"), ExtResource("husk"), ExtResource("slump"), ExtResource("husk"), ExtResource("gnash"), ExtResource("porao"), ExtResource("jolt"), ExtResource("tether"), ExtResource("loom"), ExtResource("gloom"), ExtResource("thorn"), ExtResource("pregos"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
 hand = ExtResource("hand")
+music = "res://audio/musica_desenterrado.ogg"
 voice = 5
 lines = {
 &"entrada": ["...quem... me acordou?", "...uma gaveta... fica comigo."],

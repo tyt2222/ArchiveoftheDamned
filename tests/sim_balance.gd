@@ -77,6 +77,6 @@ func _player_deck(rewards: int, extra: Array) -> Array:
 	return deck
 
 
-# A IA ainda não usa magia nem armadilha: as recompensas dessas cartas ficam de fora da simulação.
+# As recompensas que a simulação sorteia: a IA usa criaturas, magias e armadilhas.
 static func _creatures() -> Array:
-	return Run.REWARDS.filter(func(id: String) -> bool: return not load(Run.CARDS_DIR + id + ".tres").is_special())
+	return Run.REWARDS.duplicate()

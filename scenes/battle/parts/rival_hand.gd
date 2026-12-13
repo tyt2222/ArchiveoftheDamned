@@ -76,6 +76,12 @@ func _enemy_reach(before: Array) -> void:
 			await b.get_tree().create_timer(0.35, false).timeout
 			await b.effect_player._play_effects([], Vector2i(side, lane))
 		await b._hand_pause(0.3 + b._enemy_hand.profile.linger)
+	for spell: CardData in b.battle.ai_memory.get("casts", []):
+		await _hand_casts(spell)
+	if b.battle.ai_memory.get("armed", false):
+		await _hand_places(Vector2(b.PILE_X, b.PILE_Y[side]) + b.ARM_AT)
+		b._show_armed()
+		await b._hand_pause(0.3 + b._enemy_hand.profile.linger)
 	if b.battle.terrain != null and b.battle.terrain != b._shown_terrain:
 		await _hand_places(b.TERRAIN_POS)
 		b._shown_terrain = b.battle.terrain
@@ -89,6 +95,21 @@ func _enemy_reach(before: Array) -> void:
 	await b.effect_player._play_effects()
 	b._enemy_target = b.ENEMY_REST
 	await b._enemy_draw() # habilidades que compram cartas
+
+
+# A magia do rival: a mão a baixa no meio da mesa, ela se mostra e se gasta. As cartas que ela compra chegam depois.
+func _hand_casts(spell: CardData) -> void:
+	var middle := Vector2(640, 300)
+	await _hand_places(middle)
+	var shown := b._make_card(b, spell, middle - b.FACE_SIZE / 2, -1, 0.0, b.CARD_SCALE * 1.5)
+	shown.z_index = 3
+	shown.lift = 0.6
+	b.effect_player._float_text(middle + Vector2(0, -110), Idioma.t(spell.title) + "!", Color("ffd35a"))
+	await b._hand_pause(0.7)
+	b._sfx.play(&"queimar")
+	shown.burn_away(0.9)
+	Embers.burst(b, middle, b.FACE_SIZE * b.CARD_SCALE * 1.5, 0.0)
+	await b._hand_pause(0.4)
 
 
 # A mão busca uma carta no topo da tela e baixa em `center`, cada rival do seu jeito.

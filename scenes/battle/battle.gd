@@ -304,6 +304,8 @@ func _show_result() -> void:
 		Transition.to(MAP_SCENE))
 	if battle.winner == BattleManager.PLAYER:
 		RunState.defeated += 1
+		if not scene_file_path.contains("tutorial"):
+			Achievements.won_against(enemy.resource_path)
 	if battle.winner != BattleManager.PLAYER:
 		screen.show_defeat(enemy.title if RunState.knows(enemy) else "O desconhecido")
 	elif RunState.is_boss_fight():

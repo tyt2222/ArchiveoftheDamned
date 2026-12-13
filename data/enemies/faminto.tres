@@ -7,6 +7,8 @@
 [ext_resource type="Resource" path="res://data/cards/creak.tres" id="creak"]
 [ext_resource type="Resource" path="res://data/cards/wail.tres" id="wail"]
 [ext_resource type="Resource" path="res://data/cards/husk.tres" id="husk"]
+[ext_resource type="Resource" path="res://data/cards/knot.tres" id="knot"]
+[ext_resource type="Resource" path="res://data/cards/moth.tres" id="moth"]
 [ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/hands/faminto.tres" id="hand"]
 [ext_resource type="Texture2D" path="res://art/fundo/rivais/dirty_tiles.jpg" id="bg0"]
@@ -20,8 +22,9 @@ backgrounds = [ExtResource("bg0"), ExtResource("bg1")]
 table_shadow = Color(0.08, 0.065, 0.03, 1)
 table_mid = Color(0.36, 0.28, 0.14, 1)
 table_high = Color(0.74, 0.64, 0.42, 1)
-cards = [ExtResource("maw"), ExtResource("maw"), ExtResource("slump"), ExtResource("slump"), ExtResource("slump"), ExtResource("rust"), ExtResource("gnash"), ExtResource("creak"), ExtResource("wail"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
+cards = [ExtResource("maw"), ExtResource("maw"), ExtResource("slump"), ExtResource("slump"), ExtResource("slump"), ExtResource("rust"), ExtResource("gnash"), ExtResource("creak"), ExtResource("wail"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("knot"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("rust"), ExtResource("husk")]
 hand = ExtResource("hand")
+music = "res://audio/musica_faminto.ogg"
 voice = 3
 lines = {
 &"entrada": ["Faz tanto tempo... que eu não como.", "Que cheiro é esse? É lembrança?"],
