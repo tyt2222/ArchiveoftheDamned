@@ -208,29 +208,29 @@ func _reveal_board() -> void:
 func _lesson() -> void:
 	_spot.focus([_pile_area(BattleManager.PLAYER), _pile_area(BattleManager.ENEMY)])
 	await _say("Uma regra só: deixe o rival sem nenhuma carta antes que ele faça o mesmo com você.")
-	point_at(Vector2(PILE_X, PILE_Y[0]))
+	rival_hand.point_at(Vector2(PILE_X, PILE_Y[0]))
 	_spot.focus([_pile_area(BattleManager.PLAYER)])
 	await _say("Esse monte é tudo o que você ainda lembra.")
 	await _say("Golpes no monte apagam cartas. Sem monte, mão e mesa, você perde.")
-	point_at(_candles.position + _candles.size / 2)
+	rival_hand.point_at(_candles.position + _candles.size / 2)
 	_spot.focus([_area(_candles).grow(10)])
 	await _say("Suas velas pagam as cartas. Acende uma por turno, e só há duas.")
-	stop_pointing()
+	rival_hand.stop_pointing()
 
 	await _play_step("Primeiro, o Wick. Arraste-o para a Gaveta I e deixe em ataque.", &"wick", 0, "ataque", _teach_card)
 	await _say("Todo turno segue a mesma ordem: puxar, baixar, atacar e encerrar.")
 	await _end_step("Quem acabou de chegar ainda não ataca. Encerre o turno.")
 
-	point_at(_lane_center(BattleManager.ENEMY, 1))
+	rival_hand.point_at(_lane_center(BattleManager.ENEMY, 1))
 	_spot.focus([_lane_area(BattleManager.ENEMY, 1)])
 	await _say("Essa é minha. No seu turno, é você quem escolhe em quem bater.")
-	stop_pointing()
+	rival_hand.stop_pointing()
 	_spot.focus(_card_areas(&"husk"))
 	await _say("Husk é um buraco na sua cabeça. Até um buraco serve de pavio.")
-	point_at(_slots[DISCARD_TARGET].position + _slots[DISCARD_TARGET].size / 2)
+	rival_hand.point_at(_slots[DISCARD_TARGET].position + _slots[DISCARD_TARGET].size / 2)
 	_spot.focus([_area(_slots[DISCARD_TARGET]).grow(6)])
 	await _say("Arquivar é o descarte: cada carta ali acende uma vela, até duas.")
-	stop_pointing()
+	rival_hand.stop_pointing()
 	_spot.clear()
 	await _play_step("Arraste um Husk até Arquivar e acenda mais uma vela.", &"husk", DISCARD_TARGET)
 	await _play_step("Agora o Slump na Gaveta II. Mas baixe virado: eu não vou saber o que é.", &"slump", 1, "virada")
@@ -241,11 +241,11 @@ func _lesson() -> void:
 	await _say("Em defesa ela não revida, e nenhum dano chega ao seu monte.")
 	await _say("Habilidades de entrada disparam quando a carta é revelada.")
 	await _say("Você também pode revelá-la no seu turno.")
-	point_at(_slots[TERRAIN_TARGET].position + _slots[TERRAIN_TARGET].size / 2)
+	rival_hand.point_at(_slots[TERRAIN_TARGET].position + _slots[TERRAIN_TARGET].size / 2)
 	_spot.focus([_area(_slots[TERRAIN_TARGET]).grow(6)])
 	await _say("Ali fica o terreno: só cabe um, e vale para os dois lados.")
 	await _say("Ele dura até alguém baixar outro por cima.")
-	stop_pointing()
+	rival_hand.stop_pointing()
 	_spot.clear()
 	await _play_step("Baixe o Jardim no terreno: todo turno ele cura 2 nas cartas de quem joga.", &"jardim", TERRAIN_TARGET)
 	await _act_step("Clique no Slump e aperte Virar para pô-lo em ataque.", 1, "posicao")
@@ -521,10 +521,10 @@ func _draw_step() -> void:
 	_mode = Mode.DRAW
 	_busy = false
 	_refresh()
-	point_at(Vector2(PILE_X, PILE_Y[BattleManager.PLAYER]))
+	rival_hand.point_at(Vector2(PILE_X, PILE_Y[BattleManager.PLAYER]))
 	_spot.focus([_pile_area(BattleManager.PLAYER)])
 	await progressed
-	stop_pointing()
+	rival_hand.stop_pointing()
 	_spot.clear()
 	_mode = Mode.LOCKED
 	_busy = true
@@ -546,11 +546,11 @@ func _play_step(text: String, card_id: StringName, target: int, action := "", in
 	_wanted_action = action
 	_busy = false
 	_refresh()
-	point_at(_slots[target].position + _slots[target].size / 2)
+	rival_hand.point_at(_slots[target].position + _slots[target].size / 2)
 	# Aceso: a carta pedida e o lugar para onde ela vai.
 	_spot.focus(_card_areas(card_id) + [_area(_slots[target]).grow(6)])
 	await progressed
-	stop_pointing()
+	rival_hand.stop_pointing()
 	_spot.clear()
 	_mode = Mode.LOCKED
 	_busy = true
@@ -567,7 +567,7 @@ func _act_step(text: String, lane: int, action: String, target := NO_TARGET) -> 
 	_wanted_target = target
 	_busy = false
 	_refresh()
-	point_at(_lane_center(BattleManager.PLAYER, lane))
+	rival_hand.point_at(_lane_center(BattleManager.PLAYER, lane))
 	var areas: Array = [_lane_area(BattleManager.PLAYER, lane)]
 	if target == BattleManager.DIRECT:
 		areas.append(_pile_area(BattleManager.ENEMY))
@@ -575,7 +575,7 @@ func _act_step(text: String, lane: int, action: String, target := NO_TARGET) -> 
 		areas.append(_lane_area(BattleManager.ENEMY, target))
 	_spot.focus(areas)
 	await progressed
-	stop_pointing()
+	rival_hand.stop_pointing()
 	_spot.clear()
 	_mode = Mode.LOCKED
 	_busy = true
@@ -718,7 +718,7 @@ func _play_enemy_turn() -> void:
 				break
 	_enemy_queue = step["attacks"].duplicate()
 	_enemy_turns += 1
-	await _enemy_reach(before)
+	await rival_hand._enemy_reach(before)
 
 
 func _next_enemy_attack() -> Array:

@@ -35,6 +35,19 @@ Com o Godot 4.7, dentro desta pasta:
 godot --path .
 ```
 
+## Estrutura
+
+| Pasta | O que tem |
+|---|---|
+| `scenes/battle/` | O duelo (`battle.gd`) e, em `parts/`, as partes dele: mão do rival, lupa, terreno, animações das habilidades e nome do rival. Em `terrains/`, `vfx/` e `ui/`, os terrenos, os efeitos visuais e os elementos de interface do duelo |
+| `scenes/hand/` | As mãos (2D e 3D); os shaders delas ficam em `shaders/` |
+| `scripts/battle/` | As regras do duelo, sem nada visual (é o que os testes cobrem) |
+| `scripts/data/` | Os recursos: cartas, inimigos, mãos; `effects/` tem uma habilidade por arquivo |
+| `scripts/table/` | A mesa em 3D vista de cima, a luz e o visual final |
+| `data/` | Cartas, inimigos e mãos (`.tres`) |
+| `art/maos/` | `2d/` tem as mãos em imagem; `<nome>3d/` tem o modelo, as juntas e os anéis de cada mão 3D; `fonte/` guarda os modelos de origem (fora do jogo e do exe) |
+| `tools/` | Scripts de apoio (Blender, Python) e editores; `tools/teste/` tem os lançadores de teste manual |
+
 ## Testes
 
 Regras do combate (termina com `OK`):
