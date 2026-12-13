@@ -29,11 +29,11 @@ const FAN_SIGN := 1.0 # sentido do giro que alinha um dedo aberto
 const SIDEWAYS := -1.0 # sentido do balanço lateral dos dedos
 const MAX_LAMPS := 4
 const WARM := Color(1.0, 0.82, 0.58)
-const GEM := preload("res://scenes/hand/hand_gem.gdshader")
-const SKIN := preload("res://scenes/hand/hand_skin.gdshader")
-const NAIL := preload("res://scenes/hand/hand_nail.gdshader")
-const GOLD := preload("res://scenes/hand/hand_gold.gdshader")
-const OUTLINE := preload("res://scenes/hand/hand_outline.gdshader")
+const GEM := preload("res://scenes/hand/shaders/hand_gem.gdshader")
+const SKIN := preload("res://scenes/hand/shaders/hand_skin.gdshader")
+const NAIL := preload("res://scenes/hand/shaders/hand_nail.gdshader")
+const GOLD := preload("res://scenes/hand/shaders/hand_gold.gdshader")
+const OUTLINE := preload("res://scenes/hand/shaders/hand_outline.gdshader")
 const OUTLINE_PIXELS := 1.4 # espessura do contorno na tela do jogo (1280 x 720)
 
 var _skeleton: Skeleton3D

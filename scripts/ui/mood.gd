@@ -3,7 +3,7 @@ extends RefCounted
 
 # O clima de cada tela: os três tons da mesa, a cor da penumbra e a cor das luzes.
 # A madeira é sempre marrom; cada tela muda só o tom. Os rivais têm fundos próprios.
-const GRADE := preload("res://scripts/ui/table_grade.gdshader")
+const GRADE := preload("res://scripts/table/table_grade.gdshader")
 const PRESETS := {
 	&"duelo": {"shadow": Color("170e08"), "mid": Color("5c3b25"), "high": Color("c8945e"), "ambient": Color(1.06, 0.95, 0.86), "lamp": Color(1.0, 0.66, 0.45)},
 	&"mapa": {"shadow": Color("120d0a"), "mid": Color("4b3728"), "high": Color("b89a72"), "ambient": Color(1.02, 0.96, 0.9), "lamp": Color(1.0, 0.72, 0.5)},

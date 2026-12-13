@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="HandProfile" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/hand_profile.gd" id="1"]
-[ext_resource type="Texture2D" path="res://art/maos/faminto.png" id="2"]
+[ext_resource type="Texture2D" path="res://art/maos/2d/faminto.png" id="2"]
 [ext_resource type="PackedScene" path="res://art/maos/faminto3d/faminto.glb" id="3"]
 [ext_resource type="JSON" path="res://art/maos/faminto3d/juntas.json" id="4"]
 

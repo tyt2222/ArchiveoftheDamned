@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="CardData" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/data/effect_comfort.gd" id="comfort"]
+[ext_resource type="Script" path="res://scripts/data/effects/effect_comfort.gd" id="comfort"]
 
 [sub_resource type="Resource" id="comfort_e"]
 script = ExtResource("comfort")

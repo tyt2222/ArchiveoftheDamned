@@ -1,0 +1,13 @@
+# Lançadores de teste manual
+
+Scripts para ver uma coisa específica no jogo sem passar pelo mapa. Rodam com `-s`, na pasta do projeto:
+
+```
+godot --path . -s res://tools/teste/abrir_duelo_generico.gd
+```
+
+| Script | O que faz |
+|---|---|
+| `abrir_duelo_generico.gd` | Abre um duelo contra "Um Estranho", com a mão forçada (tom de pele e anéis). Usa um save à parte (`user://teste_generico3d.save`) |
+| `folha_tons.gd` | Desenha a mão genérica em cada um dos tons de pele e grava `tom_N.png` na pasta de dados do usuário (`user://`) |
+| `mao_com_aneis.gd` | Desenha a mão genérica com dois anéis e grava `mao_com_aneis.png` em `user://` |

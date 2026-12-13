@@ -21,7 +21,7 @@ config/icon="res://art/logo/icone.png"
 RunState="*res://scripts/run/run_state.gd"
 Settings="*res://scripts/ui/settings_menu.gd"
 Transition="*res://scripts/ui/transition.gd"
-FinalLook="*res://scripts/ui/final_look.gd"
+FinalLook="*res://scripts/table/final_look.gd"
 Pointer="*res://scripts/ui/pointer.gd"
 CardLight="*res://scripts/ui/card_light.gd"
 

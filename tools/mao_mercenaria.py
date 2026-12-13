@@ -36,8 +36,8 @@ def cortar(origem: str, destino: str, limite: int) -> Image.Image:
     return out
 
 
-cortar("art/maos/fonte/mercenaria_original.png", "art/maos/mercenaria.png", 26)
-arma = cortar("art/maos/fonte/mercenaria_arma_original.png", "art/maos/mercenaria_arma.png", 11)
+cortar("art/maos/fonte/mercenaria_original.png", "art/maos/2d/mercenaria.png", 26)
+arma = cortar("art/maos/fonte/mercenaria_arma_original.png", "art/maos/2d/mercenaria_arma.png", 11)
 # A boca do cano: o ponto opaco mais baixo da imagem com a arma.
 alfa = np.asarray(arma)[..., 3]
 linhas = np.where(alfa.max(1) > 128)[0]

@@ -3,7 +3,7 @@ extends RefCounted
 
 # A pedra de verdade, em 3D: mesa em cima, coroa de facetas desencontradas, uma cinta fina
 # e o pavilhão que desce até a ponta. A mesa olha para +Z e o raio da cinta é 1.
-const SHADER := preload("res://scenes/battle/gem_3d.gdshader")
+const SHADER := preload("res://scenes/battle/vfx/gem_3d.gdshader")
 
 static var _made := {}
 

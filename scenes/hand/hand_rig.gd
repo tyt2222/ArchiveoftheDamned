@@ -3,7 +3,7 @@ extends Node2D
 
 # Mão com esqueleto: a imagem vira uma malha presa a ossos criados por código.
 # A arte, as juntas e o jeito de se mexer vêm do HandProfile.
-const SHADOW := preload("res://scenes/hand/hand_shadow.gdshader")
+const SHADOW := preload("res://scenes/hand/shaders/hand_shadow.gdshader")
 const SHADOW_OFFSET := Vector2(38, 48) # na tela, com a mão na altura normal
 const SHADOW_LENGTH := 0.5 # fração do deslocamento original: a sombra fica mais colada à mão
 const SHADOW_RISE := 0.6 # quanto a altura da mão afasta a sombra (1 era o valor original)

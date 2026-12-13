@@ -3,7 +3,7 @@ extends SceneTree
 ## Uso: Godot --path magnum_opus -s res://tools/maos/editor_mao.gd -- faminto
 ## O argumento é o nome da mão: usa art/maos/<nome>3d/<nome>.glb e juntas.json, e tools/maos/fonte/<nome>3d.fbx.
 
-const RIG := "res://tools/maos/rig_faminto3d.py"
+const RIG := "res://tools/maos/rig_mao3d.py"
 const BLENDER := "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe"
 const COLORS := {"cotovelo": Color("e8e8e8"), "pulso": Color("ffffff"), "nos": Color("ffffff"), "dorso": Color("30e0e0"), "indicador": Color("ff5a4a"),
 	"medio": Color("ffb43a"), "anelar": Color("6ee060"), "minimo": Color("4ab4ff"), "polegar": Color("d070ff")}
