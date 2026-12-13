@@ -24,6 +24,7 @@ Transition="*res://scripts/ui/transition.gd"
 FinalLook="*res://scripts/table/final_look.gd"
 Pointer="*res://scripts/ui/pointer.gd"
 CardLight="*res://scripts/ui/card_light.gd"
+Achievements="*res://scripts/run/achievements.gd"
 
 [display]
 

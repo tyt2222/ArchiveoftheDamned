@@ -630,7 +630,7 @@ func _wait(seconds: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not _waiting_click:
 		return
-	var key: bool = event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_SPACE or event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER)
+	var key: bool = event is InputEventKey and event.pressed and not event.echo and (event.is_action(&"ui_accept") or event.keycode == KEY_SPACE)
 	if not key:
 		if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
 			return

@@ -36,7 +36,9 @@ A história além disso ainda será escrita.
 
 ## Menu e salvamento
 O jogo abre na tela de título: fichas de arquivo (Continuar, Nova run, Tutorial, Ajustes, Créditos, Sair). Todos os menus
-aceitam setas e Enter; Esc fecha. A ficha de ajustes permite abandonar a run. A run é gravada em `user://run.save` ao
+aceitam setas e Enter; Esc fecha. A ficha de ajustes permite abandonar a run, trocar as teclas (Controles), mudar o tamanho do texto, o alto contraste e escrever o nome da emoção nas cartas (Acessibilidade), e ver as conquistas.
+
+**Controle:** o analógico esquerdo move o cursor (o direito, mais devagar), A clica, X é o clique direito, B volta, Start abre os ajustes e o direcional anda pelos menus (`scripts/ui/gamepad_cursor.gd`). **Conquistas:** `scripts/run/achievements.gd`, gravadas em `user://conquistas.cfg`: uma por rival derrotado, uma para os Estranhos e duas reservadas para os finais (`Achievements.unlock("final_pena")` etc.). Se a extensão GodotSteam estiver presente, o mesmo id é enviado à Steam; nuvem e página de loja dependem da conta do Steamworks e ficam fora do jogo. A run é gravada em `user://run.save` ao
 vencer uma sala, ao comprar na loja e quando a carta do Quill rasga. Fechar no meio de um duelo volta para o mapa.
 
 ## Rivais
@@ -71,11 +73,15 @@ A IA de `scripts/battle/enemy_ai.gd` tem uma base e um estilo por rival (`ai` em
 Metas de vitória do jogador (simulador, `tests/sim_balance.gd`, que aceita nomes de rivais depois de `--`):
 Menino 80%, Gatuno 70%, Faminto 60%, Desenterrado 55%, Mercenária 50%, Nobre 45%.
 
+Cada rival tem a sua trilha (`music` em `data/enemies/*.tres`, `audio/musica_*.ogg`, geradas por `tools/gerar_musicas.py`); sem `music`, toca a de batalha comum.
+
 ## Mapa
 O tutorial leva ao mapa, que desce do alto: 6 fileiras de salas e o último rival. Três caminhos que se cruzam, sempre os mesmos
 para a mesma semente. Salas: **Combate**, **Combate difícil** (rival mais forte), **Lembrança** (escolha 1 de 3 cartas; a
 escolhida substitui um Husk), **Mercador** e **Último rival**. Vencer um combate também oferece 3 cartas. Derrota permite tentar a mesma
 sala de novo ou recomeçar com um mapa novo.
+
+**Estranhos:** 65% das salas de combate comum (menos a rara da Mercenária) trazem o Estranho, o NPC genérico com mão e tom de pele sorteados. Ele ganha força com a fileira (`tier`, em `RunState.empowered`). O sorteio usa outra semente: os mapas antigos não mudam.
 
 **Mercador:** vende 3 cartas por fragmentos; a comprada substitui um Husk. Você começa com 3 fragmentos e ganha 2 por
 combate (4 no difícil). Cartas fortes custam mais; um terreno custa 2.
@@ -117,7 +123,7 @@ Cartas que não são criaturas e não vão para as gavetas. Custam foco como as 
 
 - **Magia** (ex.: Rascunho, custo 1: compre 2 cartas). Arraste sobre a mesa; o efeito vem na hora e a carta se gasta.
 - **Armadilha** (ex.: Pregos, custo 1: o ataque falha e quem atacou leva 2). Arraste para trás do seu monte: ela fica ali, virada ("ARMADA"), até uma carta do rival atacar. Só uma por jogador; passar o mouse mostra qual é.
-- A IA ainda não usa magias nem armadilhas (por isso o simulador de balanceamento as ignora).
+- A IA também usa: arma a armadilha quando você tem criaturas (uma por vez) e lança magias de compra se a mão não vai estourar; a mão do rival mostra a carta e a coloca. O simulador de equilíbrio (`tests/sim_balance.gd`) já joga com elas, e os baralhos dos rivais foram afinados com isso.
 
 ## Terrenos
 Custo 1. Há um só em jogo, e o efeito vale para os dois lados.

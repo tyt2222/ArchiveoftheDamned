@@ -8,8 +8,24 @@ const SEAL_AREA := Rect2(1201, 22, 62, 62)
 const MENU_SCENE := "res://scenes/menu/menu.tscn"
 
 var shake := true # tremor da mesa nos impactos
+var text_scale := 1.0 # tamanho do texto; ver TEXT_SIZES e Idioma.fit
+var high_contrast := false # acabamento com mais contraste e sombras mais claras (FinalLook)
+var emotion_names := false # a carta escreve o nome da emoção, para quem não distingue as cores
 
-var _values := {"sons": 5, "voz": 5, "musica": 3, "cheia": false, "vsync": true, "tremor": true, "idioma": ""}
+const TEXT_SIZES := [["Normal", 1.0], ["Grande", 1.15], ["Maior", 1.3]]
+# Teclas que o jogador pode trocar: [nome, ação]. Só o teclado muda; o controle tem os botões fixos (ver GamepadCursor).
+const KEY_ACTIONS := [["Confirmar", "ui_accept"], ["Voltar", "ui_cancel"], ["Esquerda", "ui_left"], ["Direita", "ui_right"],
+		["Cima", "ui_up"], ["Baixo", "ui_down"], ["Ajustes", "ajustes"], ["Tela cheia", "tela_cheia"]]
+const EXTRA_KEYS := {"ajustes": KEY_ESCAPE, "tela_cheia": KEY_F11}
+
+var _values := {"sons": 5, "voz": 5, "musica": 3, "cheia": false, "vsync": true, "tremor": true, "idioma": "", "texto": 0, "contraste": false, "emocoes": false}
+var _keys := {} # ação -> tecla escolhida pelo jogador (só as que diferem do padrão)
+var _default_keys := {} # ação -> tecla de origem
+var _key_buttons := {} # ação -> botão que mostra a tecla
+var _listening := "" # ação que está esperando uma tecla nova
+var _main_column: VBoxContainer
+var _pages := {} # nome -> coluna da página
+var _title := "Ficha de Ajustes"
 var _root := Control.new()
 var _sheet := Control.new()
 var _seal := Control.new()
@@ -34,6 +50,8 @@ func _ready() -> void:
 	_sfx = Sfx.new()
 	add_child(_sfx)
 	add_child(Ambience.new())
+	add_child(GamepadCursor.new())
+	_register_keys()
 	_build_seal()
 	_build_menu()
 
@@ -53,6 +71,12 @@ func open() -> void:
 	get_tree().paused = true
 	_root.visible = true
 	_seal.visible = false
+	_listening = ""
+	_main_column.visible = true
+	for page in _pages.values():
+		page.visible = false
+	_title = "Ficha de Ajustes"
+	_sheet.queue_redraw()
 	_return_focus = get_viewport().gui_get_focus_owner()
 	_abandon.visible = _can_abandon()
 	# O idioma se troca no menu: no meio de um duelo os textos já desenhados ficariam no antigo.
@@ -87,16 +111,29 @@ func close() -> void:
 			Transition.reload() # o menu se redesenha no idioma novo
 
 
+func _input(event: InputEvent) -> void:
+	if _listening.is_empty():
+		return
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	get_viewport().set_input_as_handled()
+	if key.keycode != KEY_ESCAPE:
+		_rebind(_listening, key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode)
+	_listening = ""
+	_refresh_key_buttons()
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
-	if key.keycode == KEY_ESCAPE:
+	if key.is_action_pressed(&"ajustes"):
 		if is_open():
 			close()
 		else:
 			open()
-	elif key.keycode == KEY_F11 or (key.alt_pressed and key.keycode == KEY_ENTER):
+	elif key.is_action_pressed(&"tela_cheia") or (key.alt_pressed and key.keycode == KEY_ENTER):
 		_set_value("cheia", DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN)
 		_full_toggle.on = _values["cheia"]
 	else:
@@ -112,6 +149,9 @@ func _load() -> void:
 	if file.load(FILE) == OK:
 		for key in _values:
 			_values[key] = file.get_value("ajustes", key, _values[key])
+		if file.has_section("teclas"):
+			for action in file.get_section_keys("teclas"):
+				_keys[action] = int(file.get_value("teclas", action))
 	for key in _values:
 		# Só mexe na janela se o jogador já tiver escolhido algo diferente do padrão.
 		if key != "cheia" or _values[key]:
@@ -121,9 +161,15 @@ func _load() -> void:
 func _set_value(key: String, value: Variant) -> void:
 	_values[key] = value
 	_apply(key)
+	_save()
+
+
+func _save() -> void:
 	var file := ConfigFile.new()
 	for name in _values:
 		file.set_value("ajustes", name, _values[name])
+	for action in _keys:
+		file.set_value("teclas", action, _keys[action])
 	file.save(FILE)
 
 
@@ -140,6 +186,12 @@ func _apply(key: String) -> void:
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if value else DisplayServer.VSYNC_DISABLED)
 		"tremor":
 			shake = value
+		"texto":
+			text_scale = TEXT_SIZES[clampi(int(value), 0, TEXT_SIZES.size() - 1)][1]
+		"contraste":
+			high_contrast = value
+		"emocoes":
+			emotion_names = value
 		"idioma":
 			Idioma.use(value if value != "" else Idioma.system())
 
@@ -196,6 +248,7 @@ func _build_menu() -> void:
 	column.size.x = SHEET.x - 128
 	column.add_theme_constant_override("separation", 7)
 	_sheet.add_child(column)
+	_main_column = column
 
 	for row in [["sons", "Sons"], ["voz", "Voz"], ["musica", "Música"]]:
 		var candles := CandleRow.new()
@@ -217,8 +270,15 @@ func _build_menu() -> void:
 
 	_language_row = _add_language_row(column)
 
+	var more := HBoxContainer.new()
+	more.add_theme_constant_override("separation", 10)
+	column.add_child(more)
+	for page in [["Acessibilidade", "acesso"], ["Controles", "controles"], ["Conquistas", "conquistas"]]:
+		var open_page := _add_button(more, page[0], UiStyle.PAPER, _show_page.bind(page[1]))
+		open_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		open_page.add_theme_font_size_override("font_size", 16)
 	var gap := Control.new()
-	gap.custom_minimum_size.y = 6
+	gap.custom_minimum_size.y = 2
 	column.add_child(gap)
 	_resume = _add_button(column, "Voltar ao jogo", Color("c08a3c"), close)
 	_pair = HBoxContainer.new()
@@ -230,6 +290,7 @@ func _build_menu() -> void:
 	_abandon = _add_button(_pair, "Abandonar run", UiStyle.PAPER, _confirm_abandon, UiStyle.WAX)
 	_abandon.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_add_button(column, "Sair do jogo", Color("b4705a"), func() -> void: get_tree().quit())
+	_build_pages()
 
 
 # Um botão que passa por todos os idiomas, cada um com o próprio nome.
@@ -249,6 +310,182 @@ func _add_language_row(column: VBoxContainer) -> Control:
 		_sfx.play(&"carimbo"))
 	_add_row(column, "Idioma", button)
 	return button.get_parent()
+
+
+# ---- páginas: acessibilidade e controles ----
+
+
+func _build_pages() -> void:
+	var access := _new_page("acesso", "Acessibilidade")
+	var sizes := PaperButton.new("", UiStyle.PAPER, UiStyle.INK, 19)
+	sizes.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	sizes.focus_mode = Control.FOCUS_ALL
+	sizes.custom_minimum_size.x = 150
+	var show_size := func() -> void: sizes.text = Idioma.t(TEXT_SIZES[int(_values["texto"])][0])
+	show_size.call()
+	sizes.pressed.connect(func() -> void:
+		_set_value("texto", (int(_values["texto"]) + 1) % TEXT_SIZES.size())
+		show_size.call()
+		_sfx.play(&"carimbo"))
+	_add_row(access, "Tamanho do texto", sizes)
+	for row in [["contraste", "Alto contraste"], ["emocoes", "Nome da emoção nas cartas"]]:
+		var toggle := SealToggle.new()
+		toggle.on = _values[row[0]]
+		toggle.changed.connect(func(on: bool) -> void:
+			_set_value(row[0], on)
+			_sfx.play(&"carimbo"))
+		_add_row(access, row[1], toggle)
+	_add_note(access, "O texto maior vale para as cartas e os avisos. As emoções das cartas passam a vir escritas, além de coloridas.")
+	_add_button(access, "Voltar", Color("c08a3c"), _show_page.bind(""))
+
+	var controls := _new_page("controles", "Controles")
+	for entry in KEY_ACTIONS:
+		var button := PaperButton.new("", UiStyle.PAPER, UiStyle.INK, 18)
+		button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		button.focus_mode = Control.FOCUS_ALL
+		button.custom_minimum_size = Vector2(150, 0)
+		button.pressed.connect(_listen.bind(entry[1]))
+		_key_buttons[entry[1]] = button
+		_add_row(controls, entry[0], button)
+	_add_note(controls, "Controle: o analógico move o cursor, A clica, X é o clique direito, B volta e Start abre os ajustes. O direcional anda pelos menus.")
+	_add_button(controls, "Restaurar teclas", UiStyle.PAPER, _reset_keys)
+	_add_button(controls, "Voltar", Color("c08a3c"), _show_page.bind(""))
+	_refresh_key_buttons()
+	_build_achievements()
+
+
+func _build_achievements() -> void:
+	var page := _new_page("conquistas", "Conquistas")
+	page.add_theme_constant_override("separation", 4)
+	for item in Achievements.LIST:
+		var got := Achievements.has(item[0])
+		var label := Label.new()
+		label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		label.text = ("%s  ·  %s" % [Idioma.t(item[1]), Idioma.t(item[2])]) if got else "?  ·  %s" % Idioma.t(item[2])
+		label.clip_text = true
+		UiStyle.ink_label(label, UiStyle.text_font(), 17, UiStyle.INK if got else Color(UiStyle.INK, 0.55))
+		page.add_child(label)
+	_add_button(page, "Voltar", Color("c08a3c"), _show_page.bind(""))
+
+
+# A lista se refaz ao abrir, para mostrar o que se abriu depois da última vez.
+func _rebuild_achievements() -> void:
+	_pages["conquistas"].queue_free()
+	_pages.erase("conquistas")
+	_build_achievements()
+
+
+func _new_page(name: String, title: String) -> VBoxContainer:
+	var page := VBoxContainer.new()
+	page.position = Vector2(64, 106)
+	page.size.x = SHEET.x - 128
+	page.add_theme_constant_override("separation", 7)
+	page.visible = false
+	page.set_meta("title", title)
+	_sheet.add_child(page)
+	_pages[name] = page
+	return page
+
+
+func _add_note(column: VBoxContainer, text: String) -> void:
+	var note := Label.new()
+	note.text = text
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size.y = 74
+	UiStyle.ink_label(note, UiStyle.text_font(), 17)
+	column.add_child(note)
+
+
+# "" volta à ficha principal.
+func _show_page(name: String) -> void:
+	if name == "conquistas":
+		_rebuild_achievements()
+	_listening = ""
+	_main_column.visible = name.is_empty()
+	for key in _pages:
+		_pages[key].visible = key == name
+	_title = "Ficha de Ajustes" if name.is_empty() else _pages[name].get_meta("title")
+	_sheet.queue_redraw()
+	_sfx.play(&"passar")
+	var target: Control = _resume if name.is_empty() else _first_button(_pages[name])
+	if target != null:
+		target.grab_focus()
+
+
+func _first_button(page: Control) -> Control:
+	for child in page.find_children("*", "Control", true, false):
+		if child.focus_mode == Control.FOCUS_ALL:
+			return child
+	return null
+
+
+# ---- teclas ----
+
+
+# As ações novas e as teclas de origem das que o jogador pode trocar; depois, as escolhas dele.
+func _register_keys() -> void:
+	for action in EXTRA_KEYS:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+			var event := InputEventKey.new()
+			event.physical_keycode = EXTRA_KEYS[action]
+			InputMap.action_add_event(action, event)
+	for entry in KEY_ACTIONS:
+		_default_keys[entry[1]] = _key_of(entry[1])
+	for action in _keys:
+		if InputMap.has_action(action):
+			_apply_key(action, _keys[action])
+
+
+func _key_of(action: String) -> int:
+	for event in InputMap.action_get_events(action):
+		if event is InputEventKey:
+			return event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
+	return KEY_NONE
+
+
+func _apply_key(action: String, code: int) -> void:
+	for event in InputMap.action_get_events(action):
+		if event is InputEventKey:
+			InputMap.action_erase_event(action, event)
+	var event := InputEventKey.new()
+	event.physical_keycode = code as Key
+	InputMap.action_add_event(action, event)
+
+
+func _listen(action: String) -> void:
+	_listening = action
+	_key_buttons[action].text = "..."
+	_sfx.play(&"pegar")
+
+
+# Uma tecla só serve a uma ação: se já é de outra, a troca é recusada.
+func _rebind(action: String, code: int) -> void:
+	for entry in KEY_ACTIONS:
+		if entry[1] != action and _key_of(entry[1]) == code:
+			_sfx.play(&"negado")
+			return
+	_apply_key(action, code)
+	if code == _default_keys.get(action, KEY_NONE):
+		_keys.erase(action)
+	else:
+		_keys[action] = code
+	_save()
+	_sfx.play(&"carimbo")
+
+
+func _reset_keys() -> void:
+	for action in _keys.keys():
+		_apply_key(action, _default_keys[action])
+	_keys.clear()
+	_save()
+	_refresh_key_buttons()
+	_sfx.play(&"carimbo")
+
+
+func _refresh_key_buttons() -> void:
+	for action in _key_buttons:
+		_key_buttons[action].text = OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(_key_of(action) as Key))
 
 
 func _in_menu() -> bool:
@@ -304,7 +541,7 @@ func _draw_sheet() -> void:
 	UiStyle.draw_paper(_sheet, Rect2(30, -26, 170, 40), Color("9a7440"), 22, Vector2.ZERO)
 	_sheet.draw_set_transform(Vector2.ZERO)
 	UiStyle.draw_paper(_sheet, Rect2(18, 18, SHEET.x - 36, SHEET.y - 36), UiStyle.PAPER, 23)
-	_sheet.draw_string(UiStyle.title_font(0.7), Vector2(0, 76), Idioma.t("Ficha de Ajustes"), HORIZONTAL_ALIGNMENT_CENTER, SHEET.x, 36, UiStyle.INK)
+	_sheet.draw_string(UiStyle.title_font(0.7), Vector2(0, 76), Idioma.t(_title), HORIZONTAL_ALIGNMENT_CENTER, SHEET.x, 36, UiStyle.INK)
 	_sheet.draw_line(Vector2(64, 94), Vector2(SHEET.x - 64, 94), UiStyle.INK, 2.5)
 	# Clipe de metal no alto.
 	var clip := PackedVector2Array([Vector2(430, 48), Vector2(430, 2), Vector2(458, 2), Vector2(458, 66), Vector2(438, 66), Vector2(438, 14), Vector2(450, 14), Vector2(450, 50)])

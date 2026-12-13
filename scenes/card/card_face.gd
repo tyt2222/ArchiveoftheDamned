@@ -23,6 +23,13 @@ const TINTS := { # lavagem de cor da emoção, atrás do retrato
 	&"rancor": Color("66782a"), &"susto": Color("cc7a28"), &"curiosidade": Color("348a7c"),
 	&"apego": Color("a83a5a"),
 }
+const EMOTIONS := { # o nome de cada emoção, com acento
+	&"alivio": "Alívio", &"ansiedade": "Ansiedade", &"apego": "Apego", &"cansaco": "Cansaço", &"culpa": "Culpa",
+	&"curiosidade": "Curiosidade", &"desespero": "Desespero", &"euforia": "Euforia", &"furia": "Fúria", &"inveja": "Inveja",
+	&"luto": "Luto", &"medo": "Medo", &"melancolia": "Melancolia", &"panico": "Pânico", &"pavor": "Pavor",
+	&"raiva": "Raiva", &"rancor": "Rancor", &"saudade": "Saudade", &"susto": "Susto", &"tedio": "Tédio",
+	&"teimosia": "Teimosia", &"timidez": "Timidez", &"tristeza": "Tristeza", &"vazio": "Vazio", &"vergonha": "Vergonha",
+}
 # Cartas que repetem uma habilidade usam o mesmo símbolo.
 const SYMBOLS := {"thorn": "knot", "murmur": "wick", "jolt": "rust", "gloom": "slump",
 		"pry": "creak", "quake": "maw", "spite": "gnash"}
@@ -57,6 +64,7 @@ func _draw() -> void:
 		_draw_paper(GAP_PAPER if card.is_gap else PAPER)
 	_draw_frame()
 	_draw_portrait()
+	_draw_emotion_name()
 	_draw_title()
 	_draw_cost()
 	_draw_ability()
@@ -165,6 +173,17 @@ func _draw_portrait() -> void:
 		draw_line(from, from + ray * _random.randf_range(5, 17), Color(INK, 0.55), 1.5, true)
 	_write(_title, "?", Vector2(ART.position.x, center.y + 52) + Vector2(3, 3), ART.size.x, 150, Color(tint, 0.7))
 	_write(_title, "?", Vector2(ART.position.x, center.y + 52), ART.size.x, 150)
+
+
+# Para quem não distingue as cores: o nome da emoção escrito no canto do retrato (ajuste de acessibilidade).
+func _draw_emotion_name() -> void:
+	if mode == Mode.LAYOUT or not Settings.emotion_names or card.is_special() or card.is_gap:
+		return
+	var text := Idioma.t(EMOTIONS.get(card.emotion, String(card.emotion).capitalize()))
+	var size := Idioma.fit(_typed, text, ART.size.x - 16, 17)
+	var at := ART.position + Vector2(8, ART.size.y - 9)
+	draw_string_outline(_typed, at, text, HORIZONTAL_ALIGNMENT_LEFT, ART.size.x - 16, size, 6, Color(PAPER, 0.95))
+	draw_string(_typed, at, text, HORIZONTAL_ALIGNMENT_LEFT, ART.size.x - 16, size, INK)
 
 
 func _draw_ability() -> void:

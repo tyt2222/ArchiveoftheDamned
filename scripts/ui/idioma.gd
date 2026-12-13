@@ -28,9 +28,15 @@ static func title(code: String) -> String:
 	return code
 
 
+# O ajuste de tamanho do texto. Busca o autoload pelo nome para o script compilar também fora do jogo (testes).
+static func _text_scale() -> float:
+	var settings: Node = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Settings")
+	return settings.text_scale if settings != null else 1.0
+
+
 # Maior letra, até `font_size`, com que o texto cabe numa linha desta largura.
 static func fit(font: Font, text: String, width: float, font_size: int) -> int:
-	var result := font_size
+	var result := roundi(font_size * _text_scale()) # o ajuste de acessibilidade; a largura ainda manda
 	while result > SMALLEST and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, result).x > width:
 		result -= 1
 	return result
@@ -38,7 +44,7 @@ static func fit(font: Font, text: String, width: float, font_size: int) -> int:
 
 # O mesmo para um parágrafo que pode ocupar até `lines` linhas.
 static func fit_lines(font: Font, text: String, width: float, font_size: int, lines: int) -> int:
-	var result := font_size
+	var result := roundi(font_size * _text_scale())
 	while result > SMALLEST and font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, width, result).y > font.get_height(result) * lines + 1.0:
 		result -= 1
 	return result

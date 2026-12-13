@@ -11,6 +11,7 @@ uniform float muted = 0.84; // saturação do que não é vermelho
 uniform float blotch = 0.07; // manchas largas de tinta
 uniform float grain = 0.045; // grão do papel
 uniform float vignette = 0.24;
+uniform float contrast = 1.0; // 1 = como está; acima, afasta luzes e sombras
 
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);
 
@@ -58,6 +59,8 @@ void fragment() {
 
 	vec2 edge = (SCREEN_UV - 0.5) * 2.0;
 	color *= 1.0 - smoothstep(0.7, 1.5, length(edge)) * vignette;
+
+	color = (color - 0.5) * contrast + 0.5;
 
 	COLOR = vec4(mix(original, color, strength), 1.0);
 }

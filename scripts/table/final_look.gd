@@ -17,6 +17,9 @@ const BACKDROP := ["river.gd", "hearth.gd", "garden.gd", "cellar.gd", "treasury.
 const PROPS := ["focus_candles.gd"] # objetos soltos na mesa que também levam o filtro
 const SIZE := Vector2(1280.0, 720.0)
 
+const HIGH := {"ink": 0.5, "blotch": 0.0, "grain": 0.0, "vignette": 0.0, "muted": 1.0, "contrast": 1.22}
+
+var _high := false
 var _glass: ColorRect
 var _mode := 0
 var _caption: Label
@@ -56,6 +59,16 @@ func _input(event: InputEvent) -> void:
 	create_tween().tween_property(_caption, "modulate:a", 0.0, 0.4).set_delay(1.6)
 
 
+# Alto contraste (acessibilidade): sem manchas, grão nem vinheta, com o traço mais forte e as luzes mais separadas das sombras.
+func _apply_contrast() -> void:
+	if Settings.high_contrast == _high:
+		return
+	_high = Settings.high_contrast
+	var material := _glass.material as ShaderMaterial
+	for key in HIGH:
+		material.set_shader_parameter(key, HIGH[key] if _high else null)
+
+
 func _drop_veil() -> void:
 	for node in [_veil, _copy]:
 		if is_instance_valid(node):
@@ -78,6 +91,7 @@ func _script_name(node: Node) -> String:
 # O filtro é um retângulo posto na ordem de desenho do duelo logo depois do fundo: ele só enxerga
 # (e só muda) o que já foi desenhado até ali. Gavetas, cartas, menus, balões e botões vêm depois.
 func _process(_delta: float) -> void:
+	_apply_contrast()
 	var scene := get_tree().current_scene
 	if scene != null and scene.has_method("duel"):
 		scene = scene.duel()
