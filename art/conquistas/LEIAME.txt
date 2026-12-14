@@ -1,0 +1,3 @@
+Coloque aqui um PNG por conquista, com o id dela como nome (menino.png, gatuno.png, faminto.png, desenterrado.png,
+mercenaria.png, nobre.png, estranho.png, final_pena.png, final_pagina.png). Ele aparece dentro do selo quando a conquista abre.
+Tamanho sugerido: 136x136 px, fundo transparente.

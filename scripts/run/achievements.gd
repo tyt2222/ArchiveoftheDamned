@@ -100,17 +100,21 @@ func _next_toast() -> void:
 	var id: String = _queue.pop_front()
 	var info := entry(id)
 	var note := Control.new()
-	note.size = Vector2(340, 74)
+	note.size = Vector2(340, 84)
 	note.position = Vector2(1280 - 340 - 18, 720)
 	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	note.draw.connect(func() -> void:
 		UiStyle.draw_paper(note, Rect2(Vector2.ZERO, note.size), UiStyle.PAPER, 31, Vector2(4, 6))
-		note.draw_string(UiStyle.title_font(0.7), Vector2(14, 28), Idioma.t("Conquista aberta"), HORIZONTAL_ALIGNMENT_LEFT, note.size.x - 28, 16, UiStyle.WAX)
-		note.draw_string(UiStyle.title_font(0.5), Vector2(14, 58), Idioma.t(info[1]), HORIZONTAL_ALIGNMENT_LEFT, note.size.x - 28, Idioma.fit(UiStyle.title_font(0.5), Idioma.t(info[1]), note.size.x - 28, 24), UiStyle.INK))
+		AchievementStamp.paint(note, id, Vector2(14, 12), 0.62, true)
+		var left := 82.0
+		var room := note.size.x - left - 14.0
+		note.draw_string(UiStyle.title_font(0.7), Vector2(left, 32), Idioma.t("Conquista aberta"), HORIZONTAL_ALIGNMENT_LEFT, room, 16, UiStyle.WAX)
+		var title := Idioma.t(info[1])
+		note.draw_string(UiStyle.title_font(0.5), Vector2(left, 62), title, HORIZONTAL_ALIGNMENT_LEFT, room, Idioma.fit(UiStyle.title_font(0.5), title, room, 22), UiStyle.INK))
 	add_child(note)
 	_sfx.play(&"carimbo")
 	var tween := create_tween()
-	tween.tween_property(note, "position:y", 720.0 - 74 - 16, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(note, "position:y", 720.0 - 84 - 16, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_interval(SHOWN)
 	tween.tween_property(note, "position:y", 720.0, 0.3)
 	await tween.finished

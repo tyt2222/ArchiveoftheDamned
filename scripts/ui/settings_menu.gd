@@ -3,14 +3,13 @@ extends CanvasLayer
 # Autoload "Settings": ficha de ajustes disponível em qualquer cena.
 # Abre pelo lacre no canto ou com Esc. F11 alterna a tela cheia.
 const FILE := "user://ajustes.cfg"
-const SHEET := Vector2(520, 668)
+const SHEET := Vector2(640, 640)
 const SEAL_AREA := Rect2(1201, 22, 62, 62)
 const MENU_SCENE := "res://scenes/menu/menu.tscn"
 
 var shake := true # tremor da mesa nos impactos
 var text_scale := 1.0 # tamanho do texto; ver TEXT_SIZES e Idioma.fit
 var high_contrast := false # acabamento com mais contraste e sombras mais claras (FinalLook)
-var emotion_names := false # a carta escreve o nome da emoção, para quem não distingue as cores
 
 const TEXT_SIZES := [["Normal", 1.0], ["Grande", 1.15], ["Maior", 1.3]]
 # Teclas que o jogador pode trocar: [nome, ação]. Só o teclado muda; o controle tem os botões fixos (ver GamepadCursor).
@@ -18,7 +17,7 @@ const KEY_ACTIONS := [["Confirmar", "ui_accept"], ["Voltar", "ui_cancel"], ["Esq
 		["Cima", "ui_up"], ["Baixo", "ui_down"], ["Ajustes", "ajustes"], ["Tela cheia", "tela_cheia"]]
 const EXTRA_KEYS := {"ajustes": KEY_ESCAPE, "tela_cheia": KEY_F11}
 
-var _values := {"sons": 5, "voz": 5, "musica": 3, "cheia": false, "vsync": true, "tremor": true, "idioma": "", "texto": 0, "contraste": false, "emocoes": false}
+var _values := {"sons": 5, "voz": 5, "musica": 3, "cheia": false, "vsync": true, "tremor": true, "idioma": "", "texto": 0, "contraste": false}
 var _keys := {} # ação -> tecla escolhida pelo jogador (só as que diferem do padrão)
 var _default_keys := {} # ação -> tecla de origem
 var _key_buttons := {} # ação -> botão que mostra a tecla
@@ -26,13 +25,15 @@ var _listening := "" # ação que está esperando uma tecla nova
 var _main_column: VBoxContainer
 var _pages := {} # nome -> coluna da página
 var _title := "Ficha de Ajustes"
+var _direct_page := false
 var _root := Control.new()
 var _sheet := Control.new()
 var _seal := Control.new()
 var _full_toggle: SealToggle
 var _resume: PaperButton
 var _abandon: PaperButton
-var _pair: HBoxContainer # "Menu principal" e "Abandonar run"
+var _pair: HBoxContainer # "Menu principal", "Abandonar run" e "Sair do jogo"
+var _to_menu: PaperButton
 var _language_row: Control
 var _language_changed := false
 var _return_focus: Control # o que estava marcado antes de a ficha abrir
@@ -72,17 +73,18 @@ func open() -> void:
 	_root.visible = true
 	_seal.visible = false
 	_listening = ""
+	_direct_page = false
 	_main_column.visible = true
 	for page in _pages.values():
 		page.visible = false
 	_title = "Ficha de Ajustes"
 	_sheet.queue_redraw()
 	_return_focus = get_viewport().gui_get_focus_owner()
-	_abandon.visible = _can_abandon()
 	# O idioma se troca no menu: no meio de um duelo os textos já desenhados ficariam no antigo.
 	var in_menu := _in_menu()
+	_abandon.visible = _can_abandon()
+	_to_menu.visible = not in_menu
 	_language_row.visible = in_menu
-	_pair.visible = not in_menu
 	_resume.grab_focus()
 	_sfx.play(&"pegar")
 	# A ficha cai sobre a mesa.
@@ -91,6 +93,13 @@ func open() -> void:
 	_tween = create_tween().set_parallel()
 	_tween.tween_property(_sheet, "position:y", (720 - SHEET.y) / 2, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_tween.tween_property(_sheet, "rotation", -0.012, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+# Abre a ficha já numa página (ex.: "conquistas").
+func open_page(page: String) -> void:
+	open()
+	_show_page(page)
+	_direct_page = true # aberta de fora: Voltar fecha a ficha em vez de ir para a principal
 
 
 func close() -> void:
@@ -104,7 +113,7 @@ func close() -> void:
 	if is_instance_valid(_return_focus) and _return_focus.is_visible_in_tree():
 		_return_focus.grab_focus()
 	_return_focus = null
-	_sfx.play(&"carimbo")
+	_sfx.play(&"recolher")
 	if _language_changed:
 		_language_changed = false
 		if _in_menu():
@@ -190,8 +199,6 @@ func _apply(key: String) -> void:
 			text_scale = TEXT_SIZES[clampi(int(value), 0, TEXT_SIZES.size() - 1)][1]
 		"contraste":
 			high_contrast = value
-		"emocoes":
-			emotion_names = value
 		"idioma":
 			Idioma.use(value if value != "" else Idioma.system())
 
@@ -246,7 +253,7 @@ func _build_menu() -> void:
 	var column := VBoxContainer.new()
 	column.position = Vector2(64, 106)
 	column.size.x = SHEET.x - 128
-	column.add_theme_constant_override("separation", 7)
+	column.add_theme_constant_override("separation", 12)
 	_sheet.add_child(column)
 	_main_column = column
 
@@ -258,17 +265,23 @@ func _build_menu() -> void:
 			_sfx.play(&"baixar" if row[0] == "sons" else &"passar"))
 		_add_row(column, row[1], candles)
 
+	# Os ajustes de ligar e desligar e o idioma ficam em duas colunas, para a ficha respirar.
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 44)
+	grid.add_theme_constant_override("v_separation", 8)
+	column.add_child(grid)
 	for row in [["cheia", "Tela cheia"], ["vsync", "V-Sync"], ["tremor", "Tremor da mesa"]]:
 		var toggle := SealToggle.new()
 		toggle.on = _values[row[0]]
 		toggle.changed.connect(func(on: bool) -> void:
 			_set_value(row[0], on)
 			_sfx.play(&"carimbo"))
-		_add_row(column, row[1], toggle)
+		_add_row(grid, row[1], toggle)
 		if row[0] == "cheia":
 			_full_toggle = toggle
 
-	_language_row = _add_language_row(column)
+	_language_row = _add_language_row(grid)
 
 	var more := HBoxContainer.new()
 	more.add_theme_constant_override("separation", 10)
@@ -284,21 +297,23 @@ func _build_menu() -> void:
 	_pair = HBoxContainer.new()
 	_pair.add_theme_constant_override("separation", 10)
 	column.add_child(_pair)
-	_add_button(_pair, "Menu principal", UiStyle.PAPER, func() -> void:
+	_to_menu = _add_button(_pair, "Menu principal", UiStyle.PAPER, func() -> void:
 		close()
-		Transition.to(MENU_SCENE)).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		Transition.to(MENU_SCENE))
 	_abandon = _add_button(_pair, "Abandonar run", UiStyle.PAPER, _confirm_abandon, UiStyle.WAX)
-	_abandon.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_add_button(column, "Sair do jogo", Color("b4705a"), func() -> void: get_tree().quit())
+	var quit_button := _add_button(_pair, "Sair do jogo", Color("b4705a"), func() -> void: get_tree().quit())
+	for button in [_to_menu, _abandon, quit_button]:
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.add_theme_font_size_override("font_size", 17)
 	_build_pages()
 
 
 # Um botão que passa por todos os idiomas, cada um com o próprio nome.
-func _add_language_row(column: VBoxContainer) -> Control:
+func _add_language_row(column: Container) -> Control:
 	var button := PaperButton.new("", UiStyle.PAPER, UiStyle.INK, 19)
 	button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	button.focus_mode = Control.FOCUS_ALL
-	button.custom_minimum_size.x = 170
+	button.custom_minimum_size.x = 140
 	var current := func() -> String: return _values["idioma"] if _values["idioma"] != "" else Idioma.system()
 	button.text = Idioma.title(current.call())
 	button.pressed.connect(func() -> void:
@@ -328,44 +343,54 @@ func _build_pages() -> void:
 		show_size.call()
 		_sfx.play(&"carimbo"))
 	_add_row(access, "Tamanho do texto", sizes)
-	for row in [["contraste", "Alto contraste"], ["emocoes", "Nome da emoção nas cartas"]]:
-		var toggle := SealToggle.new()
-		toggle.on = _values[row[0]]
-		toggle.changed.connect(func(on: bool) -> void:
-			_set_value(row[0], on)
-			_sfx.play(&"carimbo"))
-		_add_row(access, row[1], toggle)
-	_add_note(access, "O texto maior vale para as cartas e os avisos. As emoções das cartas passam a vir escritas, além de coloridas.")
-	_add_button(access, "Voltar", Color("c08a3c"), _show_page.bind(""))
+	var contrast := SealToggle.new()
+	contrast.on = _values["contraste"]
+	contrast.changed.connect(func(on: bool) -> void:
+		_set_value("contraste", on)
+		_sfx.play(&"carimbo"))
+	_add_row(access, "Alto contraste", contrast)
+	_add_note(access, "O texto maior vale para as cartas e os avisos.")
+	_add_button(access, "Voltar", Color("c08a3c"), _back_from_page)
 
 	var controls := _new_page("controles", "Controles")
+	# As teclas em duas colunas, para a página caber na ficha.
+	var keys := GridContainer.new()
+	keys.columns = 2
+	keys.add_theme_constant_override("h_separation", 36)
+	keys.add_theme_constant_override("v_separation", 8)
+	controls.add_child(keys)
 	for entry in KEY_ACTIONS:
 		var button := PaperButton.new("", UiStyle.PAPER, UiStyle.INK, 18)
 		button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		button.focus_mode = Control.FOCUS_ALL
-		button.custom_minimum_size = Vector2(150, 0)
+		button.custom_minimum_size = Vector2(104, 0)
 		button.pressed.connect(_listen.bind(entry[1]))
 		_key_buttons[entry[1]] = button
-		_add_row(controls, entry[0], button)
-	_add_note(controls, "Controle: o analógico move o cursor, A clica, X é o clique direito, B volta e Start abre os ajustes. O direcional anda pelos menus.")
-	_add_button(controls, "Restaurar teclas", UiStyle.PAPER, _reset_keys)
-	_add_button(controls, "Voltar", Color("c08a3c"), _show_page.bind(""))
+		_add_row(keys, entry[0], button)
+	_add_note(controls, "Controle: analógico move o cursor, A clica, X clica com o direito, B volta, Start abre os ajustes e o direcional anda pelos menus.", 84)
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 10)
+	controls.add_child(bottom)
+	var reset := _add_button(bottom, "Restaurar teclas", UiStyle.PAPER, _reset_keys)
+	var back := _add_button(bottom, "Voltar", Color("c08a3c"), _back_from_page)
+	reset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_refresh_key_buttons()
 	_build_achievements()
 
 
 func _build_achievements() -> void:
 	var page := _new_page("conquistas", "Conquistas")
-	page.add_theme_constant_override("separation", 4)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 4)
+	page.add_child(grid)
 	for item in Achievements.LIST:
-		var got := Achievements.has(item[0])
-		var label := Label.new()
-		label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		label.text = ("%s  ·  %s" % [Idioma.t(item[1]), Idioma.t(item[2])]) if got else "?  ·  %s" % Idioma.t(item[2])
-		label.clip_text = true
-		UiStyle.ink_label(label, UiStyle.text_font(), 17, UiStyle.INK if got else Color(UiStyle.INK, 0.55))
-		page.add_child(label)
-	_add_button(page, "Voltar", Color("c08a3c"), _show_page.bind(""))
+		var stamp := AchievementStamp.new(item[0], Achievements.has(item[0]))
+		stamp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(stamp)
+	_add_button(page, "Voltar", Color("c08a3c"), _back_from_page)
 
 
 # A lista se refaz ao abrir, para mostrar o que se abriu depois da última vez.
@@ -387,13 +412,21 @@ func _new_page(name: String, title: String) -> VBoxContainer:
 	return page
 
 
-func _add_note(column: VBoxContainer, text: String) -> void:
+func _add_note(column: VBoxContainer, text: String, height := 74) -> void:
 	var note := Label.new()
 	note.text = text
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size.y = 74
+	note.custom_minimum_size.y = height
 	UiStyle.ink_label(note, UiStyle.text_font(), 17)
 	column.add_child(note)
+
+
+# O Voltar das páginas: se a página foi aberta direto (pelo menu principal), fecha a ficha; senão, volta à principal.
+func _back_from_page() -> void:
+	if _direct_page:
+		close()
+	else:
+		_show_page("")
 
 
 # "" volta à ficha principal.
@@ -485,7 +518,10 @@ func _reset_keys() -> void:
 
 func _refresh_key_buttons() -> void:
 	for action in _key_buttons:
-		_key_buttons[action].text = OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(_key_of(action) as Key))
+		var code := _key_of(action) as Key
+		if DisplayServer.get_name() != "headless":
+			code = DisplayServer.keyboard_get_keycode_from_physical(code)
+		_key_buttons[action].text = OS.get_keycode_string(code)
 
 
 func _in_menu() -> bool:
@@ -514,8 +550,9 @@ func _confirm_abandon() -> void:
 	Transition.to(MENU_SCENE)
 
 
-func _add_row(column: VBoxContainer, text: String, control: Control) -> void:
+func _add_row(column: Container, text: String, control: Control) -> void:
 	var row := HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var label := Label.new()
 	label.text = text
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -544,6 +581,6 @@ func _draw_sheet() -> void:
 	_sheet.draw_string(UiStyle.title_font(0.7), Vector2(0, 76), Idioma.t(_title), HORIZONTAL_ALIGNMENT_CENTER, SHEET.x, 36, UiStyle.INK)
 	_sheet.draw_line(Vector2(64, 94), Vector2(SHEET.x - 64, 94), UiStyle.INK, 2.5)
 	# Clipe de metal no alto.
-	var clip := PackedVector2Array([Vector2(430, 48), Vector2(430, 2), Vector2(458, 2), Vector2(458, 66), Vector2(438, 66), Vector2(438, 14), Vector2(450, 14), Vector2(450, 50)])
+	var clip := PackedVector2Array([Vector2(490, 48), Vector2(490, 2), Vector2(518, 2), Vector2(518, 66), Vector2(498, 66), Vector2(498, 14), Vector2(510, 14), Vector2(510, 50)])
 	_sheet.draw_polyline(clip, Color("4a4540"), 6.0, true)
 	_sheet.draw_polyline(clip, Color("b8b2a6"), 2.5, true)
