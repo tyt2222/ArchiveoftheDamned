@@ -5,7 +5,7 @@ extends Control
 # Enquanto não houver art/cartas/<id>.png, o retrato é um ponto de interrogação.
 # Sem carta definida, desenha o verso.
 const SIZE := Vector2(300, 420)
-const ART := Rect2(34, 80, 232, 190)
+const ART := Rect2(34, 80, 232, 180)
 const INK := Color("1f140e")
 const PAPER := Color("d9bd8c")
 const GAP_PAPER := Color("a89b7f")
@@ -23,17 +23,6 @@ const TINTS := { # lavagem de cor da emoção, atrás do retrato
 	&"rancor": Color("66782a"), &"susto": Color("cc7a28"), &"curiosidade": Color("348a7c"),
 	&"apego": Color("a83a5a"),
 }
-const EMOTIONS := { # o nome de cada emoção, com acento
-	&"alivio": "Alívio", &"ansiedade": "Ansiedade", &"apego": "Apego", &"cansaco": "Cansaço", &"culpa": "Culpa",
-	&"curiosidade": "Curiosidade", &"desespero": "Desespero", &"euforia": "Euforia", &"furia": "Fúria", &"inveja": "Inveja",
-	&"luto": "Luto", &"medo": "Medo", &"melancolia": "Melancolia", &"panico": "Pânico", &"pavor": "Pavor",
-	&"raiva": "Raiva", &"rancor": "Rancor", &"saudade": "Saudade", &"susto": "Susto", &"tedio": "Tédio",
-	&"teimosia": "Teimosia", &"timidez": "Timidez", &"tristeza": "Tristeza", &"vazio": "Vazio", &"vergonha": "Vergonha",
-}
-# Cartas que repetem uma habilidade usam o mesmo símbolo.
-const SYMBOLS := {"thorn": "knot", "murmur": "wick", "jolt": "rust", "gloom": "slump",
-		"pry": "creak", "quake": "maw", "spite": "gnash"}
-
 # COMPLETA é a do jogo; LAYOUT serve para exportar a moldura vazia.
 enum Mode { COMPLETA, LAYOUT }
 
@@ -63,8 +52,12 @@ func _draw() -> void:
 	else:
 		_draw_paper(GAP_PAPER if card.is_gap else PAPER)
 	_draw_frame()
+	if card.is_gap and mode == Mode.COMPLETA:
+		# A Lacuna (Husk) é só o ponto de interrogação, ocupando a carta: sem nome, arte, texto, ataque nem vida.
+		_draw_question(Vector2(150, 210), 1.55, TINTS[&"vazio"], 260.0)
+		_draw_cost()
+		return
 	_draw_portrait()
-	_draw_emotion_name()
 	_draw_title()
 	_draw_cost()
 	_draw_ability()
@@ -126,8 +119,9 @@ func _draw_paper(color: Color) -> void:
 # Moldura a pena.
 func _draw_frame() -> void:
 	_ink([Vector2(17, 17), Vector2(283, 17), Vector2(283, 403), Vector2(17, 403), Vector2(17, 17)], 3.5)
-	_ink([Vector2(23, 74), Vector2(277, 74)], 2.5)
-	_ink([Vector2(23, 332), Vector2(277, 332)], 3.0)
+	if card == null or not card.is_gap:
+		_ink([Vector2(23, 74), Vector2(277, 74)], 2.5)
+		_ink([Vector2(23, 266), Vector2(277, 266)], 2.5)
 
 
 func _draw_title() -> void:
@@ -163,76 +157,67 @@ func _draw_portrait() -> void:
 		draw_texture_rect_region(picture, ART, Rect2((full - crop) / 2, crop))
 		return
 	var tint: Color = TINTS.get(card.emotion, TINTS[&"vazio"])
-	var center := ART.get_center() + Vector2(0, 6)
+	_draw_question(ART.get_center() + Vector2(0, 4), ART.size.y / 190.0, tint, ART.size.x)
+
+
+# O "?" provisório, com o brilho da emoção. `k` é o tamanho (1 = janela de 190 de altura).
+func _draw_question(center: Vector2, k: float, tint: Color, width: float) -> void:
 	for i in 22:
-		draw_circle(center + _jitter(26), _random.randf_range(30, 66), Color(tint, 0.045))
-	# Hachuras em volta, como uma gravura inacabada.
-	for i in 70:
-		var ray := Vector2.from_angle(_random.randf() * TAU)
-		var from := center + ray * _random.randf_range(74, 88)
-		draw_line(from, from + ray * _random.randf_range(5, 17), Color(INK, 0.55), 1.5, true)
-	_write(_title, "?", Vector2(ART.position.x, center.y + 52) + Vector2(3, 3), ART.size.x, 150, Color(tint, 0.7))
-	_write(_title, "?", Vector2(ART.position.x, center.y + 52), ART.size.x, 150)
-
-
-# Para quem não distingue as cores: o nome da emoção escrito no canto do retrato (ajuste de acessibilidade).
-func _draw_emotion_name() -> void:
-	if mode == Mode.LAYOUT or not Settings.emotion_names or card.is_special() or card.is_gap:
-		return
-	var text := Idioma.t(EMOTIONS.get(card.emotion, String(card.emotion).capitalize()))
-	var size := Idioma.fit(_typed, text, ART.size.x - 16, 17)
-	var at := ART.position + Vector2(8, ART.size.y - 9)
-	draw_string_outline(_typed, at, text, HORIZONTAL_ALIGNMENT_LEFT, ART.size.x - 16, size, 6, Color(PAPER, 0.95))
-	draw_string(_typed, at, text, HORIZONTAL_ALIGNMENT_LEFT, ART.size.x - 16, size, INK)
+		draw_circle(center + _jitter(26 * k), _random.randf_range(30, 66) * k, Color(tint, 0.045))
+	_write(_title, "?", Vector2(center.x - width / 2.0, center.y + 52 * k) + Vector2(3, 3), width, int(150 * k), Color(tint, 0.7))
+	_write(_title, "?", Vector2(center.x - width / 2.0, center.y + 52 * k), width, int(150 * k))
 
 
 func _draw_ability() -> void:
 	if mode == Mode.LAYOUT:
 		return
-	var text := card.effects_text()
-	if text.is_empty():
-		_write(_typed, Idioma.t("quem era?"), Vector2(30, 306), 240, 21)
+	if card.effects.is_empty():
+		_write(_typed, Idioma.t("quem era?"), Vector2(30, 335), 240, 21)
 		return
 	if card.effects.size() > 1:
 		_draw_two_abilities()
 		return
-	var parts := text.split(": ")
-	_write(_title, parts[0].to_upper(), Vector2(30, 291), 240, 21)
-	if parts.size() > 1:
-		draw_multiline_string(_typed, Vector2(34, 310), parts[1], HORIZONTAL_ALIGNMENT_CENTER, 232, Idioma.fit_lines(_typed, parts[1], 232, 16, 2), 2, INK)
+	var text := _effect_text(card.effects[0])
+	draw_multiline_string(_typed, Vector2(34, 292), text, HORIZONTAL_ALIGNMENT_CENTER, 232, Idioma.fit_lines(_typed, text, 232, 19, 4), 4, INK)
 
 
-# Com duas habilidades, cada uma ocupa um nome e uma linha curta.
+# Só o que a habilidade faz, sem o nome dela ("Rancor: ao cair, ..." vira "Ao cair, ..."), com a primeira letra maiúscula.
+func _effect_text(effect: Effect) -> String:
+	var parts := effect.describe().split(": ")
+	var text := parts[parts.size() - 1]
+	return text.substr(0, 1).to_upper() + text.substr(1)
+
+
+# Com duas habilidades, cada uma ocupa até duas linhas.
 func _draw_two_abilities() -> void:
-	var tall := TranslationServer.get_locale().begins_with("zh") # ideogramas ocupam mais altura
 	for i in 2:
-		var parts: PackedStringArray = card.effects[i].describe().split(": ")
-		_write(_title, parts[0].to_upper(), Vector2(30, (283 if tall else 284) + i * 25), 240, 13 if tall else 15)
-		if parts.size() > 1:
-			_write(_typed, parts[1], Vector2(28, (295 if tall else 296) + i * 25), 244, 11 if tall else 13)
+		var text := _effect_text(card.effects[i])
+		draw_multiline_string(_typed, Vector2(28, 292 + i * 44), text, HORIZONTAL_ALIGNMENT_CENTER, 244, Idioma.fit_lines(_typed, text, 244, 15, 2), 2, INK)
 
 
 # Ataque junto à ponta de pena, habilidade em símbolo no meio, vida sobre o lacre.
 func _draw_stats() -> void:
 	if card.is_special():
 		var word := "TERRENO" if card.is_terrain else ("MAGIA" if card.is_spell else "ARMADILHA")
-		_write(_title, Idioma.t(word) if mode == Mode.COMPLETA else "", Vector2(24, 379), 252, 32 if word.length() < 9 else 26)
+		_write(_title, Idioma.t(word) if mode == Mode.COMPLETA else "", Vector2(24, 385), 252, 28 if word.length() < 9 else 24)
 		return
-	var nib := Vector2(80, 366)
-	_poly([nib + Vector2(0, -22), nib + Vector2(13, -1), nib + Vector2(6, 17), nib + Vector2(-6, 17), nib + Vector2(-13, -1)])
-	draw_line(nib + Vector2(0, -18), nib + Vector2(0, -2), PAPER, 2.0)
-	draw_circle(nib, 3.0, PAPER)
-	var seal := Vector2(238, 368)
+	# Ataque no canto de baixo à esquerda, vida no da direita e a emoção no meio, tudo abaixo do texto da carta.
+	var nib := Vector2(84, 371)
+	draw_set_transform(nib, 0.0, Vector2(0.72, 0.72))
+	_poly([Vector2(0, -22), Vector2(13, -1), Vector2(6, 17), Vector2(-6, 17), Vector2(-13, -1)])
+	draw_line(Vector2(0, -18), Vector2(0, -2), PAPER, 2.0)
+	draw_circle(Vector2.ZERO, 3.0, PAPER)
+	draw_set_transform(Vector2.ZERO)
+	var seal := Vector2(246, 370)
 	var wax := PackedVector2Array()
 	for i in 22:
-		wax.append(seal + Vector2.from_angle(i * TAU / 22) * (30 if i % 2 == 0 else 26) + _jitter(1.5))
+		wax.append(seal + Vector2.from_angle(i * TAU / 22) * (23 if i % 2 == 0 else 20) + _jitter(1.2))
 	draw_colored_polygon(wax, Color(WAX, 0.85))
-	_ring(seal, 20, 2.0, Color("c0654c"))
+	_ring(seal, 15, 1.6, Color("c0654c"))
 	if mode == Mode.LAYOUT:
 		return
 	_draw_attack()
-	_write(_typed, str(card.hp if hp < 0 else hp), seal + Vector2(-30, 13), 60, 40, Color("f3e3bd"))
-	_draw_symbol(Vector2(150, 367))
+	_write(_typed, str(card.hp if hp < 0 else hp), seal + Vector2(-24, 11), 48, 32, Color("f3e3bd"))
 	if card.stage != CardData.Stage.VAGA:
 		draw_set_transform(Vector2(66, 100), -0.35)
 		draw_rect(Rect2(-42, -15, 84, 27), WAX, false, 3.0)
@@ -240,77 +225,16 @@ func _draw_stats() -> void:
 		draw_set_transform(Vector2.ZERO)
 
 
-# Aumentado, o número fica verde e maior, sobre um brilho, para saltar aos olhos na mesa.
+# Ataque aumentado: o número fica verde e maior, sobre um brilho, para saltar aos olhos na mesa.
 func _draw_attack() -> void:
 	if atk_bonus <= 0:
-		_write(_typed, str(card.atk), Vector2(22, 387), 44, 48)
+		_write(_typed, str(card.atk), Vector2(28, 385), 44, 42)
 		return
 	for i in 5:
-		draw_circle(Vector2(44, 370), 36.0 - i * 5.0, Color(0.45, 0.95, 0.25, 0.14))
+		draw_circle(Vector2(48, 370), 30.0 - i * 4.0, Color(0.45, 0.95, 0.25, 0.14))
 	var text := str(card.atk + atk_bonus)
-	draw_string_outline(_typed, Vector2(18, 390), text, HORIZONTAL_ALIGNMENT_CENTER, 52, 62, 10, Color("e9ffd0"))
-	_write(_typed, text, Vector2(18, 390), 52, 62, BUFF)
-
-
-# Um símbolo próprio para cada habilidade.
-func _draw_symbol(at: Vector2) -> void:
-	if card.effects.is_empty():
-		return
-	draw_set_transform(at)
-	_ring(Vector2.ZERO, 27, 3.0)
-	var shape := String(card.id).trim_suffix("_sharp")
-	match SYMBOLS.get(shape, shape):
-		"tether": # dois aros presos por um fio
-			_ring(Vector2(-12, 7), 7, 3.5)
-			_ring(Vector2(12, -7), 7, 3.5)
-			draw_line(Vector2(-7, 4), Vector2(7, -4), INK, 3.0, true)
-		"wick": # vela
-			_poly([Vector2(-6, -2), Vector2(6, -2), Vector2(6, 17), Vector2(-6, 17)])
-			_poly([Vector2(0, -19), Vector2(6, -9), Vector2(0, -4), Vector2(-6, -9)])
-		"rust": # setas de pressa
-			for x in [-12, 0, 12]:
-				draw_polyline(PackedVector2Array([Vector2(x - 6, -12), Vector2(x + 5, 0), Vector2(x - 6, 12)]), INK, 4.0, true)
-		"slump": # peso de balança
-			_poly([Vector2(-15, 15), Vector2(-9, -6), Vector2(9, -6), Vector2(15, 15)])
-			_ring(Vector2(0, -11), 6, 3.0)
-		"maw": # estalo
-			var burst := PackedVector2Array()
-			for i in 16:
-				burst.append(Vector2.from_angle(i * TAU / 16) * (19 if i % 2 == 0 else 8))
-			draw_colored_polygon(burst, INK)
-		"creak": # olho
-			draw_polyline(PackedVector2Array([Vector2(-18, 0), Vector2(-8, -10), Vector2(8, -10), Vector2(18, 0), Vector2(8, 10), Vector2(-8, 10), Vector2(-18, 0)]), INK, 3.0, true)
-			draw_circle(Vector2.ZERO, 6, INK)
-		"lurk": # lua minguante
-			draw_circle(Vector2.ZERO, 16, INK)
-			draw_circle(Vector2(8, -5), 13, PAPER)
-		"shriek": # ondas de grito
-			draw_circle(Vector2(-12, 0), 5, INK)
-			for radius in [11, 19, 27]:
-				draw_arc(Vector2(-12, 0), radius, -0.7, 0.7, 12, INK, 3.0, true)
-		"knot": # nó
-			_ring(Vector2(-7, 0), 10, 4.0)
-			_ring(Vector2(7, 0), 10, 4.0)
-		"chime": # sino
-			_poly([Vector2(-14, 10), Vector2(-8, -8), Vector2(0, -14), Vector2(8, -8), Vector2(14, 10)])
-			draw_circle(Vector2(0, 15), 4, INK)
-		"gnash": # presa atravessando uma linha
-			_poly([Vector2(-8, -18), Vector2(8, -18), Vector2(0, 19)])
-			draw_line(Vector2(-18, 3), Vector2(18, 3), INK, 3.0)
-		"moth": # asas
-			_poly([Vector2(0, 0), Vector2(-19, -13), Vector2(-14, 12)])
-			_poly([Vector2(0, 0), Vector2(19, -13), Vector2(14, 12)])
-		"wail": # boca aberta
-			_ring(Vector2.ZERO, 17, 3.0)
-			draw_circle(Vector2(0, 3), 9, INK)
-		"dusk": # sol se pondo
-			draw_arc(Vector2(0, 5), 13, PI, TAU, 20, INK, 5.0, true)
-			for y in [7, 15]:
-				draw_line(Vector2(-18, y), Vector2(18, y), INK, 3.0)
-		"drip": # gotas
-			for drop in [Vector2(-10, -4), Vector2(9, -9), Vector2(3, 10)]:
-				_poly([drop + Vector2(0, -9), drop + Vector2(5, 1), drop + Vector2(0, 6), drop + Vector2(-5, 1)])
-	draw_set_transform(Vector2.ZERO)
+	draw_string_outline(_typed, Vector2(24, 387), text, HORIZONTAL_ALIGNMENT_CENTER, 52, 52, 10, Color("e9ffd0"))
+	_write(_typed, text, Vector2(24, 387), 52, 52, BUFF)
 
 
 # ---- verso ----
