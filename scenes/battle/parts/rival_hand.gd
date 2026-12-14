@@ -81,7 +81,7 @@ func _enemy_reach(before: Array) -> void:
 	if b.battle.ai_memory.get("armed", false):
 		await _hand_places(Vector2(b.PILE_X, b.PILE_Y[side]) + b.ARM_AT)
 		b._show_armed()
-		await b._hand_pause(0.3 + b._enemy_hand.profile.linger)
+		await b._hand_pause(1.1 + b._enemy_hand.profile.linger)
 	if b.battle.terrain != null and b.battle.terrain != b._shown_terrain:
 		await _hand_places(b.TERRAIN_POS)
 		b._shown_terrain = b.battle.terrain
@@ -104,12 +104,23 @@ func _hand_casts(spell: CardData) -> void:
 	var shown := b._make_card(b, spell, middle - b.FACE_SIZE / 2, -1, 0.0, b.CARD_SCALE * 1.5)
 	shown.z_index = 3
 	shown.lift = 0.6
-	b.effect_player._float_text(middle + Vector2(0, -110), Idioma.t(spell.title) + "!", Color("ffd35a"))
-	await b._hand_pause(0.7)
+	b.effect_player._float_text(middle + Vector2(0, -150), Idioma.t(spell.title) + "!", Color("ffd35a"))
+	# O que a magia faz fica escrito embaixo da carta enquanto ela está à vista, para dar tempo de ler.
+	var note := b._add_label(b, Vector2(middle.x - 260, middle.y + b.FACE_SIZE.y * b.CARD_SCALE * 0.75 + 8), 520)
+	note.text = spell.effects_text().replace("\n", " · ")
+	note.add_theme_font_override("font", UiStyle.title_font(0.5))
+	note.add_theme_font_size_override("font_size", 26)
+	note.add_theme_color_override("font_color", Color("f3e3bd"))
+	note.add_theme_color_override("font_outline_color", Color.BLACK)
+	note.add_theme_constant_override("outline_size", 8)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.z_index = 3
+	await b._hand_pause(2.2)
+	note.queue_free()
 	b._sfx.play(&"queimar")
 	shown.burn_away(0.9)
 	Embers.burst(b, middle, b.FACE_SIZE * b.CARD_SCALE * 1.5, 0.0)
-	await b._hand_pause(0.4)
+	await b._hand_pause(0.8)
 
 
 # A mão busca uma carta no topo da tela e baixa em `center`, cada rival do seu jeito.
