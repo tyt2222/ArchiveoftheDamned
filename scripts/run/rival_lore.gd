@@ -86,6 +86,16 @@ static func has_news(id: String) -> bool:
 	return Collection.has_rival(id) and _written(id) > Collection.read_of(id)
 
 
+# A primeira folha do livro, em que o Quill explica como ele funciona, já foi vista?
+static func met_book() -> bool:
+	return Collection.read_of("livro") > 0
+
+
+# Há alguma coisa para ler no livro?
+static func anything_new() -> bool:
+	return not met_book() or news() != ""
+
+
 # O primeiro rival com novidade, ou "".
 static func news() -> String:
 	for id: String in ORDER:

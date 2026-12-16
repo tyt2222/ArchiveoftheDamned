@@ -18,7 +18,6 @@ var _paper := Control.new()
 var _label := Label.new()
 var _speaker := ""
 var _hand: HandRig # a única coisa que continua se mexendo
-var _note := Label.new()
 var _murmur := Murmur.new()
 var _shown := 0.0
 var _spoken := 0
@@ -74,13 +73,6 @@ func _init(text: String, speaker: String, voice: int, hand: HandRig) -> void:
 	_paper.draw.connect(_draw_paper)
 	add_child(_paper)
 	_paper.add_child(_label)
-	UiStyle.ink_label(_note, UiStyle.typed_font(), 17, Color(0.85, 0.76, 0.6, 0.7))
-	_note.text = "Anotado no livro"
-	_note.position = Vector2(PAPER.position.x, PAPER.end.y + 14)
-	_note.size = Vector2(PAPER.size.x, 26)
-	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_note.modulate.a = 0.0
-	add_child(_note)
 	_murmur.voice = voice
 	add_child(_murmur)
 
@@ -145,7 +137,6 @@ func _draw_paper() -> void:
 
 func _written() -> void:
 	_label.visible_characters = -1
-	create_tween().tween_property(_note, "modulate:a", 1.0, 0.4)
 
 
 func _leave() -> void:

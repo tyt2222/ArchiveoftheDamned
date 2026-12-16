@@ -23,7 +23,6 @@ var _cover := ColorRect.new() # o escuro dos olhos fechados
 var _bubble: HandVoice
 var _choices: VBoxContainer
 var _spot := Spotlight.new()
-var _skip: HoldButton
 var _nudge_id := 0 # qual instrução a dica de ociosidade está vigiando
 
 
@@ -89,25 +88,11 @@ func _build_overlay() -> void:
 	_choices.z_index = 7
 	add_child(_choices)
 
-	_skip = HoldButton.new("Pular tutorial", UiStyle.PAPER, UiStyle.INK, 18)
-	_skip.position = Vector2(1030, 588)
-	_skip.custom_minimum_size.x = 236
-	_skip.z_index = 7
-	_skip.held.connect(_skip_lesson)
-	_skip.visible = false # só aparece com a mesa à vista, depois da abertura
-	add_child(_skip)
-
 
 # ---- roteiro ----
 
 
 func _run() -> void:
-	if RunState.tutorial_skipped:
-		RunState.tutorial_skipped = false
-		_cover.visible = false
-		await _reveal_board()
-		await _farewell()
-		return
 	await _wake_up()
 	await _slap()
 	await _say("Ei. Ei! Acorda.", BUBBLE_INTRO)
@@ -116,7 +101,6 @@ func _run() -> void:
 	await _say(answers[asked], BUBBLE_INTRO)
 	await _say("Quer respostas? Então jogue comigo.", BUBBLE_INTRO, 1.6)
 	await _reveal_board()
-	_skip.visible = true
 	await _first()
 	await _second()
 	await _third()
@@ -287,24 +271,17 @@ func _lock() -> void:
 	_refresh()
 
 
-# Pular poupa a lição, não a despedida. Recarregar derruba a lição que estava no meio.
-func _skip_lesson() -> void:
-	RunState.tutorial_skipped = true
-	Transition.reload()
-
-
 # A cena final: o Quill limpa a mesa, entrega a carta, se apresenta e explica o trabalho.
 func _farewell() -> void:
 	await _say("Mesa limpa. É assim que tudo termina aqui:\nalguém passa a mão. Mas você ainda não. Tome.", BUBBLE_INTRO, 1.8)
 	await _sweep()
 	await _give_card()
 	await _explain_job()
-	_go_to_duel()
+	_leave()
 
 
 # A mão atravessa a mesa empurrando tudo como objetos: o que está no caminho sai rolando.
 func _sweep() -> void:
-	_skip.visible = false
 	_goal.visible = false
 	_bubble.visible = false
 	life_hands.reopen()
@@ -432,12 +409,11 @@ func _explain_job() -> void:
 	await _say("Siga o mapa. Alguém lá embaixo espera por você.\nQuem sabe é você mesmo.", area)
 
 
-func _go_to_duel() -> void:
-	if OS.has_feature("web"): # a versão do navegador termina aqui
-		Transition.to("res://scenes/menu/menu.tscn")
-		return
-	RunState.start_run(1)
-	Transition.to(MAP_SCENE)
+# De volta ao menu, onde o livro acaba de chegar. O save, ainda sem run, é o que diz que o tutorial já foi jogado.
+func _leave() -> void:
+	if not RunState.has_save() and not OS.has_feature("web"):
+		RunState.autosave()
+	Transition.to("res://scenes/menu/menu.tscn")
 
 
 # ---- passos ----
@@ -559,10 +535,8 @@ func _input(event: InputEvent) -> void:
 	if not key:
 		if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
 			return
-		# Deixa o lacre de ajustes e o botão de pular funcionarem.
+		# Deixa o lacre de ajustes funcionar.
 		if Settings.over_seal(event.position):
-			return
-		if _skip.visible and _skip.get_global_rect().has_point(event.position):
 			return
 	if _choices.get_child_count() > 0:
 		return

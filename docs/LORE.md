@@ -125,6 +125,9 @@ O Quill faz o caminho contrário: fica mais gentil a cada gaveta. No 8 ele só d
 ## Como a história é contada
 O fio é **o livro**. No tutorial, o Quill o entrega dizendo que o escreveu para ajudar (ideia do Fabio).
 
+- **O livro só existe depois do tutorial** (ideia do Fabio). Na volta ao menu ele cai na mesa com a etiqueta "Para você" e abre numa folha em que o
+  Quill explica: em preto, o que ele escreveu; em azul, o que o jogador escrever; e as páginas se mostram conforme se precisa delas. **Já existe.**
+  É essa regra que torna estranhos os rabiscos da margem: estão em azul, e o jogador não os escreveu.
 - **O que dá para testar é verdade; o que não dá é mentira.** As dicas de como vencer cada rival funcionam sempre, e é isso que faz confiar nele.
   Só mente sobre quem eles são.
 - **Um dos guardas avisa para não confiar** (ideia do Fabio). Sugestão: o Gatuno, a partir do nível 2, porque é o menos confiável de todos. O jogo não

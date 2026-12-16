@@ -3,10 +3,11 @@ extends SceneTree
 # A história nos duelos e no livro, em arquivos à parte: não mexe no progresso de verdade.
 # Rodar: godot --path magnum_opus -s res://tools/teste/historia.gd
 # 1 a 6: duelo contra um rival especial, quase ferido: um golpe basta para ele contar o que sabe (nesta ordem: Gatuno,
-# Desenterrado, Faminto, Marionetista, Menino, Nobre). L: o menu, para ler o livro. F5: esquece tudo e recomeça o duelo.
+# Desenterrado, Faminto, Marionetista, Menino, Nobre). L: o menu, para ler o livro. N: o menu de quem
+# nunca jogou, ainda sem livro. V: o menu de quem acabou de voltar do tutorial. F5: esquece tudo e recomeça o duelo.
 const WHO := ["gatuno", "desenterrado", "faminto", "marionetista", "menino", "nobre"]
 const LEVEL := [2, 4, 5, 6, 7, 8] # com que nível aberto cada um fala
-const KEYS := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_L, KEY_F5]
+const KEYS := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_L, KEY_N, KEY_V, KEY_F5]
 const BOOK := "user://teste_historia_livro.cfg"
 
 var _held := {}
@@ -14,7 +15,10 @@ var _who := 0
 
 
 func _initialize() -> void:
-	_start.call_deferred(0)
+	if "novo" in OS.get_cmdline_user_args(): # começa pelo menu de quem nunca jogou
+		_menu.call_deferred(false)
+	else:
+		_start.call_deferred(0)
 
 
 func _start(who: int) -> void:
@@ -37,6 +41,19 @@ func launch(who: int) -> void:
 	var duel := find_duel()
 	duel.battle.life[1] = 3 * duel.battle.resist[1] + 1
 	duel._refresh()
+
+
+# O menu com tudo esquecido. `back`: já voltou do tutorial, e o livro chega.
+func _menu(back: bool) -> void:
+	var run := _prepare()
+	_forget()
+	if back:
+		run.start_run(1)
+	else:
+		run.active = false
+		if run.has_save():
+			DirAccess.remove_absolute(run.save_path)
+	change_scene_to_file("res://scenes/menu/menu.tscn")
 
 
 func _prepare() -> Node:
@@ -73,6 +90,9 @@ func _process(_delta: float) -> bool:
 			if key == KEY_L:
 				paused = false
 				change_scene_to_file("res://scenes/menu/menu.tscn")
+			elif key == KEY_N or key == KEY_V:
+				paused = false
+				_menu(key == KEY_V)
 			else:
 				paused = false
 				_start(_who if key == KEY_F5 else KEYS.find(key))

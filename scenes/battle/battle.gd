@@ -225,7 +225,10 @@ func _setup_battle() -> void:
 	enemy = RunState.current_enemy()
 	_voice.voice = enemy.voice
 	_voice.lines = enemy.lines
-	Collection.see_rival(RivalLore.id_of(enemy))
+	var rival := RivalLore.id_of(enemy)
+	if not Collection.has_rival(rival):
+		Collection.see_rival(rival)
+		get_tree().create_timer(1.5, false).timeout.connect(Achievements.tell_book.bind(rival))
 	battle.face(enemy)
 	if enemy.vault != null:
 		_treasury.prepare()
@@ -306,6 +309,7 @@ func _tell() -> bool:
 	Collection.hear(line)
 	_voice.hush()
 	var story := StoryLine.new(line, enemy.title, enemy.voice, _enemy_hand)
+	story.finished.connect(Achievements.tell_book.bind(RivalLore.id_of(enemy)))
 	add_child(story)
 	var stage := _table_stage()
 	if stage != null:

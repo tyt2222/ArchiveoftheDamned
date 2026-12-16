@@ -20,6 +20,7 @@ const LIST := [
 	["final_pagina", "Final: a Página em Branco", "Um dos finais do Arquivo. Ainda não existe.", ""],
 ]
 const SHOWN := 3.6
+const BOOK := "livro:" # na fila de avisos, o que é do livro começa assim
 
 var path := FILE # os testes trocam, para não abrir conquistas do jogador
 var _done := {} # id -> true
@@ -103,11 +104,45 @@ func _publish(id: String) -> void:
 # ---- aviso ----
 
 
+# Avisa, em amarelo, que a página deste rival no livro tem algo novo.
+func tell_book(rival: String) -> void:
+	_queue.append(BOOK + rival)
+	_next_toast()
+
+
+func _book_toast(rival: String) -> void:
+	var note := Control.new()
+	note.size = Vector2(290, 84)
+	note.position = Vector2(1280, 118)
+	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var hand: Texture2D = load("res://art/livro/rivais/%s.png" % rival)
+	note.draw.connect(func() -> void:
+		UiStyle.draw_paper(note, Rect2(Vector2.ZERO, note.size), UiStyle.NEWS, 17, Vector2(4, 6))
+		note.draw_texture_rect(hand, Rect2(14, 5, 48, 74), false)
+		var room := note.size.x - 86.0
+		note.draw_string(UiStyle.title_font(0.7), Vector2(74, 32), Idioma.t("Novo no livro"), HORIZONTAL_ALIGNMENT_LEFT, room, 17, UiStyle.WAX)
+		var title := Idioma.t(RivalLore.PAGES[rival]["name"])
+		note.draw_string(UiStyle.title_font(0.5), Vector2(74, 62), title, HORIZONTAL_ALIGNMENT_LEFT, room, Idioma.fit(UiStyle.title_font(0.5), title, room, 24), UiStyle.INK))
+	add_child(note)
+	_sfx.play(&"livro_folhas", 0.04)
+	var slide := create_tween()
+	slide.tween_property(note, "position:x", 1280.0 - 290 - 16, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	slide.tween_interval(SHOWN)
+	slide.tween_property(note, "position:x", 1290.0, 0.3)
+	await slide.finished
+	note.queue_free()
+
+
 func _next_toast() -> void:
 	if _busy or _queue.is_empty():
 		return
 	_busy = true
 	var id: String = _queue.pop_front()
+	if id.begins_with(BOOK):
+		await _book_toast(id.trim_prefix(BOOK))
+		_busy = false
+		_next_toast()
+		return
 	var info := entry(id)
 	var note := Control.new()
 	note.size = Vector2(340, 84)

@@ -3,21 +3,21 @@ extends Control
 
 # O que está escrito no livro aberto. A página da esquerda é para escolher e a da direita, para ler sobre o escolhido.
 # O livro em si (o modelo, abrir, fechar, virar a folha) é do CardBook.
-enum Tab { CARDS, RELICS, EFFECTS, RIVALS }
+enum Tab { CARDS, RELICS, EFFECTS, RIVALS, INTRO }
 
 const LEFT := Rect2(150, 66, 460, 580) # a área de escrita de cada página
 const RIGHT := Rect2(678, 66, 452, 580)
 const HEAD := 24.0 # a linha do alto da esquerda, com quanto já se descobriu
-const COLUMNS := [4, 4, 1, 4]
-const ROWS := [3, 5, 12, 2]
-const CELLS := [Vector2(115, 164), Vector2(115, 101), Vector2(460, 41), Vector2(115, 248)]
+const COLUMNS := [4, 4, 1, 4, 1]
+const ROWS := [3, 5, 12, 2, 1]
+const CELLS := [Vector2(115, 164), Vector2(115, 101), Vector2(460, 41), Vector2(115, 248), Vector2.ZERO]
 const CARD_SCALE := 0.345
 const BIG_CARD := 0.74
 const EXAMPLE := 0.27
 const PIECE := 92.0
 const BIG_PIECE := 250.0
 const PORTRAIT := Vector2(348, 534) # a foto da mão de cada rival (tools/livro/retratos.gd)
-const PEN := Color("27314a") # a tinta de quem rabisca
+const PEN := Color("1d4a9e") # o azul do que está escrito à mão
 const HIDDEN := &"gamemaster" # carta de teste
 
 var tab := Tab.CARDS
@@ -25,8 +25,8 @@ var page := 0
 var selected := 0 # posição na lista inteira da aba
 var _sfx: Sfx
 var _faces := CardFaces.new()
-var _lists: Array = [[], [], [], []] # por aba: [{"known": ..., ...}]
-var _found := [0, 0, 0, 0]
+var _lists: Array = [[], [], [], [], [{"known": true, "name": ""}]] # por aba: [{"known": ..., ...}]
+var _found := [0, 0, 0, 0, 0]
 var _ink := Control.new() # os textos
 var _items := Control.new() # as cartas e peças da esquerda
 var _detail := Control.new() # a carta ou a peça da direita
@@ -117,8 +117,10 @@ func pages(of := -1) -> int:
 	return maxi(ceili((_lists[which] as Array).size() / float(COLUMNS[which] * ROWS[which])), 1)
 
 
-# A página do rival que está aberta foi lida.
+# A página do rival que está aberta foi lida; ou a que explica o livro.
 func mark_read() -> void:
+	if tab == Tab.INTRO:
+		Collection.read("livro", 1)
 	if tab == Tab.RIVALS:
 		RivalLore.mark_read(RivalLore.ORDER[selected])
 		_ink.queue_redraw()
@@ -320,6 +322,9 @@ func step(by: Vector2i) -> int:
 func _draw_ink() -> void:
 	if (_lists[tab] as Array).is_empty():
 		return
+	if tab == Tab.INTRO:
+		_draw_intro()
+		return
 	var typed := UiStyle.typed_font()
 	var seen := Idioma.t("Conhecidos: %d de %d" if tab == Tab.RIVALS else "%d de %d descobertas") % [_found[tab], (_lists[tab] as Array).size()]
 	_ink.draw_string(typed, LEFT.position + Vector2(0, 14), seen, HORIZONTAL_ALIGNMENT_CENTER, LEFT.size.x, 16, Color(UiStyle.INK, 0.7))
@@ -341,6 +346,40 @@ func _draw_ink() -> void:
 			_draw_effect(entry)
 		Tab.RIVALS:
 			_draw_rival(entry)
+
+
+# A primeira folha: o Quill explica o livro. É o único tutorial dele.
+func _draw_intro() -> void:
+	var title := UiStyle.title_font(0.7)
+	var head := UiStyle.title_font(0.5)
+	for page_: Array in [[LEFT, "Para você"], [RIGHT, "Como ler"]]:
+		var box: Rect2 = page_[0]
+		_ink.draw_string(title, box.position + Vector2(0, 40), Idioma.t(page_[1]), HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 38, UiStyle.INK)
+		_ink.draw_line(box.position + Vector2(30, 58), box.position + Vector2(box.size.x - 30, 58), Color(UiStyle.INK, 0.6), 2.0, true)
+	_write(LEFT, 112.0, "Escrevi este livro para que você não se perca aqui embaixo. Está tudo nele: as cartas, os artefatos e quem se senta do outro lado da mesa.", 6)
+	_write(LEFT, 300.0, "As páginas não vêm todas de uma vez. Cada uma se mostra quando você precisar dela.", 4)
+	_ink.draw_string(title, LEFT.position + Vector2(0, 450), "Quill", HORIZONTAL_ALIGNMENT_RIGHT, LEFT.size.x - 40, 42, UiStyle.INK)
+	_ink.draw_string(head, RIGHT.position + Vector2(0, 104), Idioma.t("Em preto"), HORIZONTAL_ALIGNMENT_LEFT, RIGHT.size.x, 26, UiStyle.INK)
+	_write(RIGHT, 134.0, "Tudo o que está impresso fui eu que escrevi.", 2)
+	_ink.draw_string(head, RIGHT.position + Vector2(0, 220), Idioma.t("Em azul"), HORIZONTAL_ALIGNMENT_LEFT, RIGHT.size.x, 26, PEN)
+	_write(RIGHT, 250.0, "O que você escrever. Quando alguém contar algo importante num duelo, você anota aqui.", 3)
+	var pen := UiStyle.hand_font()
+	var sample := Idioma.t("assim, com a sua letra")
+	_ink.draw_set_transform(RIGHT.position + Vector2(40, 364), -0.04)
+	_ink.draw_string(pen, Vector2.ZERO, sample, HORIZONTAL_ALIGNMENT_LEFT, -1, Idioma.fit(pen, sample, RIGHT.size.x - 60, UiStyle.hand_size(40)), PEN)
+	_ink.draw_set_transform(Vector2.ZERO)
+	var tag := Idioma.t("Página nova")
+	var wide := head.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 30.0
+	UiStyle.draw_paper(_ink, Rect2(RIGHT.position + Vector2(0, 412), Vector2(wide, 34)), UiStyle.NEWS, 9, Vector2(3, 4))
+	_ink.draw_string(head, RIGHT.position + Vector2(0, 436), tag, HORIZONTAL_ALIGNMENT_CENTER, wide, 21, UiStyle.INK)
+	_write(RIGHT, 476.0, "Este aviso quer dizer que há algo novo para ler.", 2)
+	_ink.draw_string(head, RIGHT.position + Vector2(0, 560), Idioma.t("Agora puxe a folha."), HORIZONTAL_ALIGNMENT_RIGHT, RIGHT.size.x, 24, UiStyle.WAX)
+
+
+func _write(box: Rect2, down: float, text: String, lines: int) -> void:
+	var font := UiStyle.text_font()
+	var words := Idioma.t(text)
+	_ink.draw_multiline_string(font, box.position + Vector2(0, down), words, HORIZONTAL_ALIGNMENT_LEFT, box.size.x, Idioma.fit_lines(font, words, box.size.x, 24, lines), lines, UiStyle.INK)
 
 
 # O escolhido fica dentro de uma moldura vermelha; nas habilidades, o nome é que fica vermelho.

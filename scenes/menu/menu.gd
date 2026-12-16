@@ -63,9 +63,13 @@ func _ready() -> void:
 	_art.draw.connect(_draw_art)
 	add_child(_art)
 	_build_cards(entries)
-	if not OS.has_feature("web"):
+	var owns_book := RunState.has_save() and not OS.has_feature("web") # o Quill o entrega no tutorial
+	_table.show_book(owns_book and RivalLore.met_book())
+	if owns_book:
 		_build_book_button()
-		_table.mark_book(RivalLore.news() != "")
+		_table.mark_book(RivalLore.anything_new())
+		if not RivalLore.met_book():
+			_book_arrives()
 	if not OS.has_feature("web"): # lá não há livro, loja nem partida
 		Collection.warm()
 		_shop = AshShop.new(_sfx, _table)
@@ -107,8 +111,7 @@ func _entries() -> Array:
 		entries.append(["Continuar", _run_note(), _continue, true])
 		entries.append(["Nova run", "", _new_run, false])
 		if OS.is_debug_build(): # no jogo final ele só vem no começo, sozinho
-			entries.append(["Tutorial", "", func() -> void:
-				_confirm_loss("Terminar o tutorial começa outra run e apaga a atual.", _tutorial), false])
+			entries.append(["Tutorial", "", _tutorial, false])
 	elif RunState.has_save():
 		entries.append(["Nova run", "Um mapa novo, do começo.", _new_run, true])
 		if OS.is_debug_build():
@@ -217,8 +220,8 @@ func _open_book() -> void:
 	_book.closed.connect(func() -> void:
 		_book.queue_free()
 		_book = null
-		_table.mark_book(RivalLore.news() != "")
-		if opener != null:
+		_art.queue_redraw()
+		if opener != null and opener != _book_button: # marcado de novo, o livro se levantaria assim que pousasse
 			opener.grab_focus())
 
 
@@ -254,7 +257,7 @@ func _show_panel(panel: TableCorner) -> void:
 	_panel = panel
 	_art.visible = false
 	panel.set_meta("opener", get_viewport().gui_get_focus_owner())
-	for button: Button in _cards + [_book_button]:
+	for button: Button in _buttons():
 		button.focus_mode = Control.FOCUS_NONE
 	panel.open()
 
@@ -263,7 +266,7 @@ func _close_panel() -> void:
 	var opener: Control = _panel.get_meta("opener")
 	_panel = null
 	_art.visible = true
-	for button: Button in _cards + [_book_button]:
+	for button: Button in _buttons():
 		button.focus_mode = Control.FOCUS_ALL
 	for i in _cards.size():
 		if _entries_shown[i]["title"] == "Loja":
@@ -277,23 +280,11 @@ func _tutorial() -> void:
 	Transition.to(TUTORIAL_SCENE)
 
 
-func _confirm_loss(text: String, action: Callable) -> void:
-	var back := get_viewport().gui_get_focus_owner()
-	var ask := ConfirmNote.new("Há uma run salva", text, "Continuar assim")
-	add_child(ask)
-	var yes: bool = await ask.answered
-	ask.queue_free()
-	if yes:
-		action.call()
-	elif back != null:
-		back.grab_focus()
-
-
 # ---- desenho ----
 
 
 func _draw_art() -> void:
-	if _book_button != null:
+	if _book_button != null and _book_button.visible:
 		_draw_book_name()
 	_art.draw_string(UiStyle.text_font(), Vector2(956, 700), _hint(), HORIZONTAL_ALIGNMENT_RIGHT, 300, 16, Color(UiStyle.CHALK, 0.4))
 	var version: String = ProjectSettings.get_setting("application/config/version", "")
@@ -301,11 +292,35 @@ func _draw_art() -> void:
 		_art.draw_string(UiStyle.text_font(), Vector2(24, 700), "v" + version, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(UiStyle.CHALK, 0.45))
 
 
+# Na primeira vez que se volta do tutorial, o livro é posto na mesa.
+func _book_arrives() -> void:
+	_book_button.visible = false
+	await get_tree().create_timer(1.1).timeout
+	await _table.drop_book()
+	_sfx.play(&"livro_pousa", 0.0)
+	_book_button.visible = true
+	_art.queue_redraw()
+
+
+# As opções da folha e o livro, se ele já estiver na mesa.
+func _buttons() -> Array:
+	return _cards if _book_button == null else _cards + [_book_button]
+
+
 # O nome do livro, a giz na madeira, logo abaixo dele.
 func _draw_book_name() -> void:
 	var box := _book_button.get_rect()
 	var tone := Color(UiStyle.CHALK, 0.95 if _book_button.has_focus() else 0.5)
 	_art.draw_string(UiStyle.title_font(0.7), Vector2(box.position.x, box.end.y + 22), Idioma.t("Livro"), HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 24, tone)
+	if not RivalLore.anything_new():
+		return
+	# Há página nova: uma etiqueta amarela sobre a capa.
+	var font := UiStyle.title_font(0.6)
+	var text := Idioma.t("Página nova" if RivalLore.met_book() else "Para você")
+	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 30.0
+	var tag := Rect2(box.get_center().x - wide / 2, box.position.y - 34, wide, 32)
+	UiStyle.draw_paper(_art, tag, UiStyle.NEWS, 9, Vector2(3, 4))
+	_art.draw_string(font, tag.position + Vector2(0, 23), text, HORIZONTAL_ALIGNMENT_CENTER, wide, 20, UiStyle.INK)
 
 
 # Dica de teclas no rodapé; com controle ligado, mostra os botões dele.

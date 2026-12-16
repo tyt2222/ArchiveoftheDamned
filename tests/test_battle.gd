@@ -1090,6 +1090,10 @@ func _test_difficulty() -> void:
 	var run: Node = load("res://scripts/run/run_state.gd").new()
 	run.start_run(1)
 	_check(run.quill and run.fragments == 3 and run.deck.size() == 20, "nível 1: o jogo como ele é")
+	for level in range(1, Difficulty.COUNT + 1):
+		run.quill = false
+		run.start_run(level)
+		_check(run.quill == (level < Difficulty.NO_QUILL), "nível %d: a carta do Quill vem até o nível 3" % level)
 	var hard: Dictionary = {}
 	while hard.is_empty() or run.map.filter(_stranger_room).is_empty():
 		run.start_run(8)

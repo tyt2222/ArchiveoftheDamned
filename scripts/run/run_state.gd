@@ -85,7 +85,6 @@ var gem_spots: Dictionary = {} # número da pedra -> onde o jogador a deixou
 var relics: Array = [] # relíquias em uso, no máximo Relics.MAX
 var difficulty := 1 # o nível desta run; ver Difficulty
 var ashes := 0 # as Cinzas ganhas nesta run; elas já estão guardadas em AshBank
-var tutorial_skipped := false # o tutorial recarrega direto na cena final; não é salvo
 var active := false # há um caminho em andamento (vira falso ao vencer o último rival)
 var save_path := SAVE_FILE
 

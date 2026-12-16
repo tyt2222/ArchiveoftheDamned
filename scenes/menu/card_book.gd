@@ -265,8 +265,18 @@ func _light_up(amount: float) -> void:
 	_air.ambient_light_energy = AIR * lerpf(DIM, 1.0, amount)
 
 
-func _carry(from: Transform3D, to: Transform3D) -> Callable:
-	return func(t: float) -> void: _model.transform = from.interpolate_with(to, t)
+# Leva o livro de um lugar a outro. Na ponta em que ele está na mesa (`table_end`: 0 = sai dela, 1 = volta para ela), a
+# câmera tem a abertura da câmera da mesa, e o livro afasta na mesma medida: só a perspectiva muda, e a troca não se vê.
+func _carry(from: Transform3D, to: Transform3D, table_end: float) -> Callable:
+	var camera := _view.get_camera_3d()
+	var narrow := tan(deg_to_rad(FOV / 2))
+	var wide := tan(deg_to_rad(_table.camera.fov / 2))
+	return func(t: float) -> void:
+		var open := lerpf(narrow, wide, 1.0 - absf(t - table_end))
+		var seen := camera.transform.affine_inverse() * from.interpolate_with(to, t)
+		seen.origin.z *= narrow / open
+		camera.fov = rad_to_deg(2.0 * atan(open))
+		_model.transform = camera.transform * seen
 
 
 static func _pose(turn: Vector3) -> Transform3D:
@@ -276,7 +286,7 @@ static func _pose(turn: Vector3) -> Transform3D:
 # Sai da mesa, se mostra de lado, endireita e abre.
 func _open() -> void:
 	var start := _on_table()
-	_model.transform = start
+	_carry(start, start, 0.0).call(0.0)
 	_light_up(0.0)
 	_dark.albedo_color.a = 0.0
 	_shadow.scale.x = 0.75
@@ -284,7 +294,7 @@ func _open() -> void:
 	_table.book.visible = false
 	var enter := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	enter.tween_property(_shade, "color:a", 0.74, 0.5)
-	enter.tween_method(_carry(start, _pose(POSE)), 0.0, 1.0, 0.6)
+	enter.tween_method(_carry(start, _pose(POSE), 0.0), 0.0, 1.0, 0.6)
 	enter.tween_method(_light_up, 0.0, 1.0, 0.6)
 	_sfx.play(&"pegar", 0.0)
 	await enter.finished
@@ -363,12 +373,13 @@ func _close() -> void:
 	_window.hold(false)
 	var home := _on_table()
 	var leave := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	leave.tween_method(_carry(_model.transform, home), 0.0, 1.0, 0.55)
+	leave.tween_method(_carry(_model.transform, home, 1.0), 0.0, 1.0, 0.55)
 	leave.tween_method(_light_up, 1.0, 0.0, 0.55)
 	leave.tween_property(_dark, "albedo_color:a", 0.0, 0.2)
 	leave.tween_property(_shade, "color:a", 0.0, 0.55)
 	await leave.finished
 	_sfx.play(&"livro_pousa", 0.05)
+	_table.mark_book(RivalLore.anything_new())
 	_table.book.visible = true
 	await RenderingServer.frame_post_draw
 	closed.emit()
@@ -411,9 +422,11 @@ func _build_spread() -> void:
 	hint.add_theme_color_override("font_color", Color(0.85, 0.76, 0.6, 0.75))
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_spread.add_child(hint)
-	# Se há algo novo na página de um rival, é nela que o livro abre.
+	# Na primeira vez ele abre na folha que o explica; depois, se há algo novo na página de um rival, é nela.
 	var news := RivalLore.news()
-	if news != "":
+	if not RivalLore.met_book():
+		_pages.turn_to(BookPages.Tab.INTRO, 0)
+	elif news != "":
 		_pages.turn_to(BookPages.Tab.RIVALS, 0, RivalLore.ORDER.find(news))
 	else:
 		_pages.turn_to(TABS[0][1], 0)
@@ -431,11 +444,12 @@ func _switch(index: int) -> void:
 	_start_turn(1 if index > now else -1, TABS[index][1], 0, 0)
 
 
+# O marcador da parte aberta. A folha que explica o livro vem antes de todos (-1).
 func _tab_index() -> int:
 	for i in TABS.size():
 		if TABS[i][1] == _pages.tab:
 			return i
-	return 0
+	return -1
 
 
 # A folha vizinha, [aba, folha]. O livro é um só: depois da última folha de uma parte vem a primeira da seguinte.
@@ -443,9 +457,9 @@ func _next_to(way: int) -> Array:
 	if _pages.page + way >= 0 and _pages.page + way < _pages.pages():
 		return [_pages.tab, _pages.page + way]
 	var index := _tab_index() + way
-	if index < 0 or index >= TABS.size():
+	if index < -1 or index >= TABS.size():
 		return []
-	var tab: int = TABS[index][1]
+	var tab: int = TABS[index][1] if index >= 0 else BookPages.Tab.INTRO
 	return [tab, 0 if way > 0 else _pages.pages(tab) - 1]
 
 

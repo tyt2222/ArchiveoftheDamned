@@ -3,15 +3,12 @@ Continuar,Continue,Continuar,Продолжить,继续,
 Nova run,New run,Nueva partida,Новый забег,新的旅程,Nova partida
 Começar outra run apaga o caminho que está salvo.,Starting a new run erases your saved path.,Empezar otra partida borra el camino guardado.,Новый забег сотрёт сохранённый путь.,开始新的旅程会抹去已保存的路线。,Começar outra partida apaga a que está salva.
 Tutorial,Tutorial,Tutorial,Обучение,教程,
-Terminar o tutorial começa outra run e apaga a atual.,Finishing the tutorial starts a new run and erases this one.,Terminar el tutorial empieza otra partida y borra esta.,"После обучения начнётся новый забег, а этот сотрётся.",完成教程会开始新旅程，并抹去当前进度。,Terminar o tutorial começa outra partida e apaga a atual.
 "Um mapa novo, do começo.","A new map, from the start.","Un mapa nuevo, desde el principio.","Новая карта, с самого начала.",全新的地图，从头开始。,
 Começar,Start,Empezar,Начать,开始游戏,
 O jogo começa pelo tutorial.,The game opens with the tutorial.,El juego empieza con el tutorial.,Игра начинается с обучения.,游戏从教程开始。,
 Ajustes,Settings,Ajustes,Настройки,设置,
 Créditos,Credits,Créditos,Авторы,制作名单,
 Sair,Quit,Salir,Выход,退出,
-Há uma run salva,There is a saved run,Hay una partida guardada,Есть сохранённый забег,已有存档,Há uma partida salva
-Continuar assim,Do it anyway,Seguir igual,Всё равно,仍然继续,
 Voltar,Back,Volver,Назад,返回,
 Sala %d/%d · %d fragm. · %d lembr.,Room %d/%d · %d shards · %d mem.,Sala %d/%d · %d fragm. · %d recuer.,Зал %d/%d · %d оск. · %d восп.,房间 %d/%d · 碎片 %d · 回忆 %d,Sala %d/%d · %d fragm. · %d cartas
 Sons e música (CC0),Sound and music (CC0),Sonidos y música (CC0),Звуки и музыка (CC0),音效与音乐 (CC0),
@@ -203,7 +200,6 @@ Faltam %d.,%d short.,Faltan %d.,Не хватает: %d.,还差 %d。,
 Sobram %d.,%d too many.,Sobran %d.,Лишних: %d.,多了 %d。,
 Justo.,Fair.,Justo.,Поровну.,公平。,
 Feito.,Done.,Hecho.,Готово.,成交。,
-Pular tutorial,Skip tutorial,Saltar tutorial,Пропустить обучение,跳过教程,
 Ei. Ei! Acorda.,Hey. Hey! Wake up.,Eh. ¡Eh! Despierta.,Эй. Эй! Просыпайся.,喂。喂！醒醒。,
 O que aconteceu?,What happened?,¿Qué pasó?,Что случилось?,发生了什么？,
 Onde eu estou?,Where am I?,¿Dónde estoy?,Где я?,我在哪儿？,
@@ -799,7 +795,6 @@ Segure a folha e puxe para virar · Clique fora do livro para fechar,Hold the pa
 Rivais,Rivals,Rivales,Соперники,对手,
 Os Estranhos,The Strangers,Los Extraños,Незнакомцы,陌生人,
 Como vencer,How to win,Cómo vencer,Как победить,如何取胜,
-Anotado no livro,Written in the book,Anotado en el libro,Записано в книге,已记入书中,
 A página se escreve quando vocês se sentam à mesma mesa.,The page writes itself when you two sit at the same table.,La página se escribe cuando os sentáis a la misma mesa.,"Страница напишется, когда вы сядете за один стол.",当你们坐到同一张桌前，这一页便会写成。,
 "Escrevi um livro para você. Está tudo nele:
 quem eles são e como vencê-los. Não precisa agradecer.","I wrote you a book. It's all in there:
@@ -837,3 +832,16 @@ Juntou tudo o que era dos outros e trancou. É por causa dela que ninguém sai d
 ainda bem,thank goodness,menos mal,и слава богу,幸好如此,
 Fui eu que raspei o seu nome. Você me pediu.,I was the one who scraped off your name. You asked me to.,Fui yo quien raspó tu nombre. Tú me lo pediste.,Это я соскребла твоё имя. Это была твоя просьба.,是我刮掉了你的名字。是你求我的。,
 Conhecidos: %d de %d,Known: %d of %d,Conocidos: %d de %d,Знакомы: %d из %d,已认识：%d / %d,
+Novo no livro,New in the book,Nuevo en el libro,Новое в книге,书中有新内容,
+Página nova,New page,Página nueva,Новая страница,新的一页,
+Para você,For you,Para ti,Для тебя,给你,
+Como ler,How to read it,Cómo leerlo,Как читать,怎样阅读,
+"Escrevi este livro para que você não se perca aqui embaixo. Está tudo nele: as cartas, os artefatos e quem se senta do outro lado da mesa.","I wrote this book so you won't get lost down here. It's all in it: the cards, the artifacts and whoever sits across the table.","Escribí este libro para que no te pierdas aquí abajo. Está todo en él: las cartas, los artefactos y quien se sienta al otro lado de la mesa.","Я написал эту книгу, чтобы тебе не заблудиться здесь, внизу. В ней всё: карты, артефакты и те, кто садится напротив.",我写下这本书，免得你在这下面迷路。一切都在里面：卡牌、遗物，还有坐在桌子对面的人。,
+As páginas não vêm todas de uma vez. Cada uma se mostra quando você precisar dela.,The pages don't come all at once. Each one shows itself when you need it.,Las páginas no llegan todas a la vez. Cada una se muestra cuando la necesitas.,"Страницы приходят не все сразу. Каждая покажется, когда будет нужна.",书页不会一次全部出现。需要时，它自会显现。,
+Em preto,In black,En negro,Чёрным,黑色,
+Tudo o que está impresso fui eu que escrevi.,Everything in print was written by me.,Todo lo impreso lo escribí yo.,Всё напечатанное написал я.,所有印刷的字都是我写的。,
+Em azul,In blue,En azul,Синим,蓝色,
+"O que você escrever. Quando alguém contar algo importante num duelo, você anota aqui.","Whatever you write. When someone tells you something important in a duel, you note it here.","Lo que escribas tú. Cuando alguien te cuente algo importante en un duelo, lo anotas aquí.","То, что пишешь ты. Когда в дуэли кто-то скажет важное, ты запишешь это сюда.",你写下的字。决斗中有人说出重要的事时，你会记在这里。,
+"assim, com a sua letra","like this, in your own hand","así, con tu letra","вот так, твоим почерком",就像这样，用你的笔迹,
+Este aviso quer dizer que há algo novo para ler.,This tag means there is something new to read.,Este aviso quiere decir que hay algo nuevo que leer.,"Этот знак значит, что есть что почитать.",这个标记表示有新的内容可读。,
+Agora puxe a folha.,Now pull the page.,Ahora tira de la hoja.,Теперь потяни страницу.,现在，拉动书页。,

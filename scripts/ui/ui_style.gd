@@ -6,6 +6,7 @@ const INK := Color("1f140e")
 const PAPER := Color("d9bd8c")
 const CHALK := Color("e6d3a8")
 const WAX := Color("8a2b20")
+const NEWS := Color("f0bc2e") # o amarelo de "há algo novo no livro"
 # As fontes do jogo só têm o alfabeto latino: estas cobrem o russo e o chinês.
 const FALLBACKS := ["res://art/fontes/cirilico.ttf", "res://art/fontes/chines.ttf"]
 
