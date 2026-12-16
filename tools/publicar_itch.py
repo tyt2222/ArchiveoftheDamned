@@ -25,6 +25,7 @@ PLATAFORMAS = {
 	# canal: (preset do Godot, arquivo gerado)
 	"windows": ("Windows", "TheArchive.exe"),
 	"linux": ("Linux", "TheArchive.x86_64"),
+	"web": ("Web", "index.html"), # só o tutorial roda no navegador
 }
 
 
@@ -57,7 +58,7 @@ def gerar(godot: str, canal: str) -> Path:
 	destino = pasta / arquivo
 	print(f"\n== Exportando {preset} ==", flush=True)
 	subprocess.run([godot, "--headless", "--path", str(PROJETO), "--export-release", preset, str(destino)], check=True)
-	if not destino.exists() or destino.stat().st_size < 10_000_000:
+	if not destino.exists() or sum(f.stat().st_size for f in pasta.iterdir()) < 10_000_000:
 		sys.exit(f"A exportação de {preset} não gerou {arquivo} direito.")
 	print(f"{arquivo}: {destino.stat().st_size / 1e6:.0f} MB")
 	return pasta
@@ -69,12 +70,13 @@ def main() -> None:
 	ap.add_argument("--sem-enviar", action="store_true", help="só gera os pacotes")
 	ap.add_argument("--so-windows", action="store_true")
 	ap.add_argument("--so-linux", action="store_true")
+	ap.add_argument("--so-web", action="store_true")
 	ap.add_argument("--versao", default=None, help="troca a versão enviada")
 	args = ap.parse_args()
 	if not args.sem_enviar and not args.target:
 		sys.exit("Faltou o alvo: use --target USUARIO/pagina ou a variável ITCH_TARGET.")
 
-	canais = [c for c in PLATAFORMAS if not (args.so_windows and c != "windows") and not (args.so_linux and c != "linux")]
+	canais = [c for c in PLATAFORMAS if not (args.so_windows and c != "windows") and not (args.so_linux and c != "linux") and not (args.so_web and c != "web")]
 	godot = achar("GODOT", [PROJETO.parent / "Godot_v4.7.2-stable_win64.exe"], "godot")
 	numero = args.versao or versao()
 	print(f"Versão {numero}; canais: {', '.join(canais)}")

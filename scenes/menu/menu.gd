@@ -116,6 +116,8 @@ func _build_cards() -> void:
 	entries.append(["Conquistas", Idioma.t("%d de %d abertas") % [Achievements.count(), Achievements.LIST.size()], func() -> void: Settings.open_page("conquistas"), false])
 	entries.append(["Ajustes", "", func() -> void: Settings.open(), false])
 	entries.append(["Sair", "", func() -> void: get_tree().quit(), false])
+	if OS.has_feature("web"): # na página do jogo, só o tutorial é jogável
+		entries = [["Jogar o tutorial", "Uma amostra do jogo.", _tutorial, true], entries[-2]]
 
 	# Uma folha só, rasgada em pedaços: o primeiro (a opção principal) é largo, os outros vêm de dois em dois.
 	var counts: Array = [1]

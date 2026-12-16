@@ -431,6 +431,9 @@ func _explain_job() -> void:
 
 
 func _go_to_duel() -> void:
+	if OS.has_feature("web"): # a versão do navegador termina aqui
+		Transition.to("res://scenes/menu/menu.tscn")
+		return
 	RunState.start_run()
 	Transition.to(MAP_SCENE)
 
