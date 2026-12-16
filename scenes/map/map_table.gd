@@ -2,7 +2,7 @@ class_name MapTable
 extends Node3D
 
 # A mesa do mapa em 3D: a folha comprida, as velas dos dois lados e a câmera de quem está sentado, que sobe e desce.
-const WOOD := preload("res://art/fundo/mesa.png")
+const WOOD := preload("res://art/fundo/mesa_repete.png")
 const PAPER := preload("res://art/mapa/folha.png")
 const RELIEF := preload("res://art/mapa/folha_relevo.png")
 const SHEET := preload("res://scenes/map/map_sheet.gdshader")
@@ -19,7 +19,10 @@ const WICK := Vector3(0.009, 0.398, -0.011) # a ponta do pavio no modelo
 const CANDLES := [[-1.6, 12.5, 3.6, 0.4], [1.5, 6.5, 4.2, 2.1], [-1.7, 1.0, 4.2, 3.6], [1.5, -6.5, 3.6, 5.0], [-1.0, -11.8, 4.2, 1.2], [0.8, -13.6, 3.2, 4.0]]
 
 var camera := Camera3D.new()
-var _half := MapSheet.SIZE / UNIT / 2
+var _half: Vector2 # metade da folha
+var _candles: Array
+var _eye: Vector3
+var _aim: Vector3
 var _lights: Array = []
 var _homes: Array = []
 var _time := 0.0
@@ -30,7 +33,11 @@ var _shadows := true
 var _power := 0.4 # força de cada vela por unidade de altura
 
 
-func _init(sheet: MapSheet) -> void:
+func _init(sheet: SubViewport, half := MapSheet.SIZE / UNIT / 2, candles := CANDLES, eye := EYE, aim := AIM) -> void:
+	_half = half
+	_candles = candles
+	_eye = eye
+	_aim = aim
 	_build_wood()
 	var page := MeshInstance3D.new()
 	page.mesh = _page()
@@ -41,7 +48,7 @@ func _init(sheet: MapSheet) -> void:
 	material.set_shader_parameter("ink", sheet.get_texture())
 	page.material_override = material
 	add_child(page)
-	for candle in CANDLES:
+	for candle in _candles:
 		_build_candle(_place(candle), candle[2], candle[3])
 	var room := Environment.new()
 	room.background_mode = Environment.BG_COLOR
@@ -57,6 +64,7 @@ func _init(sheet: MapSheet) -> void:
 
 func _ready() -> void:
 	fit_quality()
+	camera.look_at_from_position(_eye, _aim) # já no lugar, para o to_screen valer desde o começo
 
 
 # Cada vela com sombra é uma passada a mais na mesa inteira. Abaixo da qualidade alta elas iluminam todas juntas, com a luz
@@ -106,10 +114,10 @@ func to_screen(spot: Vector2) -> Vector2:
 func _process(delta: float) -> void:
 	_time += delta
 	_at = lerpf(_at, _goal, 1.0 - exp(-delta * _pace))
-	camera.look_at_from_position(EYE + Vector3(0, 0, _at), AIM + Vector3(0, 0, _at))
+	camera.look_at_from_position(_eye + Vector3(0, 0, _at), _aim + Vector3(0, 0, _at))
 	for i in _lights.size():
 		var beat := i * 17.3
-		_lights[i].light_energy = _power * CANDLES[i][2] * (1.0 + sin(_time * 7.3 + beat) * 0.05 + sin(_time * 12.7 + beat * 2.0) * 0.035 + sin(_time * 2.1 + beat) * 0.05)
+		_lights[i].light_energy = _power * _candles[i][2] * (1.0 + sin(_time * 7.3 + beat) * 0.05 + sin(_time * 12.7 + beat * 2.0) * 0.035 + sin(_time * 2.1 + beat) * 0.05)
 		if not _shadows:
 			continue
 		_lights[i].position = _homes[i] + Vector3(sin(_time * 3.1 + beat), 0, cos(_time * 2.3 + beat)) * 0.07
@@ -122,7 +130,7 @@ func _build_wood() -> void:
 	var wood := StandardMaterial3D.new()
 	wood.albedo_texture = WOOD
 	wood.albedo_color = Color(1.25, 1.2, 1.15)
-	wood.uv1_scale = Vector3(3.2, 6.2, 1)
+	wood.uv1_scale = Vector3(4.11, 9.28, 1)
 	wood.roughness = 0.55
 	wood.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	var top := MeshInstance3D.new()
@@ -152,7 +160,7 @@ func _page() -> ArrayMesh:
 			var edge := minf(_half.x - absf(p.x), _half.y - absf(p.y))
 			var curl := pow(clampf(1.0 - edge / 1.9, 0, 1), 2.0) * (0.55 + 0.55 * bumps.get_noise_2d(p.x * 2.0 + 40, p.y * 2.0))
 			var height := maxf(curl, 0) + 0.10 - 0.10 * absf(sin(uv.y * 5.0 * PI)) + 0.10 * (bumps.get_noise_2d(p.x, p.y) + 0.5)
-			for candle in CANDLES:
+			for candle in _candles:
 				var spot := _place(candle)
 				height *= smoothstep(0.35, 1.9, p.distance_to(Vector2(spot.x, spot.z)) - SAUCER * candle[2])
 			tool.set_uv(uv)

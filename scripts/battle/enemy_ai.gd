@@ -115,13 +115,14 @@ static func _attack_score(battle: BattleManager, side: int, card: CardData, hp: 
 	if card.atk <= 0:
 		return 0
 	if target == BattleManager.DIRECT:
-		return int(_k(battle, side, "direct", 50)) + battle.direct_hit(card)
+		return int(_k(battle, side, "direct", 50)) + battle.direct_hit(card, side)
 	var foe := battle.board.get_creature(1 - side, target)
 	if foe.face_down:
 		return 15 if card.atk >= UNKNOWN_HP else 5
-	var damage := battle.hit(card, foe.data)
+	var dealt := battle.blows(side, card, hp, foe, side == BattleManager.PLAYER)
+	var damage := dealt.x
 	var open := foe.position == Creature.Position.ATAQUE
-	var counter := battle.hit(foe.data, card) if open else 0
+	var counter := dealt.y
 	var kills := damage >= foe.hp
 	var dies := counter >= hp
 	var overflow := damage - foe.hp if kills and (open or BattleManager.pierces(card)) else 0
@@ -154,7 +155,7 @@ static func _would_die(battle: BattleManager, side: int, card: CardData, hp: int
 	for lane in Board.LANES:
 		var foe := battle.board.get_creature(1 - side, lane)
 		if foe != null and not foe.face_down and foe.data.atk > 0 \
-				and battle.hit(foe.data, card) >= hp:
+				and battle.hit(foe.data, card, 1 - side) >= hp:
 			return true
 	return false
 

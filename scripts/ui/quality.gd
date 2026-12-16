@@ -26,6 +26,7 @@ var _calm := REST
 var _time := 0.0
 var _frames := 0
 var _slow := 0
+var _cap := 0
 
 
 func _init() -> void:
@@ -43,10 +44,16 @@ func choose(choice: int, found := -1) -> void:
 
 func use(value: int) -> void:
 	level = value
-	Engine.max_fps = 60 if level == LOW else 0
+	limit(_cap)
 	_calm = REST
 	if is_inside_tree():
 		get_tree().call_group(GROUP, &"fit_quality")
+
+
+# O limite de quadros escolhido pelo jogador (0 = sem limite). Na qualidade baixa, nunca passa de 60.
+func limit(fps: int) -> void:
+	_cap = fps
+	Engine.max_fps = (60 if fps == 0 else mini(fps, 60)) if level == LOW else fps
 
 
 # O ponto de partida, pelo tipo da placa. Sem placa (desenho feito pelo processador), o mínimo.
@@ -81,7 +88,7 @@ func _process(_delta: float) -> void:
 		return
 	_time += delta
 	_frames += 1
-	if delta > SLOW / clampf(DisplayServer.screen_get_refresh_rate(), 30.0, 60.0):
+	if delta > SLOW / clampf(minf(DisplayServer.screen_get_refresh_rate(), _cap if _cap > 0 else 60), 30.0, 60.0):
 		_slow += 1
 	if _time < WINDOW:
 		return

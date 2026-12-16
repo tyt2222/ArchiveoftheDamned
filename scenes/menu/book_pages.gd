@@ -1,0 +1,378 @@
+class_name BookPages
+extends Control
+
+# O que está escrito no livro aberto. A página da esquerda é para escolher e a da direita, para ler sobre o escolhido.
+# O livro em si (o modelo, abrir, fechar, virar a folha) é do CardBook.
+enum Tab { CARDS, RELICS, EFFECTS }
+
+const LEFT := Rect2(150, 66, 460, 580) # a área de escrita de cada página
+const RIGHT := Rect2(678, 66, 452, 580)
+const HEAD := 24.0 # a linha do alto da esquerda, com quanto já se descobriu
+const COLUMNS := [4, 4, 1]
+const ROWS := [3, 5, 12]
+const CELLS := [Vector2(115, 164), Vector2(115, 101), Vector2(460, 41)]
+const CARD_SCALE := 0.345
+const BIG_CARD := 0.74
+const EXAMPLE := 0.27
+const PIECE := 92.0
+const BIG_PIECE := 250.0
+const HIDDEN := &"gamemaster" # carta de teste
+
+var tab := Tab.CARDS
+var page := 0
+var selected := 0 # posição na lista inteira da aba
+var _sfx: Sfx
+var _faces := CardFaces.new()
+var _lists: Array = [[], [], []] # por aba: [{"known": ..., ...}]
+var _found := [0, 0, 0]
+var _ink := Control.new() # os textos
+var _items := Control.new() # as cartas e peças da esquerda
+var _detail := Control.new() # a carta ou a peça da direita
+var _views: Array = []
+var _hovered := -1
+var _layers := 1
+var _ahead: Array = [] # cartas conhecidas cujas faces ainda vão ser desenhadas, uma por quadro
+
+
+func _init(sfx: Sfx) -> void:
+	_sfx = sfx
+	size = Vector2(1280, 720)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for part: Control in [_ink, _items, _detail]:
+		part.size = size
+		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(part)
+	_ink.draw.connect(_draw_ink)
+	add_child(_faces)
+	_gather()
+
+
+func _process(_delta: float) -> void:
+	if is_visible_in_tree() and not _ahead.is_empty():
+		_faces.texture(_ahead.pop_front())
+
+
+# ---- o conteúdo ----
+
+
+func _gather() -> void:
+	if RunState.has_run(): # quem já tem uma run salva não começa com o livro em branco
+		for card in RunState.deck:
+			Collection.see(card.id)
+		for id: StringName in RunState.relics:
+			Collection.see_relic(id)
+	var cards := Collection.all_cards()
+	var grown := {} # as formas evoluídas aparecem na página da própria carta, não como outra carta
+	for card: CardData in cards:
+		if card.evolves_to != null:
+			grown[card.evolves_to.id] = true
+	var effects := {}
+	for card: CardData in cards:
+		if grown.has(card.id) or card.id == HIDDEN:
+			continue
+		var known := Collection.has(card.id)
+		_lists[Tab.CARDS].append({"card": card, "known": known, "name": Idioma.t(card.title)})
+		for effect: Effect in card.effects:
+			var key: String = effect.get_script().resource_path
+			if not effects.has(key):
+				var words: PackedStringArray = effect.explain().split(": ", true, 1)
+				var about := words[words.size() - 1]
+				effects[key] = {"known": false, "name": words[0], "text": about.substr(0, 1).to_upper() + about.substr(1), "cards": []}
+				_lists[Tab.EFFECTS].append(effects[key])
+			if known:
+				effects[key]["known"] = true
+				effects[key]["cards"].append(card)
+	for id: StringName in Relics.ALL:
+		_lists[Tab.RELICS].append({"id": id, "known": Collection.has_relic(id), "name": Idioma.t(Relics.title(id))})
+	# Primeiro o que já se descobriu, em ordem alfabética; o resto fica junto no fim. Nas cartas, criaturas antes das especiais.
+	for i in _lists.size():
+		(_lists[i] as Array).sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			if a["known"] != b["known"]:
+				return a["known"]
+			if i == Tab.CARDS and a["known"] and a["card"].is_special() != b["card"].is_special():
+				return b["card"].is_special()
+			if i == Tab.RELICS and Relics.tier(a["id"]) != Relics.tier(b["id"]):
+				return Relics.tier(a["id"]) < Relics.tier(b["id"])
+			return String(a["name"]).naturalnocasecmp_to(b["name"]) < 0)
+		if i == Tab.CARDS:
+			for entry: Dictionary in _lists[i]:
+				if entry["known"]:
+					_ahead.append(entry["card"])
+		_found[i] = (_lists[i] as Array).filter(func(entry: Dictionary) -> bool: return entry["known"]).size()
+
+
+func _per_page() -> int:
+	return COLUMNS[tab] * ROWS[tab]
+
+
+func pages() -> int:
+	return maxi(ceili((_lists[tab] as Array).size() / float(_per_page())), 1)
+
+
+# Abre numa aba e numa folha. `at`: o item da folha que já vem escolhido (-1 = o último).
+func turn_to(new_tab: int, new_page: int, at := 0) -> void:
+	tab = new_tab as Tab
+	page = new_page
+	var first := page * _per_page()
+	var last := mini(first + _per_page(), (_lists[tab] as Array).size()) - 1
+	selected = last if at < 0 else mini(first + at, last)
+	_fill()
+
+
+func _cell(slot: int) -> Rect2:
+	var step: Vector2 = CELLS[tab]
+	var columns: int = COLUMNS[tab]
+	return Rect2(LEFT.position + Vector2((slot % columns) * step.x, HEAD + 14 + (slot / columns) * step.y), step)
+
+
+func _fill() -> void:
+	_clear(_items)
+	_views.clear()
+	_hovered = -1
+	var first := page * _per_page()
+	for slot in mini(_per_page(), (_lists[tab] as Array).size() - first):
+		var entry: Dictionary = _lists[tab][first + slot]
+		var view: Control = null
+		match tab:
+			Tab.CARDS:
+				view = _card_view(entry["card"], entry["known"], CARD_SCALE, _cell(slot).get_center())
+			Tab.RELICS:
+				view = _picture(entry["id"], entry["known"], _cell(slot).get_center())
+		if view != null:
+			_items.add_child(view)
+		_views.append(view)
+	_show_detail()
+
+
+func _show_detail() -> void:
+	_clear(_detail)
+	var entry: Dictionary = _lists[tab][selected]
+	match tab:
+		Tab.CARDS:
+			_detail.add_child(_card_view(entry["card"], entry["known"], BIG_CARD, RIGHT.position + Vector2(122, 240)))
+		Tab.RELICS:
+			var center := Vector2(RIGHT.get_center().x, RIGHT.position.y + 100 + BIG_PIECE / 2)
+			if entry["known"]:
+				var piece := RelicView.new(entry["id"], BIG_PIECE, true)
+				piece.position = center - piece.size / 2
+				_detail.add_child(piece)
+			else:
+				var shape := _picture(entry["id"], false, center)
+				shape.scale = Vector2.ONE * BIG_PIECE / PIECE * 0.8
+				_detail.add_child(shape)
+		Tab.EFFECTS:
+			var cards: Array = entry["cards"]
+			for i in mini(cards.size(), 8):
+				_detail.add_child(_card_view(cards[i], true, EXAMPLE, RIGHT.position + Vector2(56 + (i % 4) * 110, 330 + (i / 4) * 142)))
+	apply_layers(_layers)
+	_ink.queue_redraw()
+
+
+func _clear(holder: Control) -> void:
+	for child in holder.get_children():
+		holder.remove_child(child)
+		child.queue_free()
+
+
+func _card_view(card: CardData, known: bool, grown: float, center: Vector2) -> CardSprite:
+	var view := CardSprite.new(_faces.texture(card if known else null))
+	view.scale = Vector2.ONE * grown
+	view.position = center - CardFace.SIZE / 2
+	view.set_meta("scale", grown)
+	if not known:
+		view.modulate = Color(0.42, 0.36, 0.3)
+	elif card.id == &"tesouro":
+		view.set_gold(1.0)
+	return view
+
+
+# A foto da peça; a que ainda não apareceu é só o vulto.
+func _picture(id: StringName, known: bool, center: Vector2) -> TextureRect:
+	var view := TextureRect.new()
+	view.texture = load("res://art/acessorios/icones/%s.png" % id)
+	view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	view.size = Vector2.ONE * PIECE
+	view.pivot_offset = view.size / 2
+	view.position = center - view.size / 2
+	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	view.set_meta("scale", 1.0)
+	if not known:
+		view.self_modulate = Color(0.0, 0.0, 0.0, 0.3)
+	return view
+
+
+# Em que camadas o conteúdo aparece: a da tela, a do espelho, ou as duas.
+func apply_layers(layers: int) -> void:
+	_layers = layers
+	_mark(self, layers)
+
+
+func _mark(node: Node, layers: int) -> void:
+	if node is SubViewport or node is CardFaces:
+		return
+	if node is CanvasItem:
+		(node as CanvasItem).visibility_layer = layers
+	for child in node.get_children(true):
+		_mark(child, layers)
+
+
+# ---- escolher ----
+
+
+func hover(at: Vector2) -> void:
+	var over := _slot_at(at)
+	if over == _hovered:
+		return
+	_grow(_hovered, 1.0)
+	_hovered = over
+	_grow(_hovered, 1.08)
+	if over >= 0:
+		_sfx.play(&"passar", 0.15)
+	_ink.queue_redraw()
+
+
+func click(at: Vector2) -> void:
+	var slot := _slot_at(at)
+	if slot >= 0:
+		_choose(page * _per_page() + slot)
+
+
+func _slot_at(at: Vector2) -> int:
+	for slot in _views.size():
+		if _cell(slot).has_point(at):
+			return slot
+	return -1
+
+
+func _grow(slot: int, amount: float) -> void:
+	if slot < 0 or slot >= _views.size() or _views[slot] == null:
+		return
+	var view: Control = _views[slot]
+	view.create_tween().tween_property(view, "scale", Vector2.ONE * float(view.get_meta("scale")) * amount, 0.1)
+
+
+func _choose(index: int) -> void:
+	if index == selected:
+		return
+	selected = index
+	_sfx.play(&"pegar", 0.12)
+	_show_detail()
+
+
+# As setas andam pelos itens da folha. Devolve -1 ou 1 quando a seta sai da folha pela esquerda ou pela direita.
+func step(by: Vector2i) -> int:
+	var columns: int = COLUMNS[tab]
+	var slot := selected - page * _per_page()
+	var column := slot % columns + by.x
+	if column < 0 or column >= columns or (by.x > 0 and slot + 1 >= _views.size()):
+		return by.x
+	var goal := slot + by.x + by.y * columns
+	if goal >= 0 and goal < _views.size():
+		_choose(page * _per_page() + goal)
+	return 0
+
+
+# ---- a tinta ----
+
+
+func _draw_ink() -> void:
+	if (_lists[tab] as Array).is_empty():
+		return
+	var typed := UiStyle.typed_font()
+	var seen := Idioma.t("%d de %d descobertas") % [_found[tab], (_lists[tab] as Array).size()]
+	_ink.draw_string(typed, LEFT.position + Vector2(0, 14), seen, HORIZONTAL_ALIGNMENT_CENTER, LEFT.size.x, 16, Color(UiStyle.INK, 0.7))
+	if pages() > 1:
+		_ink.draw_string(typed, Vector2(LEFT.position.x, 637), "%d / %d" % [page + 1, pages()], HORIZONTAL_ALIGNMENT_CENTER, LEFT.size.x, 17, Color(UiStyle.INK, 0.7))
+	for slot in _views.size():
+		_draw_cell(slot)
+	var entry: Dictionary = _lists[tab][selected]
+	var name: String = entry["name"] if entry["known"] else "???"
+	var font := UiStyle.title_font(0.7)
+	_ink.draw_string(font, RIGHT.position + Vector2(0, 40), name, HORIZONTAL_ALIGNMENT_CENTER, RIGHT.size.x, Idioma.fit(font, name, RIGHT.size.x, 38), UiStyle.INK)
+	_ink.draw_line(RIGHT.position + Vector2(30, 58), RIGHT.position + Vector2(RIGHT.size.x - 30, 58), Color(UiStyle.INK, 0.6), 2.0, true)
+	match tab:
+		Tab.CARDS:
+			_draw_card(entry)
+		Tab.RELICS:
+			_draw_relic(entry)
+		Tab.EFFECTS:
+			_draw_effect(entry)
+
+
+# O escolhido fica dentro de uma moldura vermelha; nas habilidades, o nome é que fica vermelho.
+func _draw_cell(slot: int) -> void:
+	var chosen := page * _per_page() + slot == selected
+	var box := _cell(slot)
+	if tab == Tab.EFFECTS:
+		var entry: Dictionary = _lists[tab][page * _per_page() + slot]
+		var tone := UiStyle.WAX if chosen else Color(UiStyle.INK, 1.0 if entry["known"] else 0.4)
+		var indent := 16.0 if chosen or slot == _hovered else 8.0
+		_ink.draw_string(UiStyle.title_font(0.5), box.position + Vector2(indent, 29), entry["name"] if entry["known"] else "???", HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 20, 23, tone)
+		_ink.draw_line(Vector2(box.position.x, box.end.y), box.end, Color(UiStyle.INK, 0.14), 1.0)
+	elif chosen:
+		var frame := CardFace.SIZE * CARD_SCALE + Vector2(10, 10) if tab == Tab.CARDS else box.size - Vector2(8, 4)
+		_ink.draw_rect(Rect2(box.get_center() - frame / 2, frame), UiStyle.WAX, false, 3.0)
+
+
+func _draw_card(entry: Dictionary) -> void:
+	if not entry["known"]:
+		_draw_unknown("Ela entra no livro quando você a vê em jogo.")
+		return
+	var card: CardData = entry["card"]
+	var font := UiStyle.title_font(0.5)
+	var typed := UiStyle.typed_font()
+	var x := RIGHT.position.x + 258
+	var y := RIGHT.position.y + 122
+	var wide := RIGHT.end.x - x
+	var kind := "Terreno" if card.is_terrain else ("Magia" if card.is_spell else ("Armadilha" if card.is_trap else ""))
+	if kind != "":
+		_ink.draw_string(font, Vector2(x, y), Idioma.t(kind), HORIZONTAL_ALIGNMENT_LEFT, wide, 26, UiStyle.WAX)
+		y += 46.0
+	var rows: Array = [] if card.is_gap else [["Custo em velas", card.cost]]
+	if not card.is_special():
+		rows = [["Ataque", card.atk], ["Vida", card.hp]] + rows
+	for row: Array in rows:
+		var label := Idioma.t(row[0])
+		_ink.draw_string(typed, Vector2(x, y), label, HORIZONTAL_ALIGNMENT_LEFT, wide - 40, Idioma.fit(typed, label, wide - 44, 17), Color(UiStyle.INK, 0.8))
+		_ink.draw_string(font, Vector2(x, y + 3), str(row[1]), HORIZONTAL_ALIGNMENT_RIGHT, wide, 30, UiStyle.INK)
+		_ink.draw_line(Vector2(x, y + 14), Vector2(x + wide, y + 14), Color(UiStyle.INK, 0.18), 1.0)
+		y += 46.0
+	if card.evolves_to != null:
+		var grown := Idioma.t("Ataque %d · Vida %d") % [card.evolves_to.atk, card.evolves_to.hp]
+		_ink.draw_string(font, Vector2(x, y + 22), Idioma.t("Evolução"), HORIZONTAL_ALIGNMENT_LEFT, wide, 22, UiStyle.WAX)
+		_ink.draw_string(typed, Vector2(x, y + 46), grown, HORIZONTAL_ALIGNMENT_LEFT, wide, Idioma.fit(typed, grown, wide, 17), UiStyle.INK)
+	var parts := PackedStringArray()
+	for effect: Effect in card.effects:
+		parts.append(effect.explain())
+	if card.is_gap:
+		parts.append(Idioma.t("Um buraco na memória. Não ataca: serve de escudo ou para arquivar e ganhar foco."))
+	elif parts.is_empty():
+		parts.append(Idioma.t("Sem habilidade: só força e vida."))
+	_paragraph("\n".join(parts), 440.0, 6)
+
+
+func _draw_relic(entry: Dictionary) -> void:
+	if not entry["known"]:
+		_draw_unknown("Artefatos aparecem em baús e com alguns rivais difíceis.")
+		return
+	var level: int = Relics.tier(entry["id"])
+	_ink.draw_string(UiStyle.title_font(0.5), RIGHT.position + Vector2(0, 90), Idioma.t(Relics.TIER_NAMES[level]), HORIZONTAL_ALIGNMENT_CENTER, RIGHT.size.x, 22, UiStyle.WAX)
+	_paragraph(Idioma.t(Relics.text(entry["id"])), 410.0, 5, true)
+
+
+func _draw_effect(entry: Dictionary) -> void:
+	if not entry["known"]:
+		_draw_unknown("Ela entra no livro com a primeira carta que a tem.")
+		return
+	_paragraph(entry["text"], 92.0, 5)
+	_ink.draw_string(UiStyle.title_font(0.5), RIGHT.position + Vector2(0, 240), Idioma.t("Cartas que têm"), HORIZONTAL_ALIGNMENT_LEFT, RIGHT.size.x, 22, UiStyle.WAX)
+
+
+func _draw_unknown(hint: String) -> void:
+	_paragraph(Idioma.t(hint), 440.0 if tab != Tab.EFFECTS else 92.0, 5, true)
+
+
+func _paragraph(text: String, down: float, lines: int, centered := false) -> void:
+	var font := UiStyle.text_font()
+	var side := HORIZONTAL_ALIGNMENT_CENTER if centered else HORIZONTAL_ALIGNMENT_LEFT
+	_ink.draw_multiline_string(font, RIGHT.position + Vector2(0, down), text, side, RIGHT.size.x, Idioma.fit_lines(font, text, RIGHT.size.x, 22, lines), lines, UiStyle.INK)

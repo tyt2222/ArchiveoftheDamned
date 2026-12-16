@@ -11,6 +11,8 @@ uniform bool captured = false;
 // As fotos têm só o que está escrito, com transparência; o papel vem da própria folha.
 uniform sampler2D front : filter_linear;
 uniform sampler2D back : filter_linear;
+uniform vec4 front_area = vec4(0.0, 0.0, 1.0, 1.0); // a parte da imagem que é desta página: canto e tamanho
+uniform vec4 back_area = vec4(0.0, 0.0, 1.0, 1.0);
 varying float tilt;
 
 const float WIDE = 5.26;
@@ -43,7 +45,7 @@ void fragment() {
 	if (captured) {
 		// O papel é iluminado como o das páginas; a escrita brilha por cima, só um pouco
 		// mais escura quando a folha se levanta.
-		vec4 ink = FRONT_FACING ? texture(front, UV) : texture(back, vec2(1.0 - UV.x, UV.y));
+		vec4 ink = FRONT_FACING ? texture(front, front_area.xy + UV * front_area.zw) : texture(back, back_area.xy + vec2(1.0 - UV.x, UV.y) * back_area.zw);
 		float lit = abs(0.4 * sin(tilt) + 0.9 * cos(tilt)) / 0.9;
 		ALBEDO *= 1.0 - ink.a;
 		SPECULAR = 0.5 * (1.0 - ink.a);

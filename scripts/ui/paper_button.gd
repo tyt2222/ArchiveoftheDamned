@@ -42,6 +42,11 @@ func _init(label := "", tone := UiStyle.PAPER, ink := UiStyle.INK, font_size := 
 			grab_focus())
 
 
+func tone(color: Color) -> void:
+	_tone = color
+	queue_redraw()
+
+
 func _update_paper() -> void:
 	_back.color = _tone
 	_back.offset = Vector2.ZERO

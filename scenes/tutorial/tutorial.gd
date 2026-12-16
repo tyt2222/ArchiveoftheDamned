@@ -602,6 +602,10 @@ func _react(_kind: StringName) -> void:
 
 
 # Aqui quem explica é o Quill.
+func _relics() -> Array:
+	return []
+
+
 func _teaches() -> bool:
 	return false
 

@@ -67,12 +67,13 @@ static func of_terrain(battle: BattleManager, card: CardData) -> Dictionary:
 static func of_attack(battle: BattleManager, lane: int, target: int) -> Dictionary:
 	var mine := battle.board.get_creature(BattleManager.PLAYER, lane)
 	if target == BattleManager.DIRECT:
-		return {"lines": [[Idioma.t("Fere a mão do rival: %d de dano") % battle.direct_hit(mine.data), GOOD]], "kills": false, "dies": false}
+		return {"lines": [[Idioma.t("Fere a mão do rival: %d de dano") % battle.direct_hit(mine.data, BattleManager.PLAYER), GOOD]], "kills": false, "dies": false}
 	var foe := battle.board.get_creature(BattleManager.ENEMY, target)
-	if foe.face_down:
+	if foe.face_down and not battle.relics.has(&"sinete_olho"):
 		return {"lines": [["Carta virada: desconhecida", NEUTRAL]], "kills": false, "dies": false}
 	var lines: Array = []
-	var damage := battle.hit(mine.data, foe.data)
+	var dealt := battle.blows(BattleManager.PLAYER, mine.data, mine.hp, foe)
+	var damage := dealt.x
 	var kills := damage >= foe.hp
 	var dies := false
 	if kills:
@@ -85,7 +86,7 @@ static func of_attack(battle: BattleManager, lane: int, target: int) -> Dictiona
 	if not open:
 		lines.append(["Em defesa: não revida", NEUTRAL])
 	else:
-		var counter := battle.hit(foe.data, mine.data)
+		var counter := dealt.y
 		dies = counter >= mine.hp
 		if dies:
 			lines.append([Idioma.t("%s cai no revide") % Idioma.t(mine.data.title), BAD])

@@ -12,12 +12,25 @@ uniform float muted = 0.84; // saturação do que não é vermelho
 uniform float blotch = 0.07; // manchas largas de tinta
 uniform float grain = 0.045; // grão do papel
 uniform float vignette = 0.24;
+uniform float brightness = 1.0; // a claridade escolhida nos ajustes
 uniform float contrast = 1.0; // 1 = como está; acima, afasta luzes e sombras
+
+uniform int vision = 0; // daltonismo: 1 = protanopia, 2 = deuteranopia, 3 = tritanopia
+uniform float vision_fix : hint_range(0.0, 1.0) = 1.0;
 
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);
 
 float lum_at(vec2 uv) {
 	return dot(textureLod(screen, uv, 0.0).rgb, LUMA);
+}
+
+// A diferença que o olho daltônico não vê (vermelho-verde ou azul-amarelo) vira diferença de claridade e de tom.
+// Pesos escolhidos para as cores das pedras e dos avisos ficarem bem separadas nos três casos; os cinzas não mudam.
+vec3 corrected(vec3 color) {
+	vec3 light = pow(max(color, vec3(0.0)), vec3(2.2));
+	float lost = vision == 3 ? (light.r + light.g) * 0.5 - light.b : light.r - light.g;
+	vec3 push = vision == 1 ? vec3(0.9, 0.6, 0.3) : vec3(0.45, 0.3, 0.15);
+	return pow(clamp(light + push * lost * vision_fix, 0.0, 1.0), vec3(1.0 / 2.2));
 }
 
 void fragment() {
@@ -48,5 +61,9 @@ void fragment() {
 
 	color = (color - 0.5) * contrast + 0.5;
 
-	COLOR = vec4(mix(original, color, strength), 1.0);
+	color = mix(original, color, strength) * brightness;
+	if (vision > 0) {
+		color = corrected(color);
+	}
+	COLOR = vec4(color, 1.0);
 }

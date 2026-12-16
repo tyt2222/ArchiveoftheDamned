@@ -39,7 +39,10 @@ func _draw() -> void:
 	var color := VALID if highlighted else IDLE
 	var points := _outline()
 	for i in points.size() - 1:
-		draw_dashed_line(points[i], points[i + 1], color, 3.0 if highlighted else 2.0, 9.0)
+		if highlighted and Settings.color_signs: # traço cheio e grosso, para não depender do verde
+			draw_line(points[i], points[i + 1], color, 6.0)
+		else:
+			draw_dashed_line(points[i], points[i + 1], color, 3.0 if highlighted else 2.0, 9.0)
 	var font := UiStyle.title_font(0.2)
 	var lines := Idioma.t(text).split("\n")
 	for i in lines.size():

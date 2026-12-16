@@ -32,6 +32,7 @@ func _init() -> void:
 	_test_lessons()
 	_test_forecast()
 	_test_save()
+	_test_relics()
 	print("OK" if _failures == 0 else "%d falha(s)" % _failures)
 	quit(_failures)
 
@@ -939,3 +940,108 @@ func _test_save() -> void:
 	DirAccess.remove_absolute(path)
 	run.free()
 	loaded.free()
+
+
+func _with_relics(relics: Array, cards := ["creak"]) -> BattleManager:
+	var deck: Array = []
+	for i in 20:
+		deck.append(_card(cards[i % cards.size()]))
+	var battle := BattleManager.new()
+	battle.relics = relics
+	battle.start(deck, deck, false)
+	return battle
+
+
+func _test_relics() -> void:
+	var me := BattleManager.PLAYER
+	var foe := BattleManager.ENEMY
+	for id: StringName in Relics.ALL:
+		_check(ResourceLoader.exists("res://art/acessorios/%s.glb" % id), "relíquia sem modelo: %s" % id)
+	_check(_with_relics([&"anel_ouro"]).essence[me] == 2, "Anel de ouro: duas velas")
+	_check(_with_relics([&"atadura_velha"]).life == [20, 15], "Atadura velha: 4 por dedo, só o jogador")
+
+	var battle := _with_relics([&"anel_cobre_martelado"])
+	_put(battle, me, 0, "creak")
+	var held: int = battle.hands[me].size()
+	battle.damage_creature(me, 0, 99)
+	_check(battle.hands[me].size() == held + 1 and battle.used[me].is_empty(), "Anel martelado: volta para a mão")
+	_put(battle, me, 0, "creak")
+	battle.damage_creature(me, 0, 99)
+	_check(battle.hands[me].size() == held + 1 and battle.used[me].size() == 1, "Anel martelado: só a primeira")
+
+	battle = _with_relics([&"anel_cobre_torcido", &"fita_laco"], ["rust"])
+	battle.essence[me] = 2
+	battle.play_card(me, 0, 0)
+	var first := battle.board.get_creature(me, 0)
+	_check(first.data.atk == _card("rust").atk + 1 and first.hp == _card("rust").hp + 1 and first.origin == _card("rust"), "Anel trançado: +1/+1")
+	_check(first.turns_alive == (1 if _card("rust").evolves_to != null else 0), "Fita com laço: um turno antes")
+
+	battle = _with_relics([&"anel_prego"])
+	_check(battle.direct_hit(_card("maw"), me) == battle.direct_hit(_card("maw"), foe) + 1, "Prego: direto +1, só o jogador")
+
+	battle = _with_relics([&"anel_ferro"])
+	_put(battle, foe, 0, "maw")
+	battle.end_turn()
+	battle.attack(0, BattleManager.DIRECT)
+	_check(battle.life[me] == 15 - _card("maw").atk + 2, "Anel de ferro: primeiro ataque -2")
+	_check(battle.direct_hit(_card("maw"), foe) == _card("maw").atk, "Anel de ferro: só o primeiro")
+
+	battle = _with_relics([&"dedal_ferro"])
+	battle.wound(me, 3)
+	battle.wound(me, 3)
+	_check(battle.life[me] == 11, "Dedal de ferro: só o primeiro dano")
+	battle = _with_relics([&"dedal_prata"])
+	battle.wound(me, 9)
+	_check(battle.fingers(me) == 4, "Dedal de prata: um dedo por golpe")
+	battle = _with_relics([&"atadura_sangue"])
+	held = battle.hands[me].size()
+	battle.wound(me, 6)
+	_check(battle.hands[me].size() == held + 2, "Atadura com sangue: uma carta por dedo")
+	battle = _with_relics([&"fita_no"])
+	held = battle.hands[me].size()
+	battle.offer(false)
+	_check(battle.hands[me].size() == held + 3, "Fita com nó: 3 cartas")
+	battle = _with_relics([&"dedal_latao"])
+	held = battle.hands[me].size()
+	battle.discard(me, 0)
+	battle.discard(me, 0)
+	_check(battle.hands[me].size() == held - 1, "Dedal de latão: só o primeiro descarte compra")
+	battle = _with_relics([&"atadura_limpa"])
+	battle.wound(me, 3)
+	for i in 4:
+		battle.end_turn()
+	_check(battle.life[me] == 13, "Atadura limpa: cura no terceiro turno")
+
+	battle = _with_relics([&"corrente_ferro"])
+	_check(battle.hit(_card("maw"), _card("creak"), me) == battle.hit(_card("maw"), _card("creak"), foe), "Corrente de ferro: mão aberta não muda")
+	battle.wound(me, 6)
+	_check(battle.hit(_card("maw"), _card("creak"), me) == battle.hit(_card("maw"), _card("creak"), foe) + 1, "Corrente de ferro: +1")
+	battle = _with_relics([&"corrente_cadeado"])
+	_check(battle.hit(_card("maw"), _card("creak"), foe, true) == battle.hit(_card("maw"), _card("creak"), foe) - 1, "Cadeado: -1 em defesa")
+	battle = _with_relics([&"anel_cobre_velho"])
+	var weak := _put(battle, me, 0, "creak")
+	weak.hp = 1
+	weak.position = Creature.Position.DEFESA
+	var killer := _put(battle, foe, 0, "maw")
+	battle.end_turn()
+	battle.attack(0, 0)
+	_check(battle.board.get_creature(me, 0) == null and killer.hp == killer.data.hp - 1, "Anel azinhavrado: quem destrói leva 1")
+
+	_check(Relics.swaps(&"fita_no", [&"anel_ouro", &"atadura_limpa"]) == [&"atadura_limpa"], "no pulso só cabe uma")
+	_check(Relics.swaps(&"anel_ferro", [&"anel_ouro", &"atadura_limpa"]).is_empty(), "há lugar para a terceira")
+	var run: Node = load("res://scripts/run/run_state.gd").new()
+	run.new_run(3)
+	for id: StringName in [&"anel_ouro", &"fita_no", &"anel_ferro", &"dedal_prata"]:
+		run.wear(id)
+	_check(run.relics == [&"anel_ouro", &"fita_no", &"anel_ferro"], "no máximo três")
+	run.wear(&"dedal_prata", &"anel_ouro")
+	_check(run.relics[0] == &"dedal_prata" and run.relics.size() == 3, "a troca fica no mesmo lugar")
+	run.save_path = "user://teste_regras.save"
+	run.save_run()
+	run.relics = []
+	run.load_run()
+	_check(run.relics == [&"dedal_prata", &"fita_no", &"anel_ferro"], "relíquias salvas")
+	DirAccess.remove_absolute(run.save_path)
+	run.new_run(3)
+	_check(run.relics.is_empty(), "run nova começa sem relíquias")
+	run.free()

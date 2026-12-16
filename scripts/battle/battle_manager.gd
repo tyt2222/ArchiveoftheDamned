@@ -15,6 +15,7 @@ signal bloomed(side: int, lane: int, amount: int) # o Jardim curou uma carta
 # Uma habilidade agiu, para a interface animar: {kind, from, to, amount, killed}.
 # `from` e `to` são Vector2i(lado, gaveta); gaveta -1 é a mão, a vida daquele lado.
 signal acted(event: Dictionary)
+signal relic_used(id: StringName) # uma relíquia do jogador acabou de agir
 
 enum Phase { INICIO, COMPRA, PRINCIPAL, BATALHA, FIM }
 
@@ -39,6 +40,7 @@ const GILD_EVERY := 5 # turnos do rival entre uma carta virar ouro e a próxima
 const GILD_RAGE := 3
 const STRING_EVERY := 4 # o Marionetista prende uma carta sua a cada tantos turnos dele
 const STRING_RAGE := 3
+const MEND_EVERY := 3 # a Atadura limpa cura a cada tantos turnos seus
 
 var board := Board.new()
 var terrain: CardData # um só na mesa, valendo para os dois lados
@@ -78,6 +80,8 @@ var casting := 0 # o número da magia que está agindo: os efeitos que ela causa
 var sprung: CardData # a última armadilha que disparou, para a interface mostrar
 var hold_trap := false # o dono da armadilha escolheu deixar o próximo ataque passar
 var _turns_taken := [0, 0] # turnos já jogados por cada lado
+var relics: Array = [] # as relíquias que o jogador usa (ids de Relics). Definir antes de start().
+var _spent := {} # relíquias que só agem uma vez por duelo e já agiram
 
 
 # As regras próprias do rival. Chamar antes de start().
@@ -90,12 +94,16 @@ func face(enemy: EnemyData) -> void:
 
 
 func start(player_cards: Array, enemy_cards: Array, shuffle := true) -> void:
+	if relics.has(&"atadura_velha"):
+		resist[PLAYER] += 1
+	if relics.has(&"anel_ouro"):
+		essence[PLAYER] = 1
 	life = [FINGERS * resist[PLAYER], FINGERS * resist[ENEMY]]
 	decks = [Deck.new(player_cards), Deck.new(enemy_cards)]
 	for side in [PLAYER, ENEMY]:
 		if shuffle:
 			decks[side].shuffle()
-			decks[side].guarantee_memories(STARTING_HAND, STARTING_MEMORIES)
+			decks[side].guarantee_memories(STARTING_HAND, STARTING_MEMORIES + (1 if side == PLAYER and relics.has(&"anel_prata") else 0))
 		draw_cards(side, STARTING_HAND)
 	_begin_turn(PLAYER)
 
@@ -118,11 +126,28 @@ static func direct_damage(attacker: CardData) -> int:
 	return damage
 
 
-# Dano do golpe de uma carta contra outra, contando o terreno.
-func hit(attacker: CardData, defender: CardData) -> int:
+# A relíquia ainda pode agir neste duelo? `_spend` gasta a vez dela.
+func _ready_relic(id: StringName) -> bool:
+	return relics.has(id) and not _spent.has(id)
+
+
+func _spend(id: StringName) -> void:
+	_spent[id] = true
+	relic_used.emit(id)
+
+
+# Corrente de ferro: com a mão quase fechada, as cartas do jogador batem mais forte.
+func _relic_attack(side: int) -> int:
+	return 1 if side == PLAYER and relics.has(&"corrente_ferro") and fingers(PLAYER) <= RAGE_FINGERS else 0
+
+
+# Dano do golpe de uma carta contra outra, contando o terreno. `side` é o lado de quem bate; `guarded`, se quem apanha está em defesa.
+func hit(attacker: CardData, defender: CardData, side := -1, guarded := false) -> int:
 	if attacker.atk <= 0:
 		return 0
-	var damage := attacker.atk + _terrain_attack()
+	var damage := attacker.atk + _terrain_attack() + _relic_attack(side)
+	if side == ENEMY and guarded and relics.has(&"corrente_cadeado"):
+		damage -= 1
 	for effect in defender.effects:
 		damage -= effect.damage_reduction()
 	if terrain != null:
@@ -131,9 +156,34 @@ func hit(attacker: CardData, defender: CardData) -> int:
 	return maxi(damage, 0)
 
 
-# Dano de um ataque direto.
-func direct_hit(attacker: CardData) -> int:
-	return direct_damage(attacker) + _terrain_attack() if attacker.atk > 0 else 0
+# Dano de um ataque direto. `side` é o lado de quem ataca.
+func direct_hit(attacker: CardData, side := -1) -> int:
+	if attacker.atk <= 0:
+		return 0
+	var damage := direct_damage(attacker) + _terrain_attack() + _relic_attack(side)
+	if side == PLAYER and relics.has(&"anel_prego"):
+		damage += 1
+	if side == ENEMY and _ready_relic(&"anel_ferro"):
+		damage = maxi(damage - 2, 0)
+	return damage
+
+
+# O que cada um leva quando a carta `card` de `side`, com `hp` de vida, ataca `foe`: x é o golpe, y é o revide.
+# `wary` falso: a conta de quem não sabe das relíquias que esperam a vez, como o rival ao escolher o ataque.
+func blows(side: int, card: CardData, hp: int, foe: Creature, wary := true) -> Vector2i:
+	var open := foe.position == Creature.Position.ATAQUE
+	var damage := hit(card, foe.data, side, not open)
+	var counter := hit(foe.data, card, 1 - side) if open else 0
+	if not wary:
+		return Vector2i(damage, counter)
+	if side == ENEMY and _ready_relic(&"anel_ferro"):
+		damage = maxi(damage - 2, 0)
+	if relics.has(&"anel_cobre_velho"):
+		if side == ENEMY and damage >= foe.hp and not foe.data.is_gap:
+			counter += 1
+		elif side == PLAYER and counter >= hp and damage < foe.hp and not card.is_gap:
+			damage += 1
+	return Vector2i(damage, counter)
 
 
 func _terrain_attack() -> int:
@@ -145,8 +195,8 @@ func _terrain_attack() -> int:
 
 
 # Quanto o terreno soma ao ataque desta carta, para ela mostrar o número novo.
-func attack_bonus(card: CardData) -> int:
-	return _terrain_attack() if card != null and not card.is_special() and card.atk > 0 else 0
+func attack_bonus(card: CardData, side := -1) -> int:
+	return _terrain_attack() + _relic_attack(side) if card != null and not card.is_special() and card.atk > 0 else 0
 
 
 func announce(kind: StringName, from: Vector2i, to: Vector2i, amount: int, killed := false, card: CardData = null) -> void:
@@ -257,6 +307,14 @@ func play_card(side: int, hand_index: int, lane: int, face_down := false) -> boo
 	var card: CardData = hands[side].pop_at(hand_index)
 	essence[side] -= card.cost
 	var creature := Creature.new(card)
+	if side == PLAYER and not card.is_gap:
+		if _ready_relic(&"anel_cobre_torcido"):
+			creature = Creature.new(card.strengthened(1))
+			creature.origin = card
+			_spend(&"anel_cobre_torcido")
+		if card.evolves_to != null and _ready_relic(&"fita_laco"):
+			creature.turns_alive = 1
+			_spend(&"fita_laco")
 	creature.fresh = true
 	board.place(side, lane, creature)
 	if face_down:
@@ -333,6 +391,9 @@ func discard(side: int, hand_index: int) -> bool:
 	used[side].append(card)
 	essence[side] = mini(essence[side] + 1, MAX_ESSENCE)
 	logged.emit("%s arquiva %s" % [_side_name(side), card.title], side)
+	if side == PLAYER and _ready_relic(&"dedal_latao"):
+		_spend(&"dedal_latao")
+		draw_cards(PLAYER, 1, true)
 	return true
 
 
@@ -395,15 +456,39 @@ func draw_pending(side: int) -> bool:
 	return true
 
 
-# Fere a mão de um lado.
-func wound(side: int, amount: int) -> void:
+# Quanto de um golpe na mão do jogador passa pelos dedais.
+func shielded(amount: int) -> int:
+	if _ready_relic(&"dedal_ferro"):
+		amount -= 2
+	if relics.has(&"dedal_prata"): # fecha o dedo da vez e no máximo fere o próximo
+		amount = mini(amount, (life[PLAYER] - 1) % resist[PLAYER] + resist[PLAYER])
+	return maxi(amount, 0)
+
+
+# Fere a mão de um lado. `willing`: foi o próprio jogador que fechou o dedo.
+func wound(side: int, amount: int, willing := false) -> void:
 	if amount <= 0 or is_over():
 		return
+	if side == PLAYER and not willing:
+		var raw := amount
+		amount = shielded(amount)
+		if _ready_relic(&"dedal_ferro"):
+			raw -= 2
+			_spend(&"dedal_ferro")
+		if amount < raw:
+			relic_used.emit(&"dedal_prata")
+		if amount <= 0:
+			return
+	var before := fingers(side)
 	var lost := mini(amount, life[side])
 	life[side] -= lost
 	logged.emit("%s leva %d de dano na mão" % [_side_name(side), lost], side)
 	hurt.emit(side, lost)
+	var closed := before - fingers(side)
 	_check_defeat(side)
+	if side == PLAYER and closed > 0 and not is_over() and relics.has(&"atadura_sangue"):
+		relic_used.emit(&"atadura_sangue")
+		draw_cards(PLAYER, closed, true)
 
 
 func mend(side: int, amount: int) -> void:
@@ -433,12 +518,16 @@ func offer(candles: bool) -> bool:
 	if not can_offer():
 		return false
 	offered = true
-	wound(PLAYER, resist[PLAYER])
+	wound(PLAYER, resist[PLAYER], true)
 	if candles:
 		essence[PLAYER] = MAX_ESSENCE
 	else:
-		draw_cards(PLAYER, OFFER_CARDS, true)
+		draw_cards(PLAYER, offer_cards(), true)
 	return true
+
+
+func offer_cards() -> int:
+	return OFFER_CARDS + (1 if relics.has(&"fita_no") else 0)
 
 
 # O baralho acabou: as cartas que já saíram de jogo voltam embaralhadas.
@@ -544,6 +633,10 @@ func _farewell(side: int, lane: int, creature: Creature) -> void:
 	var owner := [side, creature.data]
 	if claimed.has(owner):
 		claimed.erase(owner)
+	elif side == PLAYER and not creature.origin.is_gap and _ready_relic(&"anel_cobre_martelado"):
+		_spend(&"anel_cobre_martelado")
+		announce(&"fx_retorno", Vector2i(side, lane), Vector2i(side, -1), 1, false, creature.origin)
+		hands[side].append(creature.origin)
 	else:
 		used[side].append(creature.origin)
 
@@ -606,6 +699,9 @@ func _begin_turn(side: int) -> void:
 		wound(side, 1)
 		if is_over():
 			return
+	if side == PLAYER and relics.has(&"atadura_limpa") and _turns_taken[side] % MEND_EVERY == 0 and life[side] < FINGERS * resist[side]:
+		mend(side, 1)
+		relic_used.emit(&"atadura_limpa")
 	phase = Phase.COMPRA
 	if side == manual_side:
 		pending_draw = 1
@@ -777,7 +873,9 @@ func _resolve_attack(lane: int, target: int) -> Dictionary:
 			report["attacker_killed"] = board.get_creature(side, lane) != attacker
 			return report
 	if target == DIRECT:
-		report["damage"] = direct_hit(attacker.data)
+		report["damage"] = direct_hit(attacker.data, side)
+		if side == ENEMY and _ready_relic(&"anel_ferro"):
+			_spend(&"anel_ferro")
 		wound(other, report["damage"])
 		for effect in attacker.data.effects:
 			effect.on_direct(self, side, lane)
@@ -795,8 +893,11 @@ func _resolve_attack(lane: int, target: int) -> Dictionary:
 	var open := defender.position == Creature.Position.ATAQUE
 	var defender_card := defender.data
 	var attacker_card := attacker.data
-	var damage := hit(attacker_card, defender_card)
-	var counter := hit(defender_card, attacker_card) if open else 0
+	var dealt := blows(side, attacker_card, attacker.hp, defender)
+	var damage := dealt.x
+	var counter := dealt.y
+	if side == ENEMY and _ready_relic(&"anel_ferro"):
+		_spend(&"anel_ferro")
 	report["damage"] = damage
 	report["counter"] = counter
 	report["killed"] = damage >= defender.hp
@@ -818,8 +919,12 @@ func _resolve_attack(lane: int, target: int) -> Dictionary:
 		board.remove(side, lane)
 	if report["killed"]:
 		_on_kill(side, lane, defender_card)
+		if side == ENEMY:
+			_tarnish(attacker, attacker_card, defender_card)
 	if report["attacker_killed"]:
 		_on_kill(other, target, attacker_card)
+		if side == PLAYER:
+			_tarnish(defender, defender_card, attacker_card)
 	if report["killed"]:
 		_farewell(other, target, defender)
 	if report["attacker_killed"]:
@@ -827,6 +932,15 @@ func _resolve_attack(lane: int, target: int) -> Dictionary:
 	if report["overflow"] > 0:
 		wound(other, report["overflow"])
 	return report
+
+
+# Anel azinhavrado: o dano já entrou no golpe (ver blows). Quem evoluiu ao destruir recuperou a vida, e leva de novo.
+func _tarnish(killer: Creature, before: CardData, victim: CardData) -> void:
+	if not relics.has(&"anel_cobre_velho") or victim.is_gap:
+		return
+	relic_used.emit(&"anel_cobre_velho")
+	if killer.data != before:
+		killer.hp = maxi(killer.hp - 1, 1)
 
 
 # Quem derruba uma lembrança fica mais nítido, se sobreviver ao golpe.

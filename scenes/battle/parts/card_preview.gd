@@ -96,7 +96,8 @@ func _present_forecast(title: String, forecast: Array) -> void:
 	var tones := {PlayForecast.GOOD: Color("2f5a2a"), PlayForecast.NEUTRAL: UiStyle.INK, PlayForecast.BAD: UiStyle.WAX}
 	var lines: Array = []
 	for line in forecast:
-		lines.append([line[0], tones[line[1]]])
+		var sign: String = {PlayForecast.GOOD: "(+) ", PlayForecast.BAD: "(-) "}.get(line[1], "") if Settings.color_signs else ""
+		lines.append([sign + Idioma.t(line[0]) if sign != "" else line[0], tones[line[1]]])
 	b._forecast.present(title, lines)
 
 
@@ -142,7 +143,9 @@ func _show_tip() -> void:
 			lines.append([effect.explain(), UiStyle.INK])
 	if data.is_gap:
 		lines.append(["Um buraco na memória. Não ataca: serve de escudo ou para arquivar e ganhar foco.", UiStyle.INK])
-	if b._tip_card.has_meta("front"):
+	if b._tip_card.has_meta("seen"):
+		lines.append(["De costas: só você sabe o que é, pelo Sinete do olho.", UiStyle.INK])
+	elif b._tip_card.has_meta("front"):
 		lines.append(["Virada: o rival não sabe o que é. As habilidades disparam quando ela virar.", UiStyle.INK])
 	elif b._tip_card.get_meta("defending", false):
 		lines.append(["Em defesa: não causa dano a quem ataca, mas protege a sua mão.", UiStyle.INK])

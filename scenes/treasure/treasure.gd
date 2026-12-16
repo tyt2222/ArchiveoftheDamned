@@ -1,7 +1,7 @@
 extends Control
 
 # A sala do tesouro: um baú pequeno sobre a mesa. Ao abrir, ele guarda fragmentos de
-# memória, uma pedra ou uma lembrança; a lembrança o jogador pode levar ou deixar.
+# memória, uma pedra, uma relíquia ou uma lembrança; as duas últimas o jogador pode levar ou deixar.
 const MAP_SCENE := "res://scenes/map/map.tscn"
 const BACKGROUND := preload("res://art/fundo/mesa.png")
 const SHARDS := preload("res://art/loja/fragmentos.png")
@@ -30,6 +30,7 @@ var _time := 0.0
 var _reward: Dictionary
 var _card_look: ShaderMaterial
 var _card: MeshInstance3D
+var _relic: Node3D
 var _peeking := false # o mouse está em cima da carta
 var _burning := false
 var _flying := false
@@ -216,17 +217,24 @@ func _fill() -> void:
 			_fill_fragments()
 		&"gem":
 			_fill_gem()
+		&"relic":
+			_fill_relic()
 		&"card":
 			_fill_card()
 
 
 func _reveal() -> void:
 	_state = &"shown"
+	var bonus := RunState.chest_bonus() # o que a Corrente com chave acha a mais
 	match _reward["kind"]:
+		&"relic":
+			_sfx.play(&"nitida", 0.1)
+			_ask_relic()
 		&"fragments":
 			RunState.take_treasure(_reward)
 			_sfx.play(&"caco", 0.2)
-			_hint = Idioma.t("+%d fragmentos") % _reward["amount"]
+			_hint = Idioma.t("+%d fragmentos") % (_reward["amount"] + bonus)
+			bonus = 0
 			_ask([["Continuar", Color("c08a3c"), _finish]])
 		&"gem":
 			RunState.take_treasure(_reward)
@@ -237,6 +245,27 @@ func _reveal() -> void:
 			_sfx.play(&"comprar")
 			_hint = Idioma.t("Uma lembrança no fundo do baú: levar ou deixar?")
 			_ask([["Levar", Color("c08a3c"), _take_card], ["Passar", UiStyle.PAPER, _skip_card]])
+	if bonus > 0:
+		_hint += (" · " if _hint != "" else "") + Idioma.t("+%d fragmentos") % bonus
+
+
+# Depois de um instante no fundo do baú, a peça sobe para ser vista, e a tira embaixo pergunta o que fazer com ela.
+func _ask_relic() -> void:
+	await get_tree().create_timer(0.8).timeout
+	var rise := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	rise.tween_property(_relic, "position", Vector3(0.45, 2.1, 1.0), 0.7)
+	rise.tween_property(_relic, "scale", Vector3.ONE * 1.7, 0.7)
+	await rise.finished
+	_hint = ""
+	var choice := RelicChoice.new(_reward["relic"], RunState.relics, _sfx)
+	add_child(choice)
+	var answer: Array = await choice.decided
+	if answer[0]:
+		_reward["out"] = answer[1]
+		RunState.take_treasure(_reward)
+	else:
+		RunState.skip_treasure()
+	_finish()
 
 
 # Um montinho de cacos no fundo.
@@ -273,6 +302,20 @@ func _fill_gem() -> void:
 	spark.position = Vector3(0, 0.75, -0.2)
 	_chest.add_child(spark)
 	_chest.add_child(stone)
+
+
+# A relíquia de pé no fundo, virada para quem olha.
+func _fill_relic() -> void:
+	var piece := RelicView.model(_reward["relic"])
+	var bounds := RelicView.bounds_of(piece)
+	var grow := 0.95 / bounds.size.length()
+	piece.scale = Vector3.ONE * grow
+	piece.rotation = Vector3(0.65, PI - YAW, 0.0)
+	piece.position = -(piece.basis * bounds.get_center())
+	_relic = Node3D.new()
+	_relic.position = Vector3(0.1, 0.8, -0.15)
+	_relic.add_child(piece)
+	_chest.add_child(_relic)
 
 
 # A carta deitada no fundo, encostada na parede de trás, como o envelope da foto.

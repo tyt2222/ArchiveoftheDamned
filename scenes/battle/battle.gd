@@ -4,6 +4,7 @@ extends Control
 # Duelo em 2D, visto de cima. Formas simples até a arte final existir.
 const ENEMY_DELAY := 0.8
 const RESULT_DELAY := 1.3
+const GIFT_SIZE := 150.0 # a relíquia que um rival difícil entrega
 const MAP_SCENE := "res://scenes/map/map.tscn"
 const SLOW_SPEED := 0.3 # velocidade do golpe que decide o duelo
 const SLOW_ZOOM := 1.18
@@ -141,6 +142,7 @@ var _point_target := Vector2.INF
 
 
 func _ready() -> void:
+	Engine.time_scale = Settings.game_speed
 	theme = UiStyle.theme()
 	add_child(_faces)
 	add_child(_sfx)
@@ -163,6 +165,7 @@ func _ready() -> void:
 	battle.rule_used.connect(rival_name._reveal_rival)
 	battle.dripped.connect(terrain_view._on_drip)
 	battle.hurt.connect(life_hands.on_hurt)
+	battle.relic_used.connect(life_hands.on_relic)
 	battle.reshuffled.connect(_on_reshuffled)
 	battle.bloomed.connect(terrain_view._on_bloom)
 	battle.acted.connect(func(event: Dictionary) -> void:
@@ -224,8 +227,14 @@ func _setup_battle() -> void:
 	battle.face(enemy)
 	if enemy.vault != null:
 		_treasury.prepare()
+	battle.relics = _relics()
 	battle.start(RunState.deck, RunState.empowered(enemy.cards))
 	_dress_table()
+
+
+# As relíquias que o jogador usa neste duelo.
+func _relics() -> Array:
+	return RunState.relics
 
 
 # Um dos fundos do rival. Sai da semente e da sala: continuar a run mostra o mesmo.
@@ -302,6 +311,8 @@ func _show_result() -> void:
 	if battle.winner == BattleManager.PLAYER and enemy.other_hand != null:
 		life_hands.reopen()
 		await _offer_gems()
+	elif battle.winner == BattleManager.PLAYER and RunState.relic_drop() != &"" and _teaches():
+		await _hand_relic(RunState.relic_drop())
 	else:
 		await life_hands.leave(1 - battle.winner)
 	var screen := ResultScreen.new(_sfx)
@@ -600,9 +611,9 @@ func _move_ui_to_screen() -> void:
 
 
 # A face com o ataque que a carta tem agora, contando o terreno.
-func _face_of(card: CardData, hp := -1) -> Texture2D:
+func _face_of(card: CardData, hp := -1, side := -1) -> Texture2D:
 	var fed := card.fed if card != null else 0
-	return _faces.texture(card, hp, (battle.attack_bonus(card) if battle != null else 0) + fed)
+	return _faces.texture(card, hp, (battle.attack_bonus(card, side) if battle != null else 0) + fed)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -1370,6 +1381,53 @@ func _offer_gems() -> void:
 	await get_tree().create_timer(1.6, false).timeout
 
 
+# O rival vencido larga uma relíquia no meio da mesa e recua; a ficha dela pergunta se o jogador a usa.
+func _hand_relic(id: StringName) -> void:
+	_busy = true
+	_end_button.disabled = true
+	card_preview._aim_tip(Vector2.INF)
+	_preview.visible = false
+	_hand_scripted = true
+	_enemy_hand.pointing = false
+	_enemy_hand.height = 1.0
+	if _enemy_hand is FingerHand3D:
+		life_hands.hand(BattleManager.ENEMY).set_life(BattleManager.FINGERS, 1)
+	var up := create_tween().set_parallel()
+	up.tween_property(_enemy_hand, "position", _enemy_hand.position + Vector2.UP.rotated(_enemy_hand.rotation) * 620.0, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	for thing: CanvasItem in [_table_cards, _hand, _end_button] + _lane_slots + _slots:
+		up.tween_property(thing, "modulate:a", 0.0, 0.6)
+	await up.finished
+	_enemy_hand.rotation = 0.0
+	_enemy_hand.gripping = true
+	_enemy_hand.z_index = 6
+	var gift := RelicView.new(id, GIFT_SIZE)
+	gift.z_index = 5 # os dedos cobrem a ponta da peça
+	add_child(gift)
+	var carry := func(y: float) -> void:
+		_enemy_hand.position = Vector2(640, y)
+		gift.position = _enemy_hand.position - Vector2(GIFT_SIZE / 2, GIFT_SIZE * 0.67)
+	carry.call(-320.0)
+	var down := create_tween()
+	down.tween_method(carry, -320.0, 330.0, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	down.parallel().tween_property(_enemy_hand, "height", 0.4, 1.0)
+	await down.finished
+	await get_tree().create_timer(0.2, false).timeout
+	_enemy_hand.gripping = false
+	_sfx.play(&"baixar", 0.0)
+	await get_tree().create_timer(0.4, false).timeout
+	var away := create_tween().set_parallel()
+	away.tween_property(_enemy_hand, "position", Vector2(640, -320), 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	away.tween_property(_enemy_hand, "height", 1.0, 0.9)
+	await away.finished
+	await get_tree().create_timer(0.4, false).timeout
+	var choice := RelicChoice.new(id, RunState.relics, _sfx)
+	add_child(choice)
+	var answer: Array = await choice.decided
+	if answer[0]:
+		RunState.wear(id, answer[1])
+	gift.create_tween().tween_property(gift, "modulate:a", 0.0, 0.3)
+
+
 # ---- a sala da Nobre ----
 
 
@@ -1444,12 +1502,17 @@ func _ends_duel(lane: int, target: int) -> bool:
 		return false # o bilhete do Quill ainda salva
 	var attacker := battle.board.get_creature(battle.active, lane)
 	if target == BattleManager.DIRECT:
-		return battle.life[other] <= battle.direct_hit(attacker.data)
+		return battle.life[other] <= _lands(other, battle.direct_hit(attacker.data, battle.active))
 	var defender := battle.board.get_creature(other, target)
 	var open := defender.position == Creature.Position.ATAQUE and not defender.face_down
 	if not open and not BattleManager.pierces(attacker.data):
 		return false
-	return battle.life[other] <= battle.hit(attacker.data, defender.data) - defender.hp
+	return battle.life[other] <= _lands(other, battle.blows(battle.active, attacker.data, attacker.hp, defender).x - defender.hp)
+
+
+# Quanto de um golpe de fato fere a mão deste lado.
+func _lands(side: int, amount: int) -> int:
+	return battle.shielded(amount) if side == BattleManager.PLAYER else amount
 
 
 # Câmera lenta: o tempo arrasta, a tela chega perto do alvo e a música se cala.
@@ -1467,7 +1530,7 @@ func _normal_speed() -> void:
 	if not _slowed:
 		return
 	_slowed = false
-	Engine.time_scale = 1.0
+	Engine.time_scale = Settings.game_speed
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Musica"), _music_db)
 	create_tween().tween_property(self, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_SINE)
 
@@ -1476,6 +1539,7 @@ func _normal_speed() -> void:
 func _exit_tree() -> void:
 	Pointer.glow = false
 	_normal_speed()
+	Engine.time_scale = 1.0 # a velocidade escolhida só vale no duelo
 
 
 func _refresh() -> void:
@@ -1612,6 +1676,8 @@ func _redraw_card(side: int, lane: int) -> CardSprite:
 	var turn: float = SCATTER[side][lane][1] * 1.2 + (PI / 2 if defending else 0.0)
 	var card := _make_card(_table_cards, null if creature.face_down else creature.shown(), _lane_center(side, lane),
 			creature.hp, turn, DEFENSE_SCALE if defending else CARD_SCALE)
+	if not creature.face_down and side == BattleManager.PLAYER: # o ataque que a Corrente de ferro soma só vale para as suas
+		card.texture = _face_of(creature.shown(), creature.hp, side)
 	card.set_meta("defending", defending)
 	if creature.gilded:
 		card.set_gold(1.0)
@@ -1623,6 +1689,17 @@ func _redraw_card(side: int, lane: int) -> CardSprite:
 		card.set_meta("card", creature.data)
 		card.set_meta("front", _face_of(creature.data, creature.hp))
 		card.set_gem(creature.data.gem)
+	elif creature.face_down and battle.relics.has(&"sinete_olho"): # a do rival aparece através do verso
+		card.set_meta("card", creature.data)
+		card.set_meta("front", _face_of(creature.data, creature.hp))
+		card.set_meta("seen", true)
+		var ghost := TextureRect.new()
+		ghost.texture = card.get_meta("front")
+		ghost.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ghost.size = card.size
+		ghost.modulate.a = 0.75
+		ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(ghost)
 	_table_nodes[spot] = card
 	return card
 

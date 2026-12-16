@@ -34,7 +34,8 @@ func _gui_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	var center := Vector2(24, 22)
-	draw_rect(Rect2(center - Vector2(15, 15), Vector2(30, 30)), UiStyle.INK, false, 3.0)
+	if not on: # com o lacre, os cantos da caixa apareceriam por trás da cera
+		draw_rect(Rect2(center - Vector2(15, 15), Vector2(30, 30)), UiStyle.INK, false, 3.0)
 	if has_focus():
 		UiStyle.draw_chevrons(self, center, 34)
 	if not on:

@@ -38,8 +38,10 @@ A história além disso ainda será escrita.
 - Mão de no máximo 5. A compra é um clique no monte e é obrigatória quando há espaço; com a mão cheia, a carta fica no baralho.
 
 ## Menu e salvamento
-O jogo abre na tela de título: fichas de arquivo (Continuar, Nova run, Tutorial, Ajustes, Créditos, Sair). Todos os menus
-aceitam setas e Enter; Esc fecha. A ficha de ajustes permite abandonar a run, trocar as teclas (Controles), mudar o tamanho do texto, o alto contraste e escrever o nome da emoção nas cartas (Acessibilidade), e ver as conquistas.
+O jogo abre na tela de título: uma folha na mesa 3D, à luz de velas, com as opções escritas a tinta (Continuar, Nova run, Tutorial, Livro, Conquistas, Ajustes, Créditos, Sair). Todos os menus
+aceitam setas e Enter; Esc volta um passo. Durante o jogo, Esc abre a **Pausa** (voltar, ajustes, conquistas, abandonar, menu, sair; no meio de um duelo, sair pergunta antes). Os ajustes têm abas, cada uma com o seu "Restaurar padrão":
+**Som** (geral, música, sons, voz, silenciar em segundo plano), **Vídeo** (modo de tela, tamanho da janela, monitor, qualidade, limite de quadros, brilho, V-Sync, FPS),
+**Jogo** (idioma, velocidade do duelo, pausar ao trocar de janela, rever dicas), **Acessibilidade** (tamanho do texto, alto contraste, correção de cor para daltonismo, sinais além da cor, tremor) e **Teclas**.
 
 **Qualidade:** na Automática o jogo começa pelo tipo da placa de vídeo e desce um degrau sozinho se os quadros ficarem lentos por alguns segundos (`scripts/ui/quality.gd`); o nível achado fica gravado. A Alta é o visual completo. A Média tira as sombras das velas do mapa e desenha os terrenos numa imagem menor. A Baixa também tira o filtro de papel da tela, o relevo das cartas e as bordas suaves, e limita o duelo a 1280x720 e 60 quadros. Elemento novo que pese deve respeitar `Quality.level` e, se mudar ao vivo, entrar no grupo `Quality.GROUP`. Desenho parado com muitos traços vai num `Still`.
 
@@ -120,7 +122,7 @@ sala de novo ou recomeçar com um mapa novo.
 combate (4 no difícil). Cartas fortes custam mais; um terreno custa 2.
 
 **Tesouro:** 2 por mapa, a partir da segunda fileira. Um baú pequeno (modelo 3D em `art/bau/tripo/`, arrumado por `scenes/treasure/chest_model.gd`) chega já aberto,
-com uma sombra de contato na mesa. Dentro há 4 a 7 fragmentos, uma pedra ou um terreno, sempre o mesmo para a mesma semente e sala. O terreno fica
+com uma sombra de contato na mesa. Dentro há 4 a 7 fragmentos, uma pedra, uma relíquia ou um terreno, sempre o mesmo para a mesma semente e sala. O terreno fica
 encostado no fundo do baú (passe o mouse para vê-lo inteiro): **Levar** (substitui um Husk) ou **Passar** (ele queima). Sem Husk
 para trocar, o baú traz fragmentos. Terrenos só saem dos baús e do mercador, que sempre guarda um na última prateleira.
 As pedras são 3D em todo o jogo (`GemMesh`).
@@ -181,7 +183,7 @@ Custo 1. Há um só em jogo, e o efeito vale para os dois lados.
 
 O resto aparece nos duelos como aviso de uma vez só (`scenes/battle/ui/first_time.gd`, visto em `user://dicas.cfg`):
 comprar, carta de costas do rival, terreno, magia, armadilha, evolução, mão cheia, a mão como vida, fechar um dedo, mão se fechando e encerrar.
-"Rever dicas", em Ajustes > Acessibilidade, mostra todos de novo.
+"Rever dicas", em Ajustes > Jogo, mostra todos de novo.
 
 ## Palavras do português
 Os textos em português do código são as chaves de `translations/textos.csv`; a coluna `pt` troca o que aparece na tela.
@@ -212,6 +214,37 @@ Para mais tarde:
 - **8. Fragmentos:** cada lembrança recuperada revela uma frase do passado; o jogador monta a história.
 - **9. Ambiente:** luz de lampião com bordas escuras, poeira no ar e som de fundo.
 - **10. Arte dos monstros:** trocar os "?" pelas ilustrações.
+
+## Relíquias
+Acessórios que o jogador usa na própria mão, até 3 por vez, e só uma no pulso. Valem até o fim da run (`RunState.relics`).
+- **Baús:** 40% dos baús trazem uma. **Combates difíceis:** 1 em cada 3; o rival vencido a entrega na mesa antes da ficha de vitória. A Nobre só dá a pedra.
+- Com a mão cheia (ou o pulso ocupado), a ficha pergunta qual sai: trocar ou recusar.
+- O nível (`Relics.TIER_WEIGHTS`) define a chance no sorteio: comum 60, forte 30, rara 10.
+- Passe o mouse na sua mão, no duelo, ou nas peças no canto do mapa, para ler o que fazem. Quando uma age, ela pula na mão e o nome aparece.
+- Nomes, efeitos e níveis ficam em `scripts/run/relics.gd`; o efeito, em `BattleManager` e `RunState`. Teste: `tools/teste/reliquias.gd`. Força de cada uma: `tests/sim_balance.gd -- reliquias`.
+
+| Nível | Relíquia | Efeito | Vitórias (pontos, base 64%) |
+|---|---|---|---|
+| Comum | Anel de ouro | Você começa o duelo com duas velas acesas. | +2 |
+| Comum | Anel de prata | A sua mão inicial vem com pelo menos 3 lembranças. | +0,2 |
+| Comum | Anel martelado | A sua primeira lembrança destruída volta para a mão. | +0,5 |
+| Comum | Sinete da fechadura | Cada rival vencido deixa 1 fragmento a mais. | não medido |
+| Comum | Dedal de prata | Nenhum golpe fecha mais de um dedo seu. | +0,2 |
+| Comum | Dedal de latão | O seu primeiro descarte do duelo compra 1 carta. | +2 |
+| Comum | Fita com nó | Fechar um dedo por vontade própria compra 3 cartas em vez de 2. | não medido |
+| Comum | Corrente com chave | Cada baú traz 2 fragmentos a mais. | não medido |
+| Forte | Prego torto | Os seus ataques diretos na mão do rival causam +1. | +2,2 |
+| Forte | Sinete do olho | Você vê as cartas de costas do rival. | não medido |
+| Forte | Dedal de ferro | O primeiro dano na sua mão é 2 menor. | +2,7 |
+| Forte | Fita com laço | A primeira lembrança que você joga evolui um turno antes. | +6 |
+| Forte | Corrente com cadeado | As suas cartas em defesa levam 1 a menos de dano em combate. | +4,5 |
+| Forte | Atadura com sangue | Quando um dedo seu se fecha, você compra 1 carta. | +2,2 |
+| Rara | Anel trançado | A primeira lembrança que você joga ganha +1 de ataque e +1 de vida. | +11,8 |
+| Rara | Anel azinhavrado | Quem destrói uma lembrança sua em combate leva 1 de dano. | +20 |
+| Rara | Anel de ferro | O primeiro ataque do rival causa 2 a menos. | +8,2 |
+| Rara | Corrente de ferro | Com três dedos ou menos, as suas cartas têm +1 de ataque. | +8,3 |
+| Rara | Atadura limpa | A sua mão cura 1 a cada 3 turnos seus. | +6,8 |
+| Rara | Atadura velha | Cada dedo seu aguenta 4 de dano em vez de 3. | +6,7 |
 
 ## Pedras e modo infinito
 - Vencer a Nobre dá uma pedra e abre o **modo infinito**: um mapa novo com o mesmo baralho, pedras e fragmentos (+6).
@@ -249,5 +282,11 @@ Para mais tarde:
 | Tether | 1 | 1/3 | Elo: liga-se à sua outra carta de maior ataque e cai no lugar dela (ela fica com 1 de vida) |
 
 ## O livro
-No menu principal, **Livro** mostra as cartas e habilidades que o jogador já viu, em qualquer run
-(guardado em `user://colecao.cfg`). As que ainda não apareceram ficam de costas.
+No menu principal, **Livro** tira o livro da mesa e o abre. Ele mostra as cartas, os artefatos e as habilidades que o jogador já viu,
+em qualquer run (guardado em `user://colecao.cfg`). Um artefato conta como visto quando é oferecido.
+
+- Na página da esquerda se escolhe; na da direita se lê sobre o escolhido. O que já foi visto vem primeiro; o resto fica de costas ou só como vulto.
+- A forma evoluída aparece na página da própria carta. A carta de teste (`gamemaster`) não entra.
+- As setas escolhem e viram a folha nas beiradas, Tab troca de aba e Esc fecha.
+- `scenes/menu/book_pages.gd` é o que está escrito; `scenes/menu/card_book.gd` é o livro em si. Aberto e parado, nem ele nem a mesa são redesenhados.
+- As fotos dos artefatos (`art/acessorios/icones/`) e o ícone do jogo saem de `tools/icones.gd`. Rode de novo ao criar ou mudar uma peça.

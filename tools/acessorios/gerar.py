@@ -13,7 +13,6 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 RINGS = [
     ("anel_prata", "prata", (0.74, 0.75, 0.78), 0.0125, 0.0034, 0.30, 70, None),
     ("anel_ouro", "ouro", (0.90, 0.68, 0.22), 0.0095, 0.0030, 0.35, 50, None),
-    ("anel_prata_velha", "prata", (0.52, 0.53, 0.57), 0.0075, 0.0030, 0.45, 110, (0.78, 0.06, 0.08)),
 ]
 W, H = 1024, 256  # a textura dá a volta no anel (W) e percorre o perfil (H)
 

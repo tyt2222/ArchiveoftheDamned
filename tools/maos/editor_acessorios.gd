@@ -1,9 +1,14 @@
 extends SceneTree
-## Editor de acessórios da mão 3D (anéis). Você escolhe o acessório e o dedo, posiciona e registra; o jogo usa o que foi registrado.
-## Uso: Godot --path magnum_opus -s res://tools/maos/editor_acessorios.gd -- menino
-## Lê art/acessorios/*.glb e grava art/maos/<nome>3d/acessorios.json. Um acessório só aparece nos dedos em que foi registrado.
+## Editor de acessórios da mão 3D. Cada tipo de peça (anel, dedal, pulso) tem uma marca por lugar, e todas as peças do tipo usam a mesma.
+## Uso: Godot --path magnum_opus -s res://tools/maos/editor_acessorios.gd -- generico [auto]
+## Lê art/acessorios/*.glb e grava art/maos/<nome>3d/acessorios.json. As marcas que faltam são medidas na malha da mão;
+## com "auto", ele só completa as que faltam, salva e fecha.
 
 const FINGERS := ["indicador", "medio", "anelar", "minimo", "polegar"]
+const WRIST := "pulso"
+const RING_RADIUS := 0.0172 # raio de dentro de um anel, em gerar.py
+const THIMBLE := Vector2(0.0160, 0.0318) # raio e fundo do dedal, em gerar_reliquias.py
+const WRIST_SIZE := Vector2(0.0660, 0.0435) # meias medidas das peças de pulso
 const CURL := {"_1": 55.0, "_2": 75.0, "_3": 45.0}
 const THUMB_CURL := {"_1": 25.0, "_2": 40.0, "_3": 35.0}
 const POSES := {
@@ -30,8 +35,9 @@ class Editor extends Node:
 	var names: Array = []
 	var current := 0
 	var finger := 2
-	var slots := {} # nome -> dedo -> {"segmento", "pos": Vector3, "rot": Quaternion, "escala"}
-	var draft := {} # posição inicial do dedo atual enquanto ainda não foi registrada
+	var slots := {} # tipo -> lugar -> {"osso", "pos": Vector3, "rot": Quaternion, "escala"}
+	var triangles := PackedVector3Array() # a malha da mão, para medir
+	var nails := {} # dedo -> para onde a unha olha
 	var holders: Array = []
 	var pieces := {} # dedo -> Node3D do acessório mostrado
 	var edit := true
@@ -100,7 +106,17 @@ class Editor extends Node:
 		skeleton = scene.find_children("*", "Skeleton3D", true, false)[0]
 		skin = scene.find_children("*", "MeshInstance3D", true, false)
 		_ghost()
+		for m in skin:
+			triangles.append_array((m as MeshInstance3D).mesh.get_faces())
 		_read_file()
+		_find_nails()
+		_fill_missing()
+		if args.size() > 1 and args[1] == "auto":
+			for place in slots["anel"]:
+				_face_nail(slots["anel"][place], place)
+			_save()
+			get_tree().quit()
+			return
 		var nos: Array = joints["nos"]
 		pivot.position = Vector3(nos[0], nos[1], nos[2])
 		await get_tree().process_frame
@@ -129,7 +145,7 @@ class Editor extends Node:
 			slots[name] = {}
 			for f: String in data["itens"][name]:
 				var s: Dictionary = data["itens"][name][f]
-				slots[name][f] = {"segmento": int(s["segmento"]), "pos": Vector3(s["pos"][0], s["pos"][1], s["pos"][2]) * scale_now,
+				slots[name][f] = {"osso": s["osso"], "pos": Vector3(s["pos"][0], s["pos"][1], s["pos"][2]) * scale_now,
 					"rot": Quaternion(s["rot"][0], s["rot"][1], s["rot"][2], s["rot"][3]), "escala": float(s["escala"]) * scale_now}
 
 	func _save() -> void:
@@ -140,7 +156,7 @@ class Editor extends Node:
 			out["itens"][name] = {}
 			for f: String in slots[name]:
 				var s: Dictionary = slots[name][f]
-				out["itens"][name][f] = {"segmento": s["segmento"], "pos": [snappedf(s["pos"].x, 0.00001), snappedf(s["pos"].y, 0.00001), snappedf(s["pos"].z, 0.00001)],
+				out["itens"][name][f] = {"osso": s["osso"], "pos": [snappedf(s["pos"].x, 0.00001), snappedf(s["pos"].y, 0.00001), snappedf(s["pos"].z, 0.00001)],
 					"rot": [snappedf(s["rot"].x, 0.00001), snappedf(s["rot"].y, 0.00001), snappedf(s["rot"].z, 0.00001), snappedf(s["rot"].w, 0.00001)],
 					"escala": snappedf(s["escala"], 0.00001)}
 		var file := FileAccess.open(_path("acessorios.json"), FileAccess.WRITE)
@@ -150,42 +166,127 @@ class Editor extends Node:
 		dirty = false
 		message = "salvo em " + _path("acessorios.json")
 
-	# Posição inicial: 70% do primeiro segmento do dedo, com o eixo do anel (Y) ao longo do dedo e o topo (-Z) para o dorso.
-	func _default_slot(f: String) -> Dictionary:
-		var bone := skeleton.find_bone(f + "_1")
-		var next := skeleton.find_bone(f + "_2")
-		var rest := skeleton.get_bone_global_rest(bone)
-		var frame := rest.basis.orthonormalized().inverse()
-		var along := skeleton.get_bone_global_rest(next).origin - rest.origin
-		var axis := (frame * along).normalized()
-		var turn := Basis(Quaternion(Vector3.UP, axis))
+	func _fill_missing() -> void:
+		for kind in ["anel", "dedal", WRIST]:
+			if not slots.has(kind):
+				slots[kind] = {}
+			for place: String in ([WRIST] if kind == WRIST else FINGERS):
+				if not slots[kind].has(place):
+					slots[kind][place] = _measured(kind, place)
+					dirty = true
+
+	# Cada dedo olha para um lado, o polegar mais que todos: a unha diz qual é o "para cima" dele.
+	func _find_nails() -> void:
+		var sums := {}
+		for m: MeshInstance3D in skin:
+			for s in m.mesh.get_surface_count():
+				if m.mesh.surface_get_material(s).resource_name != "unha":
+					continue
+				var arrays: Array = m.mesh.surface_get_arrays(s)
+				for i in arrays[Mesh.ARRAY_VERTEX].size():
+					var f := _closest_finger(arrays[Mesh.ARRAY_VERTEX][i])
+					sums[f] = sums.get(f, Vector3.ZERO) + arrays[Mesh.ARRAY_NORMAL][i]
+		for f: String in sums:
+			nails[f] = sums[f].normalized()
+
+	# Gira a peça em volta do dedo até o topo dela ficar do lado da unha, sem tirá-la do lugar.
+	func _face_nail(s: Dictionary, place: String) -> void:
+		if not nails.has(place):
+			return
+		var frame := skeleton.get_bone_global_rest(skeleton.find_bone(s["osso"])).basis.orthonormalized()
+		var axis := (frame * (s["rot"] as Quaternion * Vector3.UP)).normalized()
+		var up: Vector3 = (nails[place] - axis * nails[place].dot(axis)).normalized()
+		s["rot"] = (frame.inverse() * Basis(axis.cross(-up), axis, -up)).get_rotation_quaternion()
+
+	# Corta a malha por um plano e devolve o meio e as meias medidas do contorno (de lado e de altura).
+	func _cut(at: Vector3, axis: Vector3, dorsum: Vector3, reach: float, place: String) -> Dictionary:
+		var up := (dorsum - axis * dorsum.dot(axis)).normalized()
+		var side := axis.cross(up)
+		var low := Vector2.INF
+		var high := -Vector2.INF
+		for i in range(0, triangles.size(), 3):
+			for e in 3:
+				var a := triangles[i + e]
+				var b := triangles[i + (e + 1) % 3]
+				var da := (a - at).dot(axis)
+				var db := (b - at).dot(axis)
+				if (da < 0.0) == (db < 0.0):
+					continue
+				var point := a.lerp(b, da / (da - db))
+				if point.distance_to(at) > reach or (place != WRIST and _closest_finger(point) != place):
+					continue
+				var flat := Vector2((point - at).dot(side), (point - at).dot(up))
+				low = low.min(flat)
+				high = high.max(flat)
+		var mid := (low + high) / 2.0
+		return {"meio": at + side * mid.x + up * mid.y, "medidas": (high - low) / 2.0}
+
+	func _closest_finger(point: Vector3) -> String:
+		var best := ""
+		var least := INF
+		for f: String in FINGERS:
+			for j in 3:
+				var near := Geometry3D.get_closest_point_to_segment(point, _joint(joints[f][j]), _joint(joints[f][j + 1]))
+				if near.distance_to(point) < least:
+					least = near.distance_to(point)
+					best = f
+		return best
+
+	# A marca calculada pela grossura da mão naquele lugar: o eixo da peça (Y) segue o dedo e o topo (-Z) olha para o dorso.
+	func _measured(kind: String, place: String) -> Dictionary:
 		var dorsum := _joint(joints["dorso"]) - (_joint(joints["pulso"]) + _joint(joints["nos"])) * 0.5
-		var local_dorsum := frame * dorsum.normalized()
-		var top := turn * Vector3(0, 0, -1)
-		var flat_top := (top - axis * top.dot(axis)).normalized()
-		var flat_dorsum := (local_dorsum - axis * local_dorsum.dot(axis)).normalized()
-		turn = Basis(axis, flat_top.signed_angle_to(flat_dorsum, axis)) * turn
-		return {"segmento": 1, "pos": frame * (along * 0.7), "rot": turn.get_rotation_quaternion(), "escala": _measure() / ref * 1.35}
+		dorsum = nails.get(place, dorsum)
+		var bone := "mao" # um pouco acima do pulso: no duelo, o botão de encerrar o turno cobre o braço
+		var axis: Vector3
+		var at: Vector3
+		var size := 1.0
+		if kind == WRIST:
+			axis = (_joint(joints["pulso"]) - _joint(joints["cotovelo"])).normalized()
+			var ring := _cut(_joint(joints["pulso"]) + axis * 0.06, axis, dorsum, 0.2, place)
+			at = ring["meio"]
+			size = maxf(ring["medidas"].x / WRIST_SIZE.x, ring["medidas"].y / WRIST_SIZE.y) * 1.02
+		elif kind == "anel":
+			var first := 1 if place == "polegar" else 0
+			var from := _joint(joints[place][first])
+			var to := _joint(joints[place][first + 1])
+			axis = (to - from).normalized()
+			var ring := _cut(from.lerp(to, 0.45 if first == 1 else 0.7), axis, dorsum, 0.06, place)
+			at = ring["meio"]
+			size = (ring["medidas"].x + ring["medidas"].y) / 2.0 / RING_RADIUS * 1.02
+			bone = "%s_%d" % [place, first + 1]
+		else:
+			var from := _joint(joints[place][2])
+			var to := _joint(joints[place][3])
+			axis = (to - from).normalized()
+			var low := _cut(from.lerp(to, 0.35), axis, dorsum, 0.05, place)
+			var high := _cut(from.lerp(to, 0.75), axis, dorsum, 0.05, place)
+			axis = (high["meio"] - low["meio"]).normalized()
+			size = maxf(low["medidas"].x, low["medidas"].y) / THIMBLE.x * 1.02
+			var tip := 0.0
+			for point in triangles:
+				if _closest_finger(point) == place:
+					tip = maxf(tip, (point - low["meio"]).dot(axis))
+			at = low["meio"] + axis * (tip - THIMBLE.y * size)
+			bone = place + "_3"
+		var up := (dorsum - axis * dorsum.dot(axis)).normalized()
+		var rest := skeleton.get_bone_global_rest(skeleton.find_bone(bone))
+		var turn := rest.basis.orthonormalized().inverse() * Basis(axis.cross(-up), axis, -up)
+		return {"osso": bone, "pos": rest.affine_inverse() * at, "rot": turn.get_rotation_quaternion(), "escala": size}
 
 	func _name() -> String:
 		return names[current] if not names.is_empty() else ""
 
-	# O slot que as teclas mexem: o registrado ou, enquanto não há, o rascunho (que vira registro ao ser mexido).
+	func _kind() -> String:
+		return HandVariant.kind_of(_name())
+
+	func _place() -> String:
+		return WRIST if _kind() == WRIST else FINGERS[finger]
+
+	# A marca que as teclas mexem.
 	func _slot() -> Dictionary:
-		var f: String = FINGERS[finger]
-		if slots.get(_name(), {}).has(f):
-			return slots[_name()][f]
-		if draft.is_empty():
-			draft = _default_slot(f)
-		return draft
+		return slots[_kind()][_place()]
 
 	func _touch() -> void:
-		var f: String = FINGERS[finger]
-		if not slots.has(_name()):
-			slots[_name()] = {}
-		if not slots[_name()].has(f):
-			slots[_name()][f] = draft
-		draft = {}
 		dirty = true
 		_apply()
 
@@ -196,12 +297,8 @@ class Editor extends Node:
 		pieces.clear()
 		if names.is_empty():
 			return
-		var shown: Array = []
-		for f in FINGERS:
-			if slots.get(_name(), {}).has(f) or f == FINGERS[finger]:
-				shown.append(f)
-		for f: String in shown:
-			var s: Dictionary = slots[_name()][f] if slots.get(_name(), {}).has(f) else _slot_for(f)
+		for f: String in slots[_kind()]:
+			var s: Dictionary = slots[_kind()][f]
 			var doc := GLTFDocument.new()
 			var state := GLTFState.new()
 			doc.append_from_file(ProjectSettings.globalize_path("res://art/acessorios/%s.glb" % _name()), state)
@@ -209,24 +306,19 @@ class Editor extends Node:
 			HandRig3D.dress_gems(piece)
 			var holder := BoneAttachment3D.new()
 			skeleton.add_child(holder)
-			holder.bone_idx = skeleton.find_bone("%s_%d" % [f, s["segmento"]])
+			holder.bone_idx = skeleton.find_bone(s["osso"])
 			holder.add_child(piece)
 			holders.append(holder)
 			pieces[f] = piece
 		_apply()
 
-	func _slot_for(f: String) -> Dictionary:
-		if f == FINGERS[finger]:
-			return _slot()
-		return _default_slot(f)
-
 	func _apply() -> void:
 		for f: String in pieces:
-			var s: Dictionary = slots[_name()][f] if slots.get(_name(), {}).has(f) else _slot_for(f)
+			var s: Dictionary = slots[_kind()][f]
 			pieces[f].transform = Transform3D(Basis(s["rot"]).scaled_local(Vector3.ONE * s["escala"]), s["pos"])
 
 	func _piece_screen() -> Vector2:
-		var f: String = FINGERS[finger]
+		var f := _place()
 		return cam.unproject_position(pieces[f].global_position) if pieces.has(f) else Vector2(-999, -999)
 
 	func _ray_hit(at: Vector2, through: Vector3) -> Vector3:
@@ -240,7 +332,7 @@ class Editor extends Node:
 			var at: Vector2 = event.position
 			if event.button_index == MOUSE_BUTTON_LEFT:
 				if event.pressed:
-					var f: String = FINGERS[finger]
+					var f := _place()
 					dragging = edit and pieces.has(f) and _piece_screen().distance_to(at) < 45.0
 					if dragging:
 						drag_offset = pieces[f].global_position - _ray_hit(at, pieces[f].global_position)
@@ -258,7 +350,7 @@ class Editor extends Node:
 		elif event is InputEventMouseMotion:
 			if dragging:
 				var s := _slot()
-				var f: String = FINGERS[finger]
+				var f := _place()
 				var holder: Node3D = pieces[f].get_parent()
 				var world := _ray_hit(event.position, pieces[f].global_position) + drag_offset
 				s["pos"] = holder.global_transform.affine_inverse() * world
@@ -294,23 +386,14 @@ class Editor extends Node:
 					target[f] = POSES[k].get(f, 0.0)
 		elif k >= KEY_1 and k <= KEY_5 and not event.echo:
 			finger = k - KEY_1
-			draft = {}
-			_refresh()
 		elif (k == KEY_Q or k == KEY_E) and not event.echo and not names.is_empty():
 			current = posmod(current + (1 if k == KEY_E else -1), names.size())
-			draft = {}
 			_refresh()
-		elif k == KEY_ENTER and not event.echo:
-			_slot()
+		elif k == KEY_A and not event.echo:
+			slots[_kind()][_place()] = _measured(_kind(), _place())
 			_touch()
 			_refresh()
-			message = "registrado: %s no dedo %s" % [_name(), FINGERS[finger]]
-		elif k == KEY_DELETE and not event.echo:
-			if slots.get(_name(), {}).erase(FINGERS[finger]):
-				dirty = true
-				message = "removido: %s do dedo %s" % [_name(), FINGERS[finger]]
-			draft = {}
-			_refresh()
+			message = "marca recalculada: %s, %s" % [_kind(), _place()]
 		else:
 			var s := _slot()
 			var q: Quaternion = s["rot"]
@@ -335,15 +418,6 @@ class Editor extends Node:
 				_: changed = false
 			if changed:
 				_touch()
-				if pieces.size() != _count_shown():
-					_refresh()
-
-	func _count_shown() -> int:
-		var n := 0
-		for f in FINGERS:
-			if slots.get(_name(), {}).has(f) or f == FINGERS[finger]:
-				n += 1
-		return n
 
 	func _process(delta: float) -> void:
 		pivot.rotation = Vector3(pitch, yaw, 0.0)
@@ -362,13 +436,10 @@ class Editor extends Node:
 				skeleton.set_bone_pose_rotation(i, rest * Quaternion(Vector3.RIGHT, -deg_to_rad(bend)))
 		var list := ""
 		for i in names.size():
-			var where: Array = slots.get(names[i], {}).keys()
-			list += "%s%s  [%s]\n" % ["> " if i == current else "   ", names[i], ", ".join(where)]
-		var f: String = FINGERS[finger]
-		var registered: bool = slots.get(_name(), {}).has(f)
+			list += "%s%s\n" % ["> " if i == current else "   ", names[i]]
 		var head := "EDIÇÃO" if edit else "TESTE (poses 1 aberta, 2 agarrar, 3 punho, 4 apontar)"
-		label.text = "%s%s\nacessório (Q/E):\n%sdedo (1 a 5): %s%s\n\nesquerdo: arrastar o anel / girar a câmera · direito: deslocar · roda: zoom · Shift: passo fino\nsetas: ao longo do dedo e de lado · PgUp/PgDn: para cima e para baixo · [ ]: tamanho\nZ/X: girar em volta do dedo · C/V e B/N: inclinar\nEnter: registrar neste dedo · Delete: remover deste dedo · Tab: edição/teste · M: pele transparente · S: salvar · Esc: sair\n%s" % [
-			head, "  [não salvo]" if dirty else "", list, f, "  (registrado)" if registered else "  (ainda não registrado: mexa ou aperte Enter)", message]
+		label.text = "%s%s\npeça (Q/E):\n%smarca: %s, %s\n\nA marca vale para todas as peças do tipo.\n1 a 5: dedo · esquerdo: arrastar a peça / girar a câmera · direito: deslocar · roda: zoom · Shift: passo fino\nsetas: ao longo do dedo e de lado · PgUp/PgDn: para cima e para baixo · [ ]: tamanho\nZ/X: girar em volta do dedo · C/V e B/N: inclinar\nA: medir de novo · Tab: edição/teste · M: pele transparente · S: salvar · Esc: salvar e sair\n%s" % [
+			head, "  [não salvo]" if dirty else "", list, _kind(), _place(), message]
 
 
 func _initialize() -> void:

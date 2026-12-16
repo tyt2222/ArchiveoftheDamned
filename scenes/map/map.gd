@@ -9,15 +9,13 @@ const SHARDS := preload("res://art/loja/fragmentos.png")
 const WHEEL_STEP := 2.2 # quanto a roda do mouse anda na folha
 const KEY_SPEED := 12.0
 const DRAG_STEP := 0.03
-const TALL := [540, 800] # altura dessa imagem, por qualidade
+const RELIC_SIZE := 76.0
 const DRAG_START := 8.0 # um clique que anda mais que isto está arrastando a folha
 
 var _faces := CardFaces.new()
 var _sfx := Sfx.new()
 var _sheet := MapSheet.new()
 var _table: MapTable
-var _frame: SubViewport # abaixo da qualidade alta, a mesa 3D é desenhada aqui, numa imagem menor que a tela
-var _picture := TextureRect.new()
 var _hovered := -1
 var _moving := false
 var _locked := false # uma escolha de lembrança aberta
@@ -33,19 +31,12 @@ func _ready() -> void:
 	add_child(_sfx)
 	add_child(_sheet)
 	_table = MapTable.new(_sheet)
-	add_child(_table)
-	_picture.size = Vector2(1280, 720)
-	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_picture)
-	add_to_group(Quality.GROUP)
-	get_window().size_changed.connect(fit_quality)
-	fit_quality()
-	add_child(_dim_edges())
+	add_child(TableWindow.new(_table))
 	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.size = Vector2(1280, 720)
 	_hud.draw.connect(_draw_hud)
 	add_child(_hud)
+	_show_relics()
 	var pack := DeckButton.new(_faces.texture(null))
 	pack.position = Vector2(1190, 570)
 	pack.pressed.connect(_open_deck)
@@ -58,45 +49,6 @@ func _ready() -> void:
 	else:
 		_table.jump_to(_sheet.spot(RunState.trail[-2] if RunState.trail.size() > 1 else -1))
 		_table.show_spot(_sheet.spot(here), 2.6)
-
-
-func _exit_tree() -> void:
-	get_window().size_changed.disconnect(fit_quality)
-
-
-func fit_quality() -> void:
-	var small := Quality.level != Quality.HIGH
-	if small and _frame == null:
-		_frame = SubViewport.new()
-		_frame.own_world_3d = true
-		_frame.gui_disable_input = true
-		add_child(_frame)
-		_picture.texture = _frame.get_texture()
-	if small:
-		var tall := mini(TALL[Quality.level], get_window().size.y)
-		_frame.size = Vector2i(tall * 16 / 9, tall)
-	_picture.visible = small
-	var place: Node = _frame if small else self
-	if _table.get_parent() != place:
-		_table.reparent(place)
-	_table.fit_quality()
-
-
-# Os cantos da tela somem no escuro da sala.
-func _dim_edges() -> TextureRect:
-	var fade := GradientTexture2D.new()
-	fade.gradient = Gradient.new()
-	fade.gradient.set_color(0, Color(0, 0, 0, 0))
-	fade.gradient.set_color(1, Color(0, 0, 0, 0.8))
-	fade.gradient.set_offset(0, 0.5)
-	fade.fill = GradientTexture2D.FILL_RADIAL
-	fade.fill_from = Vector2(0.5, 0.5)
-	fade.fill_to = Vector2(1.08, 0.95)
-	var rect := TextureRect.new()
-	rect.texture = fade
-	rect.size = Vector2(1280, 720)
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return rect
 
 
 func _process(delta: float) -> void:
@@ -178,6 +130,23 @@ func _enter(id: int) -> void:
 		Transition.to(TREASURE)
 	else:
 		Transition.to(BATTLE)
+
+
+# As relíquias em uso, no canto de baixo à esquerda; o mouse sobre uma mostra o que ela faz.
+func _show_relics() -> void:
+	var note := HintNote.new()
+	for i in RunState.relics.size():
+		var id: StringName = RunState.relics[i]
+		var view := RelicView.new(id, RELIC_SIZE)
+		view.position = Vector2(20 + i * (RELIC_SIZE + 6), 672 - RELIC_SIZE)
+		view.mouse_filter = Control.MOUSE_FILTER_STOP
+		view.mouse_default_cursor_shape = Control.CURSOR_HELP
+		view.mouse_entered.connect(func() -> void:
+			note.present(Relics.title(id), [[Relics.TIER_NAMES[Relics.tier(id)], UiStyle.WAX], [Relics.text(id), UiStyle.INK]])
+			note.position = Vector2(20, 662 - RELIC_SIZE - note.size.y))
+		view.mouse_exited.connect(func() -> void: note.visible = false)
+		add_child(view)
+	add_child(note)
 
 
 func _open_deck() -> void:

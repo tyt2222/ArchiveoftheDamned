@@ -21,6 +21,7 @@ const SKIN_TONES: Array[Dictionary] = [
 	{"tone": Color(0.72, 0.66, 0.54), "rough": 0.6, "specular": 0.22, "contrast": 1.0}, # amarelado, doente
 ]
 const SIZE_RANGE := Vector2(1.0, 1.25) # fator sobre o model_scale do perfil
+const RINGS := ["anel_ouro", "anel_prata"] # os que um Estranho pode usar
 const RING_CHANCE := 0.12 # chance de a mão ter algum anel; com anel, 20% de ter dois
 
 
@@ -35,6 +36,13 @@ static func load_slots(profile: HandProfile) -> Dictionary:
 	return parsed if parsed is Dictionary else {}
 
 
+# Todo anel tem o mesmo furo e o mesmo eixo: a mão guarda uma marca por dedo para cada tipo de peça, e não por modelo.
+static func kind_of(accessory: String) -> String:
+	if accessory.begins_with("anel") or accessory.begins_with("sinete"):
+		return "anel"
+	return "dedal" if accessory.begins_with("dedal") else "pulso"
+
+
 static func apply(profile: HandProfile, rng: RandomNumberGenerator = null) -> void:
 	if rng == null:
 		rng = RandomNumberGenerator.new()
@@ -42,13 +50,12 @@ static func apply(profile: HandProfile, rng: RandomNumberGenerator = null) -> vo
 	profile.skin_look = SKIN_TONES[rng.randi() % SKIN_TONES.size()]
 	profile.model_scale *= rng.randf_range(SIZE_RANGE.x, SIZE_RANGE.y)
 	var items: Array = []
-	var catalog: Dictionary = load_slots(profile).get("itens", {})
-	if not catalog.is_empty() and rng.randf() < RING_CHANCE:
+	var marks: Dictionary = load_slots(profile).get("itens", {}).get("anel", {})
+	if not marks.is_empty() and rng.randf() < RING_CHANCE:
 		var used: Array = []
 		for i in (2 if rng.randf() < 0.2 else 1):
-			var names: Array = catalog.keys()
-			var name: String = names[rng.randi() % names.size()]
-			var fingers: Array = catalog[name].keys().filter(func(f: String) -> bool: return not used.has(f))
+			var name: String = RINGS[rng.randi() % RINGS.size()]
+			var fingers: Array = marks.keys().filter(func(f: String) -> bool: return not used.has(f))
 			if fingers.is_empty():
 				continue
 			var finger: String = fingers[rng.randi() % fingers.size()]

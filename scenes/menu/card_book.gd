@@ -1,8 +1,9 @@
 class_name CardBook
 extends Control
 
-# O livro das cartas. O livro é um modelo 3D feito no Blender (tools/livro/); o que está
-# escrito nas páginas é desenhado por cima, para o texto ficar nítido.
+# O livro: sai da mesa do menu, abre e vira as folhas. É um modelo 3D feito no Blender (tools/livro/); o que está escrito
+# nas páginas é do BookPages, desenhado por cima para o texto ficar nítido.
+# Aberto e parado, nada em 3D é redesenhado: nem o livro, nem a mesa atrás dele.
 signal closed
 
 const MODEL := preload("res://art/livro/livro.glb")
@@ -15,18 +16,21 @@ const HINGE_Y := 0.74 # a dobradiça, com o livro fechado
 const SPINE_FLAT := 0.17 # a lombada achata quando o livro abre
 const POSE := Vector3(-0.62, 0.42, 0.05) # como o livro se mostra antes de abrir
 const FAR := 0.8 # menor, de longe, até endireitar
-const LEFT_PAGE := Rect2(118, 58, 516, 604)
-const RIGHT_PAGE := Rect2(646, 58, 516, 604)
 const MIRROR_LAYER := 2
 const LEAF_LEFT := Rect2(114, 47, 526, 626) # a área que a folha cobre, de cada lado
 const LEAF_RIGHT := Rect2(640, 47, 526, 626)
-const PER_PAGE := 6
-const EFFECTS_PER_PAGE := 4
-const CARD_SCALE := 0.5
-const HOVER_SCALE := 1.16
+const SUN := 0.6 # a luz sobre o livro aberto
+const AIR := 0.4
+const DIM := 0.35 # quanto dela há na mesa, de onde ele sai
+const TABS := [["Cartas", BookPages.Tab.CARDS], ["Relíquias", BookPages.Tab.RELICS], ["Efeitos", BookPages.Tab.EFFECTS]]
 
 var _sfx: Sfx
-var _faces := CardFaces.new()
+var _table: MenuTable # a mesa onde o livro estava
+var _window: TableWindow
+var _view: SubViewport
+var _sun: DirectionalLight3D
+var _air: Environment
+var _dark: StandardMaterial3D # a sombra do livro
 var _shade := ColorRect.new()
 var _model := Node3D.new()
 var _cover: Node3D
@@ -38,25 +42,20 @@ var _turn_view: SubViewport # a folha que vira por cima do que está escrito
 var _turn_picture: TextureRect
 var _turn_leaf: MeshInstance3D
 var _spread := Control.new()
-var _notes := Control.new() # o que é desenhado nas páginas: textos e encaixes
-var _content := Control.new()
+var _pages: BookPages
 var _turning := false
 var _frozen := false # durante a virada, as páginas são fotos para a folha levar
 var _still: Array = [] # as fotos das páginas, no lugar do conteúdo vivo
-var _mirror: SubViewport # vê o que está escrito nas páginas, sem a tela mostrar
-var _effects_tab := false
-var _page := 0
-var _cards: Array = [] # todas as cartas do jogo
-var _effects: Array = [] # {effect, known, names}
-var _shown: Array = [] # {card, view, rect} das cartas na página
-var _hovered := -1
+var _mirrors: Array = [] # veem o que está escrito nas páginas, sem a tela mostrar: um guarda as de antes, o outro as de depois
 var _busy := true
 var _tabs: Array = []
 var _arrows: Array = []
 
 
-func _init(sfx: Sfx) -> void:
+func _init(sfx: Sfx, table: MenuTable, window: TableWindow) -> void:
 	_sfx = sfx
+	_table = table
+	_window = window
 	size = Vector2(1280, 720)
 	z_index = 8
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -71,17 +70,19 @@ func _ready() -> void:
 		parent = parent.get_parent()
 	get_viewport().canvas_cull_mask = 0xFFFFFFFF & ~MIRROR_LAYER
 	tree_exiting.connect(func() -> void: get_viewport().canvas_cull_mask = 0xFFFFFFFF)
-	_mirror = SubViewport.new()
-	_mirror.size = Vector2i(1280, 720)
-	_mirror.world_2d = get_viewport().world_2d # o mesmo mundo da tela
-	_mirror.transparent_bg = true
-	_mirror.disable_3d = true
-	_mirror.gui_disable_input = true
-	_mirror.canvas_cull_mask = MIRROR_LAYER
-	_mirror.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	add_child(_mirror)
-	add_child(_faces)
-	_gather()
+	for i in 2:
+		var mirror := SubViewport.new()
+		mirror.size = _sharp_size()
+		mirror.size_2d_override = Vector2i(1280, 720)
+		mirror.size_2d_override_stretch = true
+		mirror.world_2d = get_viewport().world_2d # o mesmo mundo da tela
+		mirror.transparent_bg = true
+		mirror.disable_3d = true
+		mirror.gui_disable_input = true
+		mirror.canvas_cull_mask = MIRROR_LAYER
+		mirror.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		add_child(mirror)
+		_mirrors.append(mirror)
 	_shade.size = size
 	_shade.color = Color(0.02, 0.01, 0.0, 0.0)
 	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -102,25 +103,10 @@ func _ready() -> void:
 	_open()
 
 
-# Junta as cartas e, delas, as habilidades. Uma habilidade se revela com a primeira carta vista que a tem.
-func _gather() -> void:
-	# Quem já tem uma run salva não começa com o livro em branco.
-	for card in RunState.deck:
-		if RunState.has_run():
-			Collection.see(card.id)
-	_cards = Collection.all_cards()
-	var found := {}
-	for card: CardData in _cards:
-		for effect: Effect in card.effects:
-			var key: String = effect.get_script().resource_path
-			if not found.has(key):
-				found[key] = {"effect": effect, "known": false, "names": PackedStringArray()}
-				_effects.append(found[key])
-			if Collection.has(card.id):
-				found[key]["known"] = true
-				var title := Idioma.t(card.title)
-				if not found[key]["names"].has(title):
-					found[key]["names"].append(title)
+# As imagens têm os pontos da janela, até 1080 linhas: o livro fica nítido sem pesar em telas maiores.
+func _sharp_size() -> Vector2i:
+	var tall := clampi(get_window().size.y, 720, 1080) if Quality.level == Quality.HIGH else 720
+	return Vector2i(tall * 16 / 9, tall)
 
 
 # ---- o modelo 3D ----
@@ -129,7 +115,7 @@ func _gather() -> void:
 # Uma vista 3D transparente sobre a tela, com a câmera de cima e a luz da mesa.
 func _stage() -> Array:
 	var view := SubViewport.new()
-	view.size = Vector2i(1280, 720)
+	view.size = _sharp_size()
 	view.own_world_3d = true
 	view.transparent_bg = true
 	view.msaa_3d = Quality.msaa(Viewport.MSAA_4X)
@@ -148,7 +134,7 @@ func _stage() -> Array:
 	view.add_child(camera)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-56, -34, 0)
-	sun.light_energy = 0.6
+	sun.light_energy = SUN
 	sun.light_color = Color(1.0, 0.91, 0.78)
 	sun.shadow_enabled = Quality.level != Quality.LOW
 	view.add_child(sun)
@@ -158,16 +144,19 @@ func _stage() -> Array:
 	air.background_color = Color(0.32, 0.24, 0.16) # é o que o latão reflete
 	air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	air.ambient_light_color = Color(0.9, 0.82, 0.72)
-	air.ambient_light_energy = 0.4
+	air.ambient_light_energy = AIR
 	air.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	world.environment = air
 	view.add_child(world)
-	return [view, picture]
+	return [view, picture, sun, air]
 
 
 func _build_model() -> void:
-	var view: SubViewport = _stage()[0]
-	view.add_child(_model)
+	var stage := _stage()
+	_view = stage[0]
+	_sun = stage[2]
+	_air = stage[3]
+	_view.add_child(_model)
 	var book: Node3D = MODEL.instantiate()
 	_model.add_child(book)
 	_cover = book.find_child("Capa", true, false)
@@ -185,14 +174,14 @@ func _build_model() -> void:
 	blot.fill = GradientTexture2D.FILL_RADIAL
 	blot.fill_from = Vector2(0.5, 0.5)
 	blot.fill_to = Vector2(1.0, 0.5)
-	var dark := StandardMaterial3D.new()
-	dark.albedo_texture = blot
-	dark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_dark = StandardMaterial3D.new()
+	_dark.albedo_texture = blot
+	_dark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var floor_mesh := PlaneMesh.new()
 	floor_mesh.size = Vector2(COVER_W * 1.5, 9.4)
 	_shadow.mesh = floor_mesh
-	_shadow.material_override = dark
+	_shadow.material_override = _dark
 	_shadow.position = Vector3(COVER_W / 2 + 0.2, -0.08, 0.25)
 	_model.add_child(_shadow)
 
@@ -244,25 +233,53 @@ static func _centered(turn: Vector3) -> Vector3:
 	return -(Basis.from_euler(turn) * Vector3(COVER_W / 2, 0.4, 0)) + Vector3(0, 0.4, 0)
 
 
-# Entra por baixo, se mostra de lado, endireita e abre.
+# Onde o livro está na mesa, visto por esta câmera. As duas câmeras têm aberturas diferentes: afastando na medida certa,
+# ele aparece no mesmo lugar da tela e do mesmo tamanho.
+func _on_table() -> Transform3D:
+	var seen := _table.camera.global_transform.affine_inverse() * _table.book.global_transform
+	seen.origin.z *= tan(deg_to_rad(_table.camera.fov / 2)) / tan(deg_to_rad(FOV / 2))
+	return _view.get_camera_3d().transform * seen
+
+
+func _light_up(amount: float) -> void:
+	_sun.light_energy = SUN * lerpf(DIM, 1.0, amount)
+	_air.ambient_light_energy = AIR * lerpf(DIM, 1.0, amount)
+
+
+func _carry(from: Transform3D, to: Transform3D) -> Callable:
+	return func(t: float) -> void: _model.transform = from.interpolate_with(to, t)
+
+
+static func _pose(turn: Vector3) -> Transform3D:
+	return Transform3D(Basis.from_euler(turn).scaled(Vector3.ONE * FAR), _centered(turn) * FAR)
+
+
+# Sai da mesa, se mostra de lado, endireita e abre.
 func _open() -> void:
-	var start := Vector3(-0.9, 1.1, 0.35)
-	_model.scale = Vector3.ONE * FAR
-	_model.position = _centered(start) * FAR + Vector3(-1.5, 0, 9.0)
-	_model.rotation = start
+	var start := _on_table()
+	_model.transform = start
+	_light_up(0.0)
+	_dark.albedo_color.a = 0.0
 	_shadow.scale.x = 0.75
-	var enter := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	enter.tween_property(_shade, "color:a", 0.74, 0.3)
-	enter.tween_property(_model, "position", _centered(POSE) * FAR, 0.5)
-	enter.tween_property(_model, "rotation", POSE, 0.5)
-	_sfx.play(&"passar", 0.0)
+	await RenderingServer.frame_post_draw # este já está desenhado quando o da mesa some
+	_table.book.visible = false
+	var enter := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	enter.tween_property(_shade, "color:a", 0.74, 0.5)
+	enter.tween_method(_carry(start, _pose(POSE)), 0.0, 1.0, 0.6)
+	enter.tween_method(_light_up, 0.0, 1.0, 0.6)
+	_sfx.play(&"pegar", 0.0)
 	await enter.finished
+	_window.hold(true)
 	_sfx.play(&"tapa", 0.0)
 	await get_tree().create_timer(0.2).timeout
+	_model.position = _centered(POSE) * FAR
+	_model.rotation = POSE
+	_model.scale = Vector3.ONE * FAR
 	var level := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	level.tween_property(_model, "position", _centered(Vector3.ZERO), 0.3)
 	level.tween_property(_model, "scale", Vector3.ONE, 0.3)
 	level.tween_property(_model, "rotation", Vector3.ZERO, 0.3)
+	level.tween_property(_dark, "albedo_color:a", 1.0, 0.3)
 	await level.finished
 	for leaf: MeshInstance3D in _leaves:
 		leaf.visible = true
@@ -289,6 +306,9 @@ func _open() -> void:
 	var ink := create_tween()
 	ink.tween_property(_spread, "modulate:a", 1.0, 0.2)
 	_spread.visible = true
+	for i in 2: # o último desenho já sem as folhas soltas
+		await RenderingServer.frame_post_draw
+	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED # daqui em diante o livro é uma imagem parada
 	_busy = false
 
 
@@ -300,6 +320,7 @@ func _close() -> void:
 	if _busy or _turning:
 		return
 	_busy = true
+	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	var fade := create_tween()
 	fade.tween_property(_spread, "modulate:a", 0.0, 0.15)
 	await fade.finished
@@ -320,13 +341,17 @@ func _close() -> void:
 	_sfx.play(&"comprar", 0.0)
 	await swing.finished
 	_sfx.play(&"tapa", 0.1)
-	var away := Vector3(-0.8, -0.7, -0.3)
-	var leave := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	leave.tween_property(_model, "position", _centered(away) * FAR + Vector3(0, 0, 9.5), 0.5)
-	leave.tween_property(_model, "scale", Vector3.ONE * FAR, 0.5)
-	leave.tween_property(_model, "rotation", away, 0.5)
-	leave.tween_property(_shade, "color:a", 0.0, 0.5)
+	_window.hold(false)
+	var home := _on_table()
+	var leave := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	leave.tween_method(_carry(_model.transform, home), 0.0, 1.0, 0.55)
+	leave.tween_method(_light_up, 1.0, 0.0, 0.55)
+	leave.tween_property(_dark, "albedo_color:a", 0.0, 0.2)
+	leave.tween_property(_shade, "color:a", 0.0, 0.55)
 	await leave.finished
+	_sfx.play(&"baixar", 0.1)
+	_table.book.visible = true
+	await RenderingServer.frame_post_draw
 	closed.emit()
 
 
@@ -340,19 +365,13 @@ func _build_spread() -> void:
 	_spread.visible = false
 	_spread.visibility_layer = MIRROR_LAYER | 1 # o espelho só alcança o que está dentro dela
 	add_child(_spread)
-	_notes.size = size
-	_notes.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_notes.draw.connect(_draw_pages)
-	_spread.add_child(_notes)
-	_content.size = size
-	_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_spread.add_child(_content)
-	for entry in [["Cartas", 150.0, false], ["Efeitos", 304.0, true]]:
-		var tab := PaperButton.new(entry[0], UiStyle.PAPER, UiStyle.INK, 20)
-		tab.position = Vector2(entry[1], 10)
-		tab.size = Vector2(144, 40)
-		var effects: bool = entry[2]
-		tab.pressed.connect(func() -> void: _switch(effects))
+	_pages = BookPages.new(_sfx)
+	_spread.add_child(_pages)
+	for i in TABS.size():
+		var tab := PaperButton.new(TABS[i][0], UiStyle.PAPER, UiStyle.INK, 20)
+		tab.position = Vector2(140 + i * 158, 10)
+		tab.size = Vector2(150, 40)
+		tab.pressed.connect(func() -> void: _switch(i))
 		_spread.add_child(tab)
 		_tabs.append(tab)
 	var close := PaperButton.new("Fechar", Color("c08a3c"), UiStyle.INK, 20)
@@ -362,33 +381,36 @@ func _build_spread() -> void:
 	_spread.add_child(close)
 	for way in [-1, 1]:
 		var arrow := PaperButton.new("<" if way < 0 else ">", UiStyle.PAPER, UiStyle.INK, 26)
-		arrow.position = Vector2(132 if way < 0 else 1090, 604)
-		arrow.size = Vector2(58, 44)
+		arrow.position = Vector2(250 if way < 0 else 452, 612)
+		arrow.size = Vector2(58, 38)
 		var step: int = way
 		arrow.pressed.connect(func() -> void: _flip(step))
 		_spread.add_child(arrow)
 		_arrows.append(arrow)
-	_fill()
+	_pages.turn_to(TABS[0][1], 0)
+	_pages.apply_layers(MIRROR_LAYER | 1)
+	_sync_buttons()
 
 
-func _spreads() -> int:
-	var count := _effects.size() if _effects_tab else _cards.size()
-	var per := (EFFECTS_PER_PAGE if _effects_tab else PER_PAGE) * 2
-	return maxi(ceili(count / float(per)), 1)
-
-
-func _switch(effects: bool) -> void:
-	if _busy or effects == _effects_tab or _turning:
+func _switch(index: int) -> void:
+	var now := _tab_index()
+	if _busy or _turning or index == now:
 		return
-	_turn(1 if effects else -1, func() -> void:
-		_effects_tab = effects
-		_page = 0)
+	_turn(1 if index > now else -1, func() -> void: _pages.turn_to(TABS[index][1], 0))
 
 
-func _flip(way: int) -> void:
-	if _busy or _turning or _page + way < 0 or _page + way >= _spreads():
+func _tab_index() -> int:
+	for i in TABS.size():
+		if TABS[i][1] == _pages.tab:
+			return i
+	return 0
+
+
+# `at`: o item que já vem escolhido na folha nova (-1 = o último).
+func _flip(way: int, at := 0) -> void:
+	if _busy or _turning or _pages.page + way < 0 or _pages.page + way >= _pages.pages():
 		return
-	_turn(way, func() -> void: _page += way)
+	_turn(way, func() -> void: _pages.turn_to(_pages.tab, _pages.page + way, at))
 
 
 # A folha atravessa o livro levando uma página em cada face: o que estava escrito de um lado
@@ -397,16 +419,15 @@ func _flip(way: int) -> void:
 func _turn(way: int, change: Callable) -> void:
 	_turning = true
 	_sfx.play(&"comprar", 0.12)
-	var before := await _photograph()
+	var before := await _photograph(0)
 	_freeze(before[0], before[1])
 	change.call()
-	_fill()
-	var after := await _photograph()
+	var after := await _photograph(1)
 	# Virando para a frente, a folha sai da direita e pousa na esquerda; para trás, o inverso.
 	var forward := way > 0
 	var look := _turn_leaf.material_override as ShaderMaterial
-	look.set_shader_parameter("front", ImageTexture.create_from_image(before[1] if forward else after[1]))
-	look.set_shader_parameter("back", ImageTexture.create_from_image(after[0] if forward else before[0]))
+	_print_on(look, "front", before[1] if forward else after[1])
+	_print_on(look, "back", after[0] if forward else before[0])
 	look.set_shader_parameter("captured", true)
 	var from := 0.0 if forward else 1.0
 	_set_turn(_turn_leaf, from)
@@ -415,7 +436,7 @@ func _turn(way: int, change: Callable) -> void:
 	# A folha cobre uma das páginas; é nela que a nova entra no lugar.
 	_turn_picture.visible = true
 	var uncovered: TextureRect = _still[1] if forward else _still[0]
-	uncovered.texture = ImageTexture.create_from_image(after[1] if forward else after[0])
+	uncovered.texture = after[1] if forward else after[0]
 	var swing := create_tween()
 	swing.tween_method(_turner(_turn_leaf), from, 1.0 - from, 0.6).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
 	await swing.finished
@@ -426,215 +447,92 @@ func _turn(way: int, change: Callable) -> void:
 	_turning = false
 
 
-# O que está escrito nas duas páginas agora, sem o papel: [esquerda, direita].
-func _photograph() -> Array:
-	_mirror.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+# Um lado da folha que vira mostra uma parte da imagem do espelho.
+func _print_on(look: ShaderMaterial, side: String, photo: AtlasTexture) -> void:
+	var whole := photo.atlas.get_size()
+	look.set_shader_parameter(side, photo.atlas)
+	look.set_shader_parameter(side + "_area", Vector4(photo.region.position.x / whole.x, photo.region.position.y / whole.y, photo.region.size.x / whole.x, photo.region.size.y / whole.y))
+
+
+# O que está escrito nas duas páginas agora, sem o papel: [esquerda, direita]. As imagens ficam na placa de vídeo, sem cópia.
+func _photograph(which: int) -> Array:
+	var mirror: SubViewport = _mirrors[which]
+	mirror.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	# Dois quadros: as cartas novas precisam de um para ficar prontas.
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
-	var shot := _mirror.get_texture().get_image()
-	_mirror.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	mirror.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	var dots := mirror.size.y / 720.0
 	var pages: Array = []
-	for page in [LEAF_LEFT, LEAF_RIGHT]:
-		pages.append(shot.get_region(Rect2i(page.position, page.size)))
+	for page: Rect2 in [LEAF_LEFT, LEAF_RIGHT]:
+		var photo := AtlasTexture.new()
+		photo.atlas = mirror.get_texture()
+		photo.region = Rect2(page.position * dots, page.size * dots)
+		pages.append(photo)
 	return pages
 
 
 # As fotos tomam o lugar do conteúdo, que passa a existir só para o espelho.
-func _freeze(left: Image, right: Image) -> void:
+func _freeze(left: Texture2D, right: Texture2D) -> void:
 	_frozen = true
-	_apply_layers()
+	_pages.apply_layers(MIRROR_LAYER)
 	for i in 2:
 		var photo: TextureRect = _still[i]
-		photo.texture = ImageTexture.create_from_image(left if i == 0 else right)
+		photo.texture = left if i == 0 else right
 		photo.position = (LEAF_LEFT if i == 0 else LEAF_RIGHT).position
 		photo.size = LEAF_LEFT.size
 		photo.visible = true
-	_sync_arrows()
+	_sync_buttons()
 
 
 func _thaw() -> void:
 	_frozen = false
-	_apply_layers()
+	_pages.apply_layers(MIRROR_LAYER | 1)
 	for photo: TextureRect in _still:
 		photo.visible = false
-	_sync_arrows()
+	_sync_buttons()
 
 
-func _sync_arrows() -> void:
-	(_arrows[0] as PaperButton).visible = _page > 0 and not _frozen
-	(_arrows[1] as PaperButton).visible = _page < _spreads() - 1 and not _frozen
-
-
-# Põe nas páginas o que pertence à aba e à folha atual.
-func _fill() -> void:
-	for child in _content.get_children():
-		_content.remove_child(child)
-		child.queue_free()
-	_shown.clear()
-	_hovered = -1
-	if not _effects_tab:
-		var first := _page * PER_PAGE * 2
-		for i in mini(PER_PAGE * 2, _cards.size() - first):
-			var card: CardData = _cards[first + i]
-			var page := LEFT_PAGE if i < PER_PAGE else RIGHT_PAGE
-			var slot := i % PER_PAGE
-			var center := page.position + Vector2(92 + (slot % 3) * 166, 126 + (slot / 3) * 224)
-			var known := Collection.has(card.id)
-			var view := CardSprite.new(_faces.texture(card if known else null))
-			view.scale = Vector2.ONE * CARD_SCALE
-			view.position = center - CardFace.SIZE / 2
-			if not known:
-				view.modulate = Color(0.42, 0.36, 0.3)
-			elif card.id == &"tesouro":
-				view.set_gold(1.0)
-			_content.add_child(view)
-			_shown.append({"card": card, "view": view, "known": known, "rect": Rect2(center - CardFace.SIZE * CARD_SCALE / 2, CardFace.SIZE * CARD_SCALE)})
-	for i in 2:
-		(_tabs[i] as PaperButton).modulate = Color.WHITE if (i == 1) == _effects_tab else Color(0.7, 0.65, 0.58)
-	_sync_arrows()
-	_apply_layers()
-	_notes.queue_redraw()
-
-
-# Na tela e no espelho; durante a virada, só no espelho.
-func _apply_layers() -> void:
-	var layers := MIRROR_LAYER if _frozen else MIRROR_LAYER | 1
-	_notes.visibility_layer = layers
-	_content.visibility_layer = layers
-	for view in _content.get_children():
-		view.visibility_layer = layers
-		for part in view.get_children():
-			if part is CanvasItem:
-				part.visibility_layer = layers
-
-
-func _draw_pages() -> void:
-	_draw_pockets()
-	if _effects_tab:
-		_draw_effects()
-	else:
-		_draw_card_notes()
-	var number := "%d / %d" % [_page + 1, _spreads()]
-	_notes.draw_string(UiStyle.typed_font(), Vector2(RIGHT_PAGE.position.x, 646), number, HORIZONTAL_ALIGNMENT_CENTER, RIGHT_PAGE.size.x, 16, Color(UiStyle.INK, 0.6))
-
-
-# Cada carta repousa num encaixe fundo no papel: sombra por dentro em cima e à esquerda,
-# luz na beirada de baixo e da direita, como uma prensa em relevo.
-func _draw_pockets() -> void:
-	var holes: Array = []
-	if _effects_tab:
-		var first := _page * EFFECTS_PER_PAGE * 2
-		for i in mini(EFFECTS_PER_PAGE * 2, _effects.size() - first):
-			var page := LEFT_PAGE if i < EFFECTS_PER_PAGE else RIGHT_PAGE
-			holes.append(Rect2(page.position + Vector2(16, 18 + (i % EFFECTS_PER_PAGE) * 130), Vector2(page.size.x - 32, 118)))
-	for hole: Rect2 in holes:
-		_notes.draw_rect(hole, Color(0.32, 0.18, 0.06, 0.16))
-		for ring in 5:
-			var fade := 1.0 - ring / 5.0
-			var inset := hole.grow(-float(ring))
-			_notes.draw_line(inset.position, Vector2(inset.end.x, inset.position.y), Color(0.12, 0.06, 0.02, 0.34 * fade), 1.5)
-			_notes.draw_line(inset.position, Vector2(inset.position.x, inset.end.y), Color(0.12, 0.06, 0.02, 0.26 * fade), 1.5)
-		_notes.draw_line(Vector2(hole.position.x, hole.end.y + 1.5), hole.end + Vector2(1.5, 1.5), Color(1.0, 0.95, 0.78, 0.55), 2.0)
-		_notes.draw_line(Vector2(hole.end.x + 1.5, hole.position.y), hole.end + Vector2(1.5, 1.5), Color(1.0, 0.95, 0.78, 0.55), 2.0)
-		_notes.draw_rect(hole, Color(0.2, 0.1, 0.03, 0.45), false, 1.0)
-
-
-func _draw_card_notes() -> void:
-	var title := UiStyle.title_font(0.7)
-	var text := UiStyle.text_font()
-	if _hovered < 0:
-		var seen := _cards.filter(func(card: CardData) -> bool: return Collection.has(card.id)).size()
-		var count := Idioma.t("%d de %d descobertas") % [seen, _cards.size()]
-		_notes.draw_string(title, Vector2(LEFT_PAGE.position.x, 612), count, HORIZONTAL_ALIGNMENT_CENTER, LEFT_PAGE.size.x, 24, UiStyle.INK)
-		return
-	var entry: Dictionary = _shown[_hovered]
-	var card: CardData = entry["card"]
-	var name := Idioma.t(card.title) if entry["known"] else "???"
-	_notes.draw_string(title, Vector2(200, 578), name, HORIZONTAL_ALIGNMENT_LEFT, 420, 24, UiStyle.INK)
-	var about := Idioma.t("Ainda não descoberta.")
-	if entry["known"]:
-		about = Idioma.t("Sem habilidade: só força e vida.")
-		if not card.effects.is_empty():
-			var parts := PackedStringArray()
-			for effect: Effect in card.effects:
-				parts.append(effect.explain())
-			about = " ".join(parts)
-	var side := Vector2(200, 600) # entre a seta da esquerda e a da direita
-	_notes.draw_multiline_string(text, side, about, HORIZONTAL_ALIGNMENT_LEFT, 420, Idioma.fit_lines(text, about, 420, 17, 3), 3, UiStyle.INK)
-	if entry["known"] and not card.is_special():
-		var stats := Idioma.t("Ataque %d · Vida %d · Velas %d") % [card.atk, card.hp, card.cost]
-		_notes.draw_string(UiStyle.typed_font(), Vector2(670, 598), stats, HORIZONTAL_ALIGNMENT_LEFT, 400, 18, UiStyle.INK)
-
-
-func _draw_effects() -> void:
-	var title := UiStyle.title_font(0.7)
-	var text := UiStyle.text_font()
-	var first := _page * EFFECTS_PER_PAGE * 2
-	for i in mini(EFFECTS_PER_PAGE * 2, _effects.size() - first):
-		var entry: Dictionary = _effects[first + i]
-		var page := LEFT_PAGE if i < EFFECTS_PER_PAGE else RIGHT_PAGE
-		var at := page.position + Vector2(30, 44 + (i % EFFECTS_PER_PAGE) * 130)
-		var wide := page.size.x - 60
-		var name := "???"
-		var about := Idioma.t("Ainda não descoberta.")
-		if entry["known"]:
-			var parts: PackedStringArray = (entry["effect"] as Effect).explain().split(": ", true, 1)
-			name = parts[0]
-			about = parts[1] if parts.size() > 1 else ""
-			if about.length() > 0:
-				about = about[0].to_upper() + about.substr(1)
-		_notes.draw_string(title, at, name, HORIZONTAL_ALIGNMENT_LEFT, wide, 25, UiStyle.INK if entry["known"] else Color(UiStyle.INK, 0.45))
-		_notes.draw_multiline_string(text, at + Vector2(0, 24), about, HORIZONTAL_ALIGNMENT_LEFT, wide, Idioma.fit_lines(text, about, wide, 17, 3), 3, Color(UiStyle.INK, 1.0 if entry["known"] else 0.45))
-		if entry["known"]:
-			var names := ", ".join(entry["names"])
-			_notes.draw_string(UiStyle.typed_font(), at + Vector2(0, 88), names, HORIZONTAL_ALIGNMENT_LEFT, wide, Idioma.fit(UiStyle.typed_font(), names, wide, 14), UiStyle.WAX)
-		_notes.draw_line(at + Vector2(0, 100), at + Vector2(wide, 100), Color(UiStyle.INK, 0.2), 1.0)
+func _sync_buttons() -> void:
+	(_arrows[0] as PaperButton).visible = _pages.page > 0 and not _frozen
+	(_arrows[1] as PaperButton).visible = _pages.page < _pages.pages() - 1 and not _frozen
+	for i in _tabs.size():
+		(_tabs[i] as PaperButton).tone(Color("c08a3c") if i == _tab_index() else UiStyle.PAPER)
 
 
 # ---- mouse e teclado ----
 
 
 func _gui_input(event: InputEvent) -> void:
-	if _busy or _turning or not event is InputEventMouseMotion:
+	if _busy or _turning:
 		return
-	var over := -1
-	for i in _shown.size():
-		if (_shown[i]["rect"] as Rect2).has_point(event.position):
-			over = i
-	if over != _hovered:
-		if _hovered >= 0 and _hovered < _shown.size():
-			_rest(_shown[_hovered])
-		_hovered = over
-		if over >= 0:
-			var view: CardSprite = _shown[over]["view"]
-			view.create_tween().tween_property(view, "scale", Vector2.ONE * CARD_SCALE * HOVER_SCALE, 0.12)
-			view.lift = 0.45
-			view.z_index = 1
-			_sfx.play(&"passar", 0.15)
-		_notes.queue_redraw()
-	if over >= 0:
-		# A carta se inclina na direção do mouse.
-		var rect: Rect2 = _shown[over]["rect"]
-		var offset: Vector2 = (event.position - rect.get_center()) / rect.size
-		(_shown[over]["view"] as CardSprite).look = Vector2(offset.y, -offset.x) * 0.7
+	if event is InputEventMouseMotion:
+		_pages.hover(event.position)
+	elif event is InputEventMouseButton and event.pressed:
+		match event.button_index:
+			MOUSE_BUTTON_LEFT:
+				_pages.click(event.position)
+			MOUSE_BUTTON_WHEEL_UP:
+				_flip(-1)
+			MOUSE_BUTTON_WHEEL_DOWN:
+				_flip(1)
 
 
-func _rest(entry: Dictionary) -> void:
-	var view: CardSprite = entry["view"]
-	view.create_tween().tween_property(view, "scale", Vector2.ONE * CARD_SCALE, 0.12)
-	view.lift = 0.0
-	view.look = Vector2.ZERO
-	view.z_index = 0
-
-
+# As setas escolhem na página da esquerda e viram a folha nas beiradas; Tab troca de aba; Esc fecha.
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_close()
-	elif event.is_action_pressed("ui_left"):
+		return
+	for entry: Array in [["ui_left", Vector2i.LEFT], ["ui_right", Vector2i.RIGHT], ["ui_up", Vector2i.UP], ["ui_down", Vector2i.DOWN]]:
+		if event.is_action_pressed(entry[0], true):
+			get_viewport().set_input_as_handled()
+			if _busy or _turning:
+				return
+			var way := _pages.step(entry[1])
+			if way != 0:
+				_flip(way, 0 if way > 0 else -1)
+			return
+	if event.is_action_pressed("ui_focus_next"):
 		get_viewport().set_input_as_handled()
-		_flip(-1)
-	elif event.is_action_pressed("ui_right"):
-		get_viewport().set_input_as_handled()
-		_flip(1)
+		_switch((_tab_index() + 1) % TABS.size())

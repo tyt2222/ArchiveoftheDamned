@@ -11,3 +11,4 @@ godot --path . -s res://tools/teste/abrir_duelo_generico.gd
 | `abrir_duelo_generico.gd` | Abre um duelo contra "Um Estranho", com a mão forçada (tom de pele e anéis). Usa um save à parte (`user://teste_generico3d.save`) |
 | `folha_tons.gd` | Desenha a mão genérica em cada um dos tons de pele e grava `tom_N.png` na pasta de dados do usuário (`user://`) |
 | `mao_com_aneis.gd` | Desenha a mão genérica com dois anéis e grava `mao_com_aneis.png` em `user://` |
+| `reliquias.gd` | Testa as relíquias: 1 duelo em que o rival entrega uma, 2 baú, 3 mapa; R sorteia outras, N tira todas, D e S tiram dedos, F5 recomeça |

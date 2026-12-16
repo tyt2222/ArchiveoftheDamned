@@ -41,6 +41,7 @@ const STAGE_TILT := 0.45 # na mesa 3D o braço sobe, longe dos dedos, em radiano
 const STAGE_LAMP_HEIGHT := 0.5
 
 var _skeleton: Skeleton3D
+var _pieces := {} # acessório -> o modelo dele na mão
 var _view: SubViewport
 var _sharp := Quality.sharpness() # a imagem da mão tem este tanto dos pontos do visual completo
 var _camera: Camera3D
@@ -244,7 +245,7 @@ func _attach_strings() -> void:
 	(_anchor if _stage != null else _view).add_child(strings)
 
 
-# Anéis (HandProfile.accessories: {"name": "anel_ouro", "finger": &"anelar"}). A posição de cada um em cada dedo vem do
+# Acessórios (HandProfile.accessories: {"name": "anel_ouro", "finger": &"anelar"}; os de pulso usam &"pulso"). A marca de cada lugar vem do
 # acessorios.json ao lado das juntas da mão, feito à mão em tools/maos/editor_acessorios.gd. Os valores são do osso do
 # dedo e do tamanho da mão em que foram posicionados ("ref"); em outra mão eles acompanham a proporção.
 func _attach_accessories() -> void:
@@ -257,12 +258,9 @@ func _attach_accessories() -> void:
 	var palm := _joint(data["indicador"][0]).distance_to(_joint(data["minimo"][0]))
 	var ratio := (palm + _joint(data["medio"][0]).distance_to(_joint(data["medio"][3]))) / float(slots.get("ref", REF_LENGTH))
 	for item: Dictionary in profile.accessories:
-		var slot: Dictionary = slots.get("itens", {}).get(item["name"], {}).get(String(item["finger"]), {})
-		var f := NAMES.find(item["finger"])
-		if slot.is_empty() or f < 0:
-			continue
-		var segment := int(slot.get("segmento", 1))
-		if _bone_ids[f].size() < segment:
+		var slot: Dictionary = slots.get("itens", {}).get(HandVariant.kind_of(item["name"]), {}).get(String(item["finger"]), {})
+		var bone := _skeleton.find_bone(slot.get("osso", ""))
+		if bone < 0:
 			continue
 		var rot: Array = slot["rot"]
 		var pos: Array = slot["pos"]
@@ -271,8 +269,20 @@ func _attach_accessories() -> void:
 		dress_gems(piece)
 		var holder := BoneAttachment3D.new()
 		_skeleton.add_child(holder)
-		holder.bone_idx = _bone_ids[f][segment - 1]
+		holder.bone_idx = bone
 		holder.add_child(piece)
+		_pieces[StringName(item["name"])] = piece
+
+
+# Um pulo rápido da peça, para mostrar que foi ela que agiu.
+func nudge_accessory(id: StringName) -> void:
+	var piece: Node3D = _pieces.get(id)
+	if piece == null:
+		return
+	var rest: Vector3 = piece.get_meta("rest", piece.scale)
+	piece.set_meta("rest", rest)
+	piece.scale = rest * 1.35
+	piece.create_tween().tween_property(piece, "scale", rest, 0.6).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
 
 func _tint_skin(model: Node3D) -> void:

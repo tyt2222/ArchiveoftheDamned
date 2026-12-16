@@ -15,6 +15,7 @@ var marks: Array = []
 var holding := false # o golpe ainda não chegou na tela: a vida antiga continua à mostra
 var _tip := HintNote.new()
 var _over := false
+var _offers := false # o bilhete aberto fala em fechar um dedo
 var _mouse := Vector2.INF
 var _told: Array = [0, 0] # a vida que está na tela
 var _said := BattleManager.FINGERS # dedos do rival na última fala
@@ -33,6 +34,7 @@ func build() -> void:
 	profile.drum_every = Vector2.ZERO
 	profile.finger_limits = PackedFloat32Array()
 	profile.style = &""
+	profile.accessories = Relics.worn(b._relics())
 	mine.profile = profile
 	mine.position = REST
 	mine.home = REST
@@ -158,19 +160,33 @@ func process(delta: float) -> void:
 	_watch()
 
 
+# A relíquia que agiu dá um pulo na mão, e o nome dela aparece ao lado.
+func on_relic(id: StringName) -> void:
+	mine.nudge_accessory(id)
+	b.effect_player._float_text(spot(BattleManager.PLAYER) + Vector2(-150, -110), Relics.title(id), Color("f3e3bd"))
+
+
 func point(at: Vector2) -> void:
 	_mouse = at
 
 
 # Com o mouse sobre a sua mão, o dedo que se fecharia se encolhe e um bilhete diz o que se ganha.
 func _watch() -> void:
-	var over: bool = not b._busy and b._aiming < 0 and b._dragged == null and b._can_offer() and under(BattleManager.PLAYER, _mouse)
-	if over == _over:
+	var offers := b._can_offer()
+	var over: bool = not b._busy and b._aiming < 0 and b._dragged == null and (offers or not b.battle.relics.is_empty()) and under(BattleManager.PLAYER, _mouse)
+	if over == _over and (offers == _offers or not over):
 		return
 	_over = over
-	mine.tease = over
+	_offers = offers
+	mine.tease = over and offers
 	if over:
-		_tip.present("Fechar um dedo", [["Clique na mão para perder um dedo. Em troca, acenda as velas ou compre 2 cartas.", UiStyle.INK]])
+		var lines: Array = []
+		if offers:
+			lines.append([_offer_text("Clique na mão para perder um dedo. Em troca, acenda as velas ou compre %d cartas."), UiStyle.INK])
+		for id: StringName in b.battle.relics:
+			lines.append([Idioma.t(Relics.title(id)) + ": " + Idioma.t(Relics.text(id)), UiStyle.WAX])
+		_tip.present("Fechar um dedo" if offers else "Relíquias", lines)
+		_tip.position.y = 386.0 - _tip.size.y # cresce para cima, sem cobrir a mão
 		b._sfx.play(&"pegar")
 	else:
 		_tip.visible = false
@@ -181,7 +197,7 @@ func ask_offer() -> void:
 		b.effect_player._float_text(spot(BattleManager.PLAYER) + Vector2(-60, -70), _why_not(), UiStyle.CHALK)
 		b._sfx.play(&"negado", 0.0)
 		return
-	var action := await b._ask_action("Fechar um dedo", [["velas", "Acender as velas"], ["cartas", "Comprar 2 cartas"]], Vector2(1070, 400))
+	var action := await b._ask_action("Fechar um dedo", [["velas", "Acender as velas"], ["cartas", _offer_text("Comprar %d cartas")]], Vector2(1070, 400))
 	if action == "" or not b.battle.offer(action == "velas"):
 		return
 	b._sfx.play(&"comprar" if action == "cartas" else &"nitida")
@@ -189,6 +205,10 @@ func ask_offer() -> void:
 	b._react(&"oferta")
 	b._refresh()
 	b.progressed.emit()
+
+
+func _offer_text(text: String) -> String:
+	return Idioma.t(text) % b.battle.offer_cards()
 
 
 func _why_not() -> String:

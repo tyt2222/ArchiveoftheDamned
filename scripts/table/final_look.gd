@@ -22,6 +22,9 @@ const SIZE := Vector2(1280.0, 720.0)
 const HIGH := {"ink": 0.5, "blotch": 0.0, "grain": 0.0, "vignette": 0.0, "muted": 1.0, "contrast": 1.22}
 
 var _high := false
+var _bright := 1.0
+var _vision := 0
+var _fix := 1.0
 var _glass: ColorRect
 var _paper := SubViewport.new() # o grão do papel, do tamanho da janela, desenhado uma vez
 var _mode := 0
@@ -74,9 +77,9 @@ func _draw_paper() -> void:
 	_paper.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
-# Na qualidade baixa a tela não é lida de volta. O alto contraste depende dessa leitura, então a mantém.
+# Na qualidade baixa a tela não é lida de volta. O alto contraste, o brilho e a correção de daltonismo dependem dessa leitura, então a mantêm.
 func fit_quality() -> void:
-	(_glass.material as ShaderMaterial).shader = LIGHT if Quality.level == Quality.LOW and not Settings.high_contrast else SHADER
+	(_glass.material as ShaderMaterial).shader = LIGHT if Quality.level == Quality.LOW and not Settings.high_contrast and Settings.brightness == 1.0 and Settings.color_vision == 0 else SHADER
 
 
 func _input(event: InputEvent) -> void:
@@ -92,11 +95,17 @@ func _input(event: InputEvent) -> void:
 
 # Alto contraste (acessibilidade): sem manchas, grão nem vinheta, com o traço mais forte e as luzes mais separadas das sombras.
 func _apply_contrast() -> void:
-	if Settings.high_contrast == _high:
+	if Settings.high_contrast == _high and Settings.brightness == _bright and Settings.color_vision == _vision and Settings.color_fix == _fix:
 		return
+	_vision = Settings.color_vision
+	_fix = Settings.color_fix
+	_bright = Settings.brightness
 	_high = Settings.high_contrast
 	fit_quality()
 	var material := _glass.material as ShaderMaterial
+	material.set_shader_parameter("brightness", _bright)
+	material.set_shader_parameter("vision", _vision)
+	material.set_shader_parameter("vision_fix", _fix)
 	for key in HIGH:
 		material.set_shader_parameter(key, HIGH[key] if _high else null)
 

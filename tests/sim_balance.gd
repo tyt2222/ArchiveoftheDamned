@@ -2,7 +2,7 @@ extends SceneTree
 
 # Mede o equilíbrio: a IA joga dos dois lados muitas vezes.
 # Rodar: godot --headless --path magnum_opus -s res://tests/sim_balance.gd
-# Com "-- cartas", mede também cada carta somada ao baralho inicial.
+# Com "-- cartas", mede também cada carta somada ao baralho inicial; com "-- reliquias [ids]", só as relíquias.
 const GAMES := 600
 const TURN_LIMIT := 200
 const Run := preload("res://scripts/run/run_state.gd")
@@ -10,7 +10,14 @@ const Run := preload("res://scripts/run/run_state.gd")
 const STAGES := [["menino", 0, 80], ["gatuno", 1, 70], ["faminto", 2, 60], ["desenterrado", 3, 55], ["nobre", 4, 45], ["marionetista", 3, 50]]
 
 
+var _relics: Array = []
+
+
 func _init() -> void:
+	if "reliquias" in OS.get_cmdline_user_args():
+		_measure_relics()
+		quit()
+		return
 	print("rival          cartas  vitórias  meta   turnos")
 	# Com nomes de rivais depois de "--", mede só esses.
 	var only := Array(OS.get_cmdline_user_args()).filter(func(arg: String) -> bool: return arg != "cartas")
@@ -25,6 +32,24 @@ func _init() -> void:
 		for id in _creatures():
 			print("%-12s %d%%" % [id, _average([id, id])])
 	quit()
+
+
+# Quanto cada relíquia soma às vitórias, na média dos rivais. As que só mexem em fragmentos ou no que se vê ficam em 0.
+func _measure_relics() -> void:
+	var base := _progress()
+	print("(nenhuma) %.1f%%" % base)
+	for id: StringName in Relics.ALL:
+		if OS.get_cmdline_user_args().size() > 1 and not OS.get_cmdline_user_args().has(String(id)):
+			continue
+		_relics = [id]
+		print("%-22s nível %d  %+.1f" % [id, Relics.tier(id), _progress() - base])
+
+
+func _progress() -> float:
+	var total := 0.0
+	for stage in STAGES:
+		total += _measure(stage[0], stage[1], [])[0]
+	return total / STAGES.size()
 
 
 func _average(extra: Array) -> int:
@@ -43,6 +68,7 @@ func _measure(rival: String, rewards: int, extra: Array) -> Array:
 		seed(game * 7919 + 13)
 		var battle := BattleManager.new()
 		battle.face(enemy)
+		battle.relics = _relics
 		battle.start(_player_deck(rewards, extra), enemy.cards)
 		for turn in TURN_LIMIT:
 			if battle.is_over():

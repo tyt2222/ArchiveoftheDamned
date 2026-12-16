@@ -37,7 +37,9 @@ const SAVE_FILE := "user://run.save"
 const OLD_NAMES := ["Archive of the Damned", "The Archive"] # como o jogo se chamava
 # O que vai para o arquivo além do baralho.
 const QUILL_SPOT := Vector2(1040, 150) # onde a carta do Quill fica no duelo, acima da sua mão
-const SAVED := ["active", "map_seed", "node", "cleared", "fragments", "defeated", "sold", "quill", "quill_torn", "quill_pos", "quill_turn", "candle_spots", "known_rules", "gems", "gem_spots", "loop", "trail"]
+const SAVED := ["active", "map_seed", "node", "cleared", "fragments", "defeated", "sold", "quill", "quill_torn", "quill_pos", "quill_turn", "candle_spots", "known_rules", "gems", "gem_spots", "loop", "trail", "relics"]
+const RELIC_DROP := 1.0 / 3.0 # chance de um combate difícil render uma relíquia
+const KEY_FRAGMENTS := 2 # o que a Corrente com chave acha a mais em cada baú
 # Ele acorda com 5 lembranças, duas cópias de cada, e só 10 buracos: menos Husks a cada compra.
 const STARTER := {
 	"rust": 2, "wick": 2, "slump": 2,
@@ -78,6 +80,7 @@ var candle_spots: Array = [] # onde o jogador deixou as velas; vazio = lugar de 
 var known_rules: Array = [] # habilidades de rival já vistas; vale para as próximas runs
 var gems: Array = [] # pedras ganhas nesta run
 var gem_spots: Dictionary = {} # número da pedra -> onde o jogador a deixou
+var relics: Array = [] # relíquias em uso, no máximo Relics.MAX
 var tutorial_skipped := false # o tutorial recarrega direto na cena final; não é salvo
 var active := false # há um caminho em andamento (vira falso ao vencer o último rival)
 var save_path := SAVE_FILE
@@ -116,6 +119,7 @@ func new_run(seed_value := -1) -> void:
 	candle_spots = []
 	gems = []
 	gem_spots = {}
+	relics = []
 	quill = true
 	quill_torn = false
 	quill_pos = QUILL_SPOT
@@ -252,6 +256,7 @@ func load_run() -> bool:
 	trail = []
 	for key in SAVED:
 		set(key, file.get_value("run", key, get(key)))
+	relics = relics.map(func(id: Variant) -> StringName: return StringName(id)).filter(func(id: StringName) -> bool: return Relics.ALL.has(id))
 	map = MapGen.generate(map_seed)
 	_complete_trail()
 	return true
@@ -360,8 +365,12 @@ func treasure_reward() -> Dictionary:
 	rng.seed = map_seed + node * 977 + 13
 	var roll := rng.randf()
 	if roll < 0.4:
+		var relic := Relics.roll(rng, relics)
+		if relic != &"":
+			return {"kind": &"relic", "relic": relic}
+	if roll < 0.6:
 		return {"kind": &"fragments", "amount": rng.randi_range(4, 7)}
-	if roll < 0.65:
+	if roll < 0.8:
 		var kinds := GEM_BUFFS.keys()
 		return {"kind": &"gem", "gem": kinds[rng.randi_range(0, kinds.size() - 1)]}
 	if not has_gap(): # sem lugar no baralho, a lembrança não cabe
@@ -371,11 +380,14 @@ func treasure_reward() -> Dictionary:
 
 # Quem pega o que veio no baú; a sala fica vencida.
 func take_treasure(reward: Dictionary) -> void:
+	fragments += chest_bonus()
 	match reward["kind"]:
 		&"fragments":
 			fragments += reward["amount"]
 		&"gem":
 			gems.append(String(reward["gem"]))
+		&"relic":
+			wear(reward["relic"], reward.get("out", &""))
 		&"card":
 			take_reward(reward["card"])
 	cleared = node
@@ -384,8 +396,36 @@ func take_treasure(reward: Dictionary) -> void:
 
 # A lembrança fica no baú.
 func skip_treasure() -> void:
+	fragments += chest_bonus()
 	cleared = node
 	autosave()
+
+
+func chest_bonus() -> int:
+	return KEY_FRAGMENTS if relics.has(&"corrente_chave") else 0
+
+
+# ---- relíquias ----
+
+
+# A relíquia que o rival desta sala entrega ao ser vencido, ou vazio. Só em combate difícil, e sempre a mesma para a mesma semente.
+func relic_drop() -> StringName:
+	if room().get("kind", -1) != MapGen.Kind.HARD or current_enemy().other_hand != null:
+		return &""
+	var rng := RandomNumberGenerator.new()
+	rng.seed = map_seed + node * 613 + 71
+	return Relics.roll(rng, relics) if rng.randf() < RELIC_DROP else &""
+
+
+# Põe a relíquia na mão. `out` é a que sai para dar lugar; a nova fica no lugar dela.
+func wear(id: StringName, out := &"") -> void:
+	if relics.has(id):
+		return
+	var place := relics.find(out)
+	if place >= 0:
+		relics[place] = id
+	elif Relics.swaps(id, relics).is_empty():
+		relics.append(id)
 
 
 # ---- fragmentos e mercador ----
@@ -393,11 +433,12 @@ func skip_treasure() -> void:
 
 # O que um rival derrubado deixa cair.
 func fragment_reward() -> int:
+	var extra := 1 if relics.has(&"sinete_fechadura") else 0
 	match room().get("kind", -1):
 		MapGen.Kind.FIGHT:
-			return 2
+			return 2 + extra
 		MapGen.Kind.HARD:
-			return 4
+			return 4 + extra
 	return 0
 
 

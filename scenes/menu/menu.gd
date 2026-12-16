@@ -1,14 +1,9 @@
 extends Control
 
-# Tela de título: o nome e as opções como fichas de arquivo sobre a mesa.
-const TABLE := preload("res://art/fundo/mesa.png")
+# Tela de título: o nome e as opções escritos numa folha sobre a mesa 3D. A tinta é do MenuSheet, a mesa é do MenuTable;
+# aqui ficam as escolhas. Cada opção é um botão invisível por cima das palavras escritas na folha.
 const MAP_SCENE := "res://scenes/map/map.tscn"
 const TUTORIAL_SCENE := "res://scenes/tutorial/tutorial.tscn"
-const LEFT := 350.0 # centro da coluna do nome
-const COLUMN_X := 780.0 # esquerda da coluna das fichas
-const SHEET_WIDTH := 420.0
-const CARD_GAP := 14.0
-const TILTS := [-0.018, 0.012, -0.008, 0.016, -0.012, 0.01]
 const CREDITS_SHEET := Rect2(250, 50, 780, 620)
 # [título, linhas]
 const CREDITS := [
@@ -34,53 +29,44 @@ const CREDITS := [
 ]
 
 var _sfx := Sfx.new()
-var _light := TableLight.new(0.2)
 var _art := Control.new()
-var _cards: Array = []
-var _grid: Array = [] # as fichas por linha
-var _candles: FocusCandles
+var _sheet: MenuSheet
+var _table: MenuTable
+var _window: TableWindow
+var _cards: Array = [] # um botão por opção
 var _dealt := false
 var _credits: Control
 var _credits_card: Control
 var _book: CardBook
-var _time := 0.0
-var _wait := 0.0
 
 
 func _ready() -> void:
 	theme = UiStyle.theme()
 	add_child(_sfx)
-	var table := TextureRect.new()
-	table.texture = TABLE
-	table.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	table.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	table.size = Vector2(1280, 720)
-	table.material = Mood.grade(&"menu")
-	add_child(table)
-	add_child(_light)
-	Mood.light(_light, &"menu")
+	var entries := _entries()
+	_sheet = MenuSheet.new(entries)
+	add_child(_sheet)
+	_table = MenuTable.new(_sheet)
+	_window = TableWindow.new(_table)
+	add_child(_window)
 	_add_dust()
 	_art.size = Vector2(1280, 720)
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_art.draw.connect(_draw_art)
 	add_child(_art)
-	_build_cards()
-	_deal()
+	_build_cards(entries)
+	if not OS.has_feature("web"): # lá não há livro
+		Collection.warm()
+	Settings.show_seal(false) # aqui os ajustes já estão na folha
+	_sfx.play(&"pegar")
+	await get_tree().create_timer(0.5).timeout
+	_dealt = true
+	if _credits == null and _book == null and not Settings.is_open() and get_viewport().gui_get_focus_owner() == null:
+		_cards[0].grab_focus()
 
 
-func _process(delta: float) -> void:
-	_time += delta
-	var flicker := sin(_time * 7.0) * 0.04 + sin(_time * 13.0) * 0.02
-	_light.set_lights([
-		{"at": Vector2(LEFT, 330), "radius": 520.0, "strength": 0.9 + flicker * 0.5},
-		{"at": Vector2(110, 560), "radius": 340.0, "strength": 0.65 + flicker},
-		{"at": Vector2(COLUMN_X + 190, 360), "radius": 480.0, "strength": 0.5 + flicker * 0.5},
-	])
-	_wait -= delta
-	if _wait <= 0.0: # o título só respira: não precisa ser refeito a cada quadro
-		_wait = 1.0 / 30.0
-		_art.queue_redraw()
+func _exit_tree() -> void:
+	Settings.show_seal(true)
 
 
 func _input(event: InputEvent) -> void:
@@ -96,11 +82,12 @@ func _input(event: InputEvent) -> void:
 		_close_credits()
 
 
-# ---- fichas ----
+# ---- opções ----
 
 
-func _build_cards() -> void:
-	var entries: Array = [] # [título, nota, ação, lacre]
+# As opções, na ordem em que aparecem na folha. A principal é escrita maior, com a nota embaixo.
+func _entries() -> Array:
+	var entries: Array = [] # [título, nota, ação, principal]
 	if RunState.has_run():
 		entries.append(["Continuar", _run_note(), _continue, true])
 		entries.append(["Nova run", "", func() -> void:
@@ -119,135 +106,65 @@ func _build_cards() -> void:
 	if OS.has_feature("web"): # na página do jogo, só o tutorial é jogável
 		entries = [["Jogar o tutorial", "Uma amostra do jogo.", _tutorial, true], entries[-2]]
 
-	# Uma folha só, rasgada em pedaços: o primeiro (a opção principal) é largo, os outros vêm de dois em dois.
-	var counts: Array = [1]
-	for i in range(1, entries.size(), 2):
-		counts.append(mini(2, entries.size() - i))
-	var heights: Array = []
-	var at := 0
-	for count: int in counts:
-		var tall := false
-		for k in count:
-			tall = tall or not String(entries[at + k][1]).is_empty()
-		heights.append(120.0 if at == 0 else (106.0 if tall else 82.0))
-		at += count
-	var needs: Array = [] # largura que o texto de cada pedaço pede, com as margens e o rasgo
-	for entry: Array in entries:
-		var wide := UiStyle.title_font(0.5).get_string_size(Idioma.t(entry[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x
-		if not String(entry[1]).is_empty():
-			wide = maxf(wide, UiStyle.typed_font().get_string_size(Idioma.t(entry[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
-		needs.append(wide + 78.0)
-	var shapes := TornPage.layout(counts, SHEET_WIDTH, heights, 11, needs)
-	var sheet_height := 0.0
-	for height: float in heights:
-		sheet_height += height
-	var origin := Vector2(COLUMN_X, 360.0 - sheet_height / 2.0)
-	var grid: Array = [] # linhas de MenuCard, para a navegação
-	at = 0
-	for count: int in counts:
-		var line: Array = []
-		for k in count:
-			var entry: Array = entries[at]
-			var card := MenuCard.new(entry[0], entry[1], at + 1, shapes[at], origin)
-			card.sealed = entry[3]
-			card.danger = entry[0] == "Sair"
-			var action: Callable = entry[2]
-			card.pressed.connect(func() -> void:
-				_sfx.play(&"carimbo")
-				action.call())
-			card.focus_entered.connect(func() -> void:
-				if _dealt:
-					_sfx.play(&"passar", 0.15))
-			# Um pouco de bagunça: cada pedaço fica levemente torto e fora do lugar, sempre igual para o mesmo pedaço.
-			var mess := RandomNumberGenerator.new()
-			mess.seed = 4242 + at * 31
-			card.rotation = mess.randf_range(-0.02, 0.02)
-			card.position += Vector2(mess.randf_range(-3.5, 3.5), mess.randf_range(-2.5, 2.5))
-			# Ao marcar, o pedaço sai para o lado livre: o de cima sobe, os da última linha descem, os outros vão para a borda.
-			if at == 0:
-				card.slide = Vector2(0, -14)
-			else:
-				var side := -1.0 if (count == 2 and k == 0) else 1.0
-				card.slide = Vector2(side * 14.0, 8.0 if count == counts[counts.size() - 1] and at >= entries.size() - 2 else 0.0)
-			add_child(card)
-			_cards.append(card)
-			line.append(card)
-			at += 1
-		grid.append(line)
-	# Setas: esquerda e direita dentro da linha, cima e baixo pulam de linha na mesma coluna (e dão a volta).
-	for r in grid.size():
-		var line: Array = grid[r]
-		for c in line.size():
-			var card: MenuCard = line[c]
-			var above: Array = grid[(r - 1 + grid.size()) % grid.size()]
-			var below: Array = grid[(r + 1) % grid.size()]
-			card.focus_neighbor_top = card.get_path_to(above[mini(c, above.size() - 1)])
-			card.focus_neighbor_bottom = card.get_path_to(below[mini(c, below.size() - 1)])
-			card.focus_neighbor_left = card.get_path_to(line[(c - 1 + line.size()) % line.size()])
-			card.focus_neighbor_right = card.get_path_to(line[(c + 1) % line.size()])
-			card.focus_previous = card.focus_neighbor_top
-			card.focus_next = card.focus_neighbor_bottom
-	_grid = grid
-	_build_credits_link()
-	_build_table_props()
+	entries.insert(entries.size() - (0 if OS.has_feature("web") else 1), ["Créditos", "", _open_credits, false])
+	return entries.map(func(entry: Array) -> Dictionary:
+		return {"title": entry[0], "note": entry[1], "action": entry[2], "main": entry[3], "small": entry[0] == "Créditos"})
 
 
-# Objetos largados na mesa: duas velas acesas e algumas cartas viradas, para a mesa não ficar nua.
-func _build_table_props() -> void:
-	var back := Still.new(CardFace.new(), Rect2(Vector2.ZERO, CardFace.SIZE), 0.38) # um desenho só para as cinco
-	back.visible = false
-	add_child(back)
-	for spec in [[Vector2(330, 622), -0.22, 0.38], [Vector2(412, 640), 0.14, 0.38], [Vector2(372, 616), 0.5, 0.38], [Vector2(560, 90), 0.3, 0.34], [Vector2(590, 112), -0.12, 0.34]]:
-		var face := TextureRect.new()
-		face.texture = back.texture
-		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		face.size = CardFace.SIZE
-		face.scale = Vector2.ONE * spec[2]
-		face.pivot_offset = CardFace.SIZE / 2
-		face.position = spec[0] - CardFace.SIZE / 2
-		face.rotation = spec[1]
-		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		face.modulate = Color(0.82, 0.78, 0.72)
-		add_child(face)
-		move_child(face, _art.get_index())
-	_candles = FocusCandles.new()
-	_candles.position = Vector2(34, 438)
-	_candles.set_focus(2)
-	_candles.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_candles)
-	move_child(_candles, _art.get_index())
+func _build_cards(entries: Array) -> void:
+	for i in entries.size():
+		var button := Button.new()
+		button.focus_mode = Control.FOCUS_ALL
+		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		button.tooltip_text = ""
+		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+			button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+		var action: Callable = entries[i]["action"]
+		button.pressed.connect(func() -> void:
+			_sfx.play(&"carimbo")
+			action.call())
+		button.mouse_entered.connect(func() -> void:
+			if not button.has_focus():
+				button.grab_focus())
+		button.focus_entered.connect(func() -> void:
+			_sheet.marked = i
+			if _dealt:
+				_sfx.play(&"passar", 0.15))
+		button.focus_exited.connect(func() -> void:
+			if _sheet.marked == i:
+				_sheet.marked = -1)
+		add_child(button)
+		_cards.append(button)
+		if entries[i]["title"] == "Créditos":
+			_credits_card = button
+	for i in _cards.size(): # as setas andam pela lista e dão a volta
+		var button: Button = _cards[i]
+		var above := button.get_path_to(_cards[i - 1])
+		var below := button.get_path_to(_cards[(i + 1) % _cards.size()])
+		button.focus_neighbor_top = above
+		button.focus_neighbor_left = above
+		button.focus_previous = above
+		button.focus_neighbor_bottom = below
+		button.focus_neighbor_right = below
+		button.focus_next = below
+	_place_cards.call_deferred()
 
 
-# Créditos saem da pilha e viram um link discreto no canto, ao lado da versão.
-func _build_credits_link() -> void:
-	var link := PaperButton.new("Créditos", UiStyle.PAPER, UiStyle.INK, 16)
-	link.focus_mode = Control.FOCUS_ALL
-	link.position = Vector2(1280 - 164, 720 - 52)
-	link.size = Vector2(140, 36)
-	link.modulate.a = 0.85
-	link.pressed.connect(func() -> void:
-		_sfx.play(&"carimbo")
-		_open_credits())
-	add_child(link)
-	_credits_card = link
-	# A última linha desce para os créditos, e do alto da pilha a seta para cima chega neles.
-	var last: Array = _grid[_grid.size() - 1]
-	for card: MenuCard in last:
-		card.focus_neighbor_bottom = card.get_path_to(link)
-		card.focus_next = card.focus_neighbor_bottom
-	link.focus_neighbor_top = link.get_path_to(last[0])
-	link.focus_neighbor_bottom = link.get_path_to(_grid[0][0])
-	link.focus_neighbor_left = link.get_path_to(last[0])
-	link.focus_neighbor_right = link.get_path_to(_grid[0][0])
-	var first: MenuCard = _grid[0][0]
-	first.focus_neighbor_top = first.get_path_to(link)
-	first.focus_previous = first.focus_neighbor_top
+# Cada botão cobre o lugar da tela onde a câmera mostra as palavras dele.
+func _place_cards() -> void:
+	for i in _cards.size():
+		var area := _sheet.area(i)
+		var box := Rect2(_table.to_screen(area.position), Vector2.ZERO)
+		for corner in [Vector2(area.end.x, area.position.y), area.end, Vector2(area.position.x, area.end.y)]:
+			box = box.expand(_table.to_screen(corner))
+		_cards[i].position = box.position
+		_cards[i].size = box.size
 
 
 func _open_book() -> void:
 	if _book != null:
 		return
-	_book = CardBook.new(_sfx)
+	_book = CardBook.new(_sfx, _table, _window)
 	add_child(_book)
 	var opener := get_viewport().gui_get_focus_owner()
 	if opener != null:
@@ -262,27 +179,6 @@ func _open_book() -> void:
 func _run_note() -> String:
 	var run := RunState.summary()
 	return Idioma.t("Sala %d/%d · %d fragm. · %d lembr.") % [run["rooms"], run["total"], run["fragments"], run["memories"]]
-
-
-# As fichas caem uma a uma sobre a mesa.
-func _deal() -> void:
-	var deal := create_tween().set_parallel()
-	for i in _cards.size():
-		var card: MenuCard = _cards[i]
-		var home := card.position
-		var turn := card.rotation
-		card.position.y -= 480.0 + i * 30.0
-		card.rotation += 0.25 * (1 if i % 2 == 0 else -1)
-		card.modulate.a = 0.0
-		var delay := 0.25 + i * 0.08
-		deal.tween_property(card, "position", home, 0.5).set_delay(delay).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		deal.tween_property(card, "rotation", turn, 0.5).set_delay(delay)
-		deal.tween_property(card, "modulate:a", 1.0, 0.2).set_delay(delay)
-		deal.tween_callback(_sfx.play.bind(&"baixar", 0.12)).set_delay(delay + 0.3)
-	await deal.finished
-	_dealt = true
-	if get_viewport().gui_get_focus_owner() == null:
-		_cards[0].grab_focus()
 
 
 func _continue() -> void:
@@ -315,15 +211,7 @@ func _confirm_loss(text: String, action: Callable) -> void:
 
 
 func _draw_art() -> void:
-	var font := UiStyle.title_font(0.7)
-	# O título respira com a luz da vela: o brilho quente atrás das letras sobe e desce.
-	var glow := 0.5 + sin(_time * 1.7) * 0.12 + sin(_time * 5.3) * 0.04
-	for ring in 6:
-		_art.draw_circle(Vector2(LEFT, 330), 250.0 - ring * 32.0, Color(1.0, 0.7, 0.3, 0.012 * glow))
-	for line in [["Mnemo", 396.0, 120]]:
-		_art.draw_string_outline(font, Vector2(0, line[1]), line[0], HORIZONTAL_ALIGNMENT_CENTER, LEFT * 2, line[2], 12, Color("140c07"))
-		_art.draw_string(font, Vector2(0, line[1]), line[0], HORIZONTAL_ALIGNMENT_CENTER, LEFT * 2, line[2], UiStyle.CHALK.lerp(Color("ffe3a8"), glow * 0.35))
-	_art.draw_string(UiStyle.text_font(), Vector2(0, 700), _hint(), HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color(UiStyle.CHALK, 0.4))
+	_art.draw_string(UiStyle.text_font(), Vector2(956, 700), _hint(), HORIZONTAL_ALIGNMENT_RIGHT, 300, 16, Color(UiStyle.CHALK, 0.4))
 	var version: String = ProjectSettings.get_setting("application/config/version", "")
 	if not version.is_empty():
 		_art.draw_string(UiStyle.text_font(), Vector2(24, 700), "v" + version, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(UiStyle.CHALK, 0.45))

@@ -178,8 +178,8 @@ for sy in (-1, 1):
         rivet.location = (corner[0] - offset[0], corner[1] - sy * offset[1], top + 0.04)
 
 # A letra.
-letter = bpy.data.curves.new("A", "FONT")
-letter.body = "A"
+letter = bpy.data.curves.new("M", "FONT")
+letter.body = "M"
 letter.font = bpy.data.fonts.load(str(ROOT / "art/fontes/fell.ttf"))
 letter.size = 4.1
 letter.align_x = "CENTER"
