@@ -1,16 +1,13 @@
 [gd_resource type="Resource" script_class="HandProfile" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/hand_profile.gd" id="1"]
-[ext_resource type="Texture2D" path="res://art/maos/2d/npc.png" id="2"]
 [ext_resource type="Texture2D" path="res://art/maos/2d/npc_apontando.png" id="3"]
-[ext_resource type="PackedScene" path="res://art/maos/quill3d/quill.glb" id="4"]
 [ext_resource type="JSON" path="res://art/maos/quill3d/juntas.json" id="5"]
 
 [resource]
 script = ExtResource("1")
-model = ExtResource("4")
+model_path = "res://art/maos/quill3d/quill.glb"
 joints_3d = ExtResource("5")
-texture = ExtResource("2")
 pointing = ExtResource("3")
 style = &"quill"
 move_stiffness = 100.0

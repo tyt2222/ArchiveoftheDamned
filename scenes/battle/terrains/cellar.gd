@@ -33,6 +33,7 @@ func _init(area: Rect2, origin: Vector2) -> void:
 	material = _material
 	visible = false
 	add_child(_ambient)
+	TerrainPicture.new(self)
 
 
 # Um golpe sacode o porão: o lampião balança e a poeira do chão levanta em volta do ponto atingido.

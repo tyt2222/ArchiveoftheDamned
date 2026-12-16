@@ -3,6 +3,7 @@ shader_type canvas_item;
 // Acabamento da tela inteira, como uma estampa: traço a tinta nos contornos,
 // sombras amarronzadas, luzes cor de pergaminho, vermelho em destaque e grão de papel.
 uniform sampler2D screen : hint_screen_texture, filter_linear;
+uniform sampler2D paper_grain : filter_nearest; // manchas e grão prontos (paper_grain.gdshader)
 uniform float strength : hint_range(0.0, 1.0) = 1.0;
 uniform float ink = 0.28; // quanto os contornos escurecem
 uniform vec3 shadow_tint = vec3(0.022, 0.012, 0.006); // somado às sombras
@@ -14,19 +15,6 @@ uniform float vignette = 0.24;
 uniform float contrast = 1.0; // 1 = como está; acima, afasta luzes e sombras
 
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);
-
-float hash(vec2 p) {
-	vec3 q = fract(vec3(p.xyx) * 0.1031);
-	q += dot(q, q.yzx + 33.33);
-	return fract((q.x + q.y) * q.z);
-}
-
-float noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0)), f.x), f.y);
-}
 
 float lum_at(vec2 uv) {
 	return dot(textureLod(screen, uv, 0.0).rgb, LUMA);
@@ -51,11 +39,9 @@ void fragment() {
 	color = mix(color, smoothstep(vec3(0.0), vec3(1.0), color), 0.16);
 
 	// Papel: manchas largas e um grão fino, parados na tela.
-	vec2 paper = SCREEN_UV * vec2(1280.0, 720.0);
-	float stains = noise(paper / 140.0) * 0.65 + noise(paper / 47.0) * 0.35;
-	color *= 1.0 + (stains - 0.5) * blotch * 2.0;
-	float fibre = noise(paper / 1.6) * 0.7 + noise(paper * vec2(0.12, 0.7)) * 0.3;
-	color *= 1.0 + (fibre - 0.5) * grain * 2.0;
+	vec2 paper = textureLod(paper_grain, SCREEN_UV, 0.0).rg;
+	color *= 1.0 + (paper.r - 0.5) * blotch * 2.0;
+	color *= 1.0 + (paper.g - 0.5) * grain * 2.0;
 
 	vec2 edge = (SCREEN_UV - 0.5) * 2.0;
 	color *= 1.0 - smoothstep(0.7, 1.5, length(edge)) * vignette;

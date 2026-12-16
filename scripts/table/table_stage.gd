@@ -119,6 +119,7 @@ func _ready() -> void:
 		_build_screen_ui()
 		_build_room()
 	get_window().size_changed.connect(_fit)
+	add_to_group(Quality.GROUP)
 	_fit()
 
 
@@ -127,11 +128,19 @@ func _exit_tree() -> void:
 		get_window().size_changed.disconnect(_fit)
 
 
+func fit_quality() -> void:
+	_fit()
+
+
 # Um pixel da textura cai num pixel da tela: a imagem fica nítida como se o jogo fosse desenhado direto.
 func _fit() -> void:
 	var window := Vector2(get_window().size)
 	var pixels := minf(window.x / BASE.x, window.y / BASE.y) # pixels da tela por unidade da mesa
-	game.size = Vector2i(roundi(BASE.x * pixels), roundi(BASE.y * pixels))
+	var drawn := minf(pixels, 1.0) if Quality.level == Quality.LOW else pixels # no nível baixo, nunca mais que 1280x720
+	game.size = Vector2i(roundi(BASE.x * drawn), roundi(BASE.y * drawn))
+	# A madeira de fora só aparece quando a janela não tem a proporção da mesa.
+	var spare := (window - BASE * pixels).abs()
+	_wood.render_target_update_mode = SubViewport.UPDATE_ALWAYS if SEATED or maxf(spare.x, spare.y) > 1.0 else SubViewport.UPDATE_DISABLED
 	if SEATED:
 		game.size = Vector2i(BASE * maxf(pixels, 1.5)) # a imagem é reprojetada: um pouco mais de pixels deixa o texto limpo
 		camera.position = EYE

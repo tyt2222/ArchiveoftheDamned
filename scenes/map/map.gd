@@ -9,18 +9,22 @@ const SHARDS := preload("res://art/loja/fragmentos.png")
 const WHEEL_STEP := 2.2 # quanto a roda do mouse anda na folha
 const KEY_SPEED := 12.0
 const DRAG_STEP := 0.03
+const TALL := [540, 800] # altura dessa imagem, por qualidade
 const DRAG_START := 8.0 # um clique que anda mais que isto está arrastando a folha
 
 var _faces := CardFaces.new()
 var _sfx := Sfx.new()
 var _sheet := MapSheet.new()
 var _table: MapTable
+var _frame: SubViewport # abaixo da qualidade alta, a mesa 3D é desenhada aqui, numa imagem menor que a tela
+var _picture := TextureRect.new()
 var _hovered := -1
 var _moving := false
 var _locked := false # uma escolha de lembrança aberta
 var _pressed := false
 var _dragged := 0.0
 var _hud := Control.new() # o que fica na tela: rótulo, semente, fragmentos
+var _shown: Array = [] # o que o _hud mostrou da última vez
 
 
 func _ready() -> void:
@@ -30,6 +34,13 @@ func _ready() -> void:
 	add_child(_sheet)
 	_table = MapTable.new(_sheet)
 	add_child(_table)
+	_picture.size = Vector2(1280, 720)
+	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_picture)
+	add_to_group(Quality.GROUP)
+	get_window().size_changed.connect(fit_quality)
+	fit_quality()
 	add_child(_dim_edges())
 	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.size = Vector2(1280, 720)
@@ -47,6 +58,28 @@ func _ready() -> void:
 	else:
 		_table.jump_to(_sheet.spot(RunState.trail[-2] if RunState.trail.size() > 1 else -1))
 		_table.show_spot(_sheet.spot(here), 2.6)
+
+
+func _exit_tree() -> void:
+	get_window().size_changed.disconnect(fit_quality)
+
+
+func fit_quality() -> void:
+	var small := Quality.level != Quality.HIGH
+	if small and _frame == null:
+		_frame = SubViewport.new()
+		_frame.own_world_3d = true
+		_frame.gui_disable_input = true
+		add_child(_frame)
+		_picture.texture = _frame.get_texture()
+	if small:
+		var tall := mini(TALL[Quality.level], get_window().size.y)
+		_frame.size = Vector2i(tall * 16 / 9, tall)
+	_picture.visible = small
+	var place: Node = _frame if small else self
+	if _table.get_parent() != place:
+		_table.reparent(place)
+	_table.fit_quality()
 
 
 # Os cantos da tela somem no escuro da sala.
@@ -71,7 +104,11 @@ func _process(delta: float) -> void:
 		var push := Input.get_axis("ui_up", "ui_down")
 		if push != 0.0:
 			_table.scroll(push * KEY_SPEED * delta)
-	_hud.queue_redraw()
+	# O que fica por cima só é refeito quando muda: o papel e a medida dos textos custam caro a cada quadro.
+	var now := [_hovered, _moving, _locked, RunState.fragments, Settings.text_scale]
+	if now != _shown:
+		_shown = now
+		_hud.queue_redraw()
 
 
 func _room_at(at: Vector2) -> int:
@@ -187,7 +224,7 @@ func _draw_label() -> void:
 		var room: Dictionary = RunState.map[_hovered]
 		text = Idioma.t(MapGen.KIND_NAMES[room["kind"]])
 		if room["kind"] == MapGen.Kind.FIGHT or room["kind"] == MapGen.Kind.HARD or room["kind"] == MapGen.Kind.BOSS:
-			var rival: EnemyData = load(RunState.ENEMIES[room["enemy"]])
+			var rival := _sheet.rival_of(room)
 			text += ": " + (Idioma.t(rival.title) if RunState.knows(rival) else "???")
 			rule = Idioma.t(rival.rule_text) if RunState.knows(rival) else ""
 	elif not _moving and not _locked:

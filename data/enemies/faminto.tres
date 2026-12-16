@@ -9,14 +9,12 @@
 [ext_resource type="Resource" path="res://data/cards/husk.tres" id="husk"]
 [ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/hands/faminto.tres" id="hand"]
-[ext_resource type="Texture2D" path="res://art/fundo/rivais/dirty_tiles.jpg" id="bg0"]
-[ext_resource type="Texture2D" path="res://art/fundo/rivais/worn_tile_floor.jpg" id="bg1"]
 
 [resource]
 script = ExtResource("1")
 title = "O Faminto"
 ai = &"faminto"
-backgrounds = [ExtResource("bg0"), ExtResource("bg1")]
+backgrounds = ["res://art/fundo/rivais/dirty_tiles.jpg", "res://art/fundo/rivais/worn_tile_floor.jpg"]
 table_shadow = Color(0.08, 0.065, 0.03, 1)
 table_mid = Color(0.36, 0.28, 0.14, 1)
 table_high = Color(0.74, 0.64, 0.42, 1)

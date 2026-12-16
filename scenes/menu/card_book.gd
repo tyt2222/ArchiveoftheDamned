@@ -132,7 +132,7 @@ func _stage() -> Array:
 	view.size = Vector2i(1280, 720)
 	view.own_world_3d = true
 	view.transparent_bg = true
-	view.msaa_3d = Viewport.MSAA_4X
+	view.msaa_3d = Quality.msaa(Viewport.MSAA_4X)
 	add_child(view)
 	var picture := TextureRect.new()
 	picture.texture = view.get_texture()
@@ -150,7 +150,7 @@ func _stage() -> Array:
 	sun.rotation_degrees = Vector3(-56, -34, 0)
 	sun.light_energy = 0.6
 	sun.light_color = Color(1.0, 0.91, 0.78)
-	sun.shadow_enabled = true
+	sun.shadow_enabled = Quality.level != Quality.LOW
 	view.add_child(sun)
 	var world := WorldEnvironment.new()
 	var air := Environment.new()

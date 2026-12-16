@@ -13,6 +13,7 @@ const TEXTURE_SCALE := 4 # a imagem da carta é maior, para não perder nitidez 
 
 var _drag := Vector2.INF
 var _face := QuillFace.new()
+var _still := Still.new(_face, Rect2(Vector2(-12, -12), CARD_SIZE + Vector2(32, 36)))
 
 
 func _init() -> void:
@@ -20,28 +21,37 @@ func _init() -> void:
 	pivot_offset = CARD_SIZE / 2
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_DRAG
-	add_child(_face)
+	add_child(_still)
 
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			_drag = event.global_position - global_position
-			_face.lifted = true
+			_lift(true)
 			move_to_front()
 		elif _drag != Vector2.INF:
 			_drag = Vector2.INF
-			_face.lifted = false
+			_lift(false)
 			moved.emit(position, rotation)
 	elif event is InputEventMouseMotion and _drag != Vector2.INF:
 		global_position = (event.global_position - _drag).clamp(Vector2(10, 10), Vector2(1280, 720) - CARD_SIZE - Vector2(10, 10))
 		rotation = lerpf(rotation, clampf(event.relative.x * 0.01, -0.25, 0.25), 0.2)
 
 
+func _lift(up: bool) -> void:
+	_face.lifted = up
+	_still.refresh()
+
+
 # A cena do rasgo: a carta vai ao meio da tela, cresce, uma fenda abre de cima a baixo
 # e as duas metades se afastam e caem.
 func tear(sfx: Sfx = null) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Crescendo até o meio da tela, ela volta a ser desenhada ao vivo, para ficar nítida.
+	_still.visible = false
+	_face.reparent(self, false)
+	_face.position = Vector2.ZERO
 	var world := get_parent()
 	var middle := Vector2(640, 360)
 	var dim := ColorRect.new()

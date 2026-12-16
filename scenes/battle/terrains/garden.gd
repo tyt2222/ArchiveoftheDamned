@@ -41,6 +41,7 @@ func _init(area: Rect2, origin: Vector2) -> void:
 	_top.draw.connect(_draw_flowers)
 	add_child(_top)
 	add_child(_ambient)
+	TerrainPicture.new(self)
 	_plant()
 
 

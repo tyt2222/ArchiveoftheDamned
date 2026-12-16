@@ -16,6 +16,8 @@ var _drop := {} # Vector2i(lado, gaveta) -> quanto do fio já desceu (0 a 1)
 var _hold := {} # as que esperam a mão chegar ou a carta ser puxada
 var _mesh := ImmediateMesh.new()
 var _holder := MeshInstance3D.new()
+var _view := SubViewport.new()
+var _picture := TextureRect.new()
 
 
 func _init(scene: BattleScene) -> void:
@@ -23,12 +25,12 @@ func _init(scene: BattleScene) -> void:
 
 
 func _ready() -> void:
-	var view := SubViewport.new()
+	var view := _view
 	view.size = Vector2i(1280, 720)
 	view.transparent_bg = true
 	view.own_world_3d = true
-	view.msaa_3d = Viewport.MSAA_2X
-	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	view.msaa_3d = Quality.msaa(Viewport.MSAA_2X)
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(view)
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -55,7 +57,8 @@ func _ready() -> void:
 	_holder.mesh = _mesh
 	_holder.material_override = material
 	view.add_child(_holder)
-	var picture := TextureRect.new()
+	var picture := _picture
+	picture.visible = false
 	picture.texture = view.get_texture()
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	picture.size = Vector2(1280, 720)
@@ -155,3 +158,6 @@ func _rebuild() -> void:
 					_mesh.surface_add_vertex(centers[corner[0]] + out * RADIUS)
 	if begun:
 		_mesh.surface_end()
+	if begun != _picture.visible: # sem fio nenhum, a imagem nem é desenhada
+		_picture.visible = begun
+		_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if begun else SubViewport.UPDATE_DISABLED

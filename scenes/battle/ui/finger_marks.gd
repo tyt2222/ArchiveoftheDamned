@@ -19,7 +19,10 @@ var calling := false: # a mão é o alvo do ataque
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_process(false)
+
+
+func _ready() -> void:
+	set_process(calling)
 
 
 func _process(_delta: float) -> void:

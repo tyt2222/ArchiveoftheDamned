@@ -44,6 +44,7 @@ var _credits: Control
 var _credits_card: Control
 var _book: CardBook
 var _time := 0.0
+var _wait := 0.0
 
 
 func _ready() -> void:
@@ -76,7 +77,10 @@ func _process(delta: float) -> void:
 		{"at": Vector2(110, 560), "radius": 340.0, "strength": 0.65 + flicker},
 		{"at": Vector2(COLUMN_X + 190, 360), "radius": 480.0, "strength": 0.5 + flicker * 0.5},
 	])
-	_art.queue_redraw()
+	_wait -= delta
+	if _wait <= 0.0: # o título só respira: não precisa ser refeito a cada quadro
+		_wait = 1.0 / 30.0
+		_art.queue_redraw()
 
 
 func _input(event: InputEvent) -> void:
@@ -188,8 +192,14 @@ func _build_cards() -> void:
 
 # Objetos largados na mesa: duas velas acesas e algumas cartas viradas, para a mesa não ficar nua.
 func _build_table_props() -> void:
+	var back := Still.new(CardFace.new(), Rect2(Vector2.ZERO, CardFace.SIZE), 0.38) # um desenho só para as cinco
+	back.visible = false
+	add_child(back)
 	for spec in [[Vector2(330, 622), -0.22, 0.38], [Vector2(412, 640), 0.14, 0.38], [Vector2(372, 616), 0.5, 0.38], [Vector2(560, 90), 0.3, 0.34], [Vector2(590, 112), -0.12, 0.34]]:
-		var face := CardFace.new()
+		var face := TextureRect.new()
+		face.texture = back.texture
+		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		face.size = CardFace.SIZE
 		face.scale = Vector2.ONE * spec[2]
 		face.pivot_offset = CardFace.SIZE / 2
 		face.position = spec[0] - CardFace.SIZE / 2

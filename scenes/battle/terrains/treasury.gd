@@ -51,6 +51,7 @@ func _init(area: Rect2, origin: Vector2) -> void:
 	_layer.material = _coin_material
 	_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(_layer)
+	TerrainPicture.new(self)
 
 
 # Cunha e espalha as moedas. Chamar ao montar o duelo evita um engasgo quando a sala abre.

@@ -42,6 +42,7 @@ const STAGE_LAMP_HEIGHT := 0.5
 
 var _skeleton: Skeleton3D
 var _view: SubViewport
+var _sharp := Quality.sharpness() # a imagem da mão tem este tanto dos pontos do visual completo
 var _camera: Camera3D
 var _pivot := Node3D.new() # fica na ponta do dedo médio: inclinar e subir a mão gira em torno dela
 var _bone_ids: Array = [] # por dedo: os três ossos
@@ -80,13 +81,15 @@ func _ready() -> void:
 		_bones.append(pair)
 		_dummies.append_array(pair)
 	_dark.shader = SHADOW
+	_dark.set_shader_parameter("radius", 16.0 * _sharp)
+	_dark.set_shader_parameter("sharp", _sharp)
 	_dark.set_shader_parameter("arm_fade", 0.4) # o modelo é só um pedaço de braço: a sombra dele não pode mostrar onde acaba
 
 	_view = SubViewport.new()
-	_view.size = VIEW_SIZE
+	_view.size = Vector2i(VIEW_SIZE * _sharp)
 	_view.transparent_bg = true
 	_view.own_world_3d = true
-	_view.msaa_3d = Viewport.MSAA_2X
+	_view.msaa_3d = Quality.msaa(Viewport.MSAA_2X)
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_setup_stage()
 	if _stage != null:
@@ -150,7 +153,7 @@ func _ready() -> void:
 		var picture := Sprite2D.new()
 		picture.texture = _view.get_texture()
 		picture.centered = false
-		picture.scale = Vector2.ONE * RENDER_SCALE
+		picture.scale = Vector2.ONE * RENDER_SCALE / _sharp
 		picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		if pass_index == 0:
 			picture.material = _dark
@@ -407,7 +410,7 @@ func _process(delta: float) -> void:
 	_light_hand()
 	if _stage != null:
 		_sync_stage()
-	_outline.set_shader_parameter("width", OUTLINE_PIXELS / (RENDER_SCALE * absf(global_transform.get_scale().x)))
+	_outline.set_shader_parameter("width", OUTLINE_PIXELS * _sharp / (RENDER_SCALE * absf(global_transform.get_scale().x)))
 
 
 func _bend_finger(f: int, amount: float, sideways: float) -> void:

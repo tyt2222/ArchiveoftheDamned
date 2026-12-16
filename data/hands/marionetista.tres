@@ -1,14 +1,11 @@
 [gd_resource type="Resource" script_class="HandProfile" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/hand_profile.gd" id="1"]
-[ext_resource type="Texture2D" path="res://art/maos/2d/marionetista.png" id="2"]
-[ext_resource type="PackedScene" path="res://art/maos/marionetista3d/marionetista.glb" id="3"]
 [ext_resource type="JSON" path="res://art/maos/marionetista3d/juntas.json" id="4"]
 
 [resource]
 script = ExtResource("1")
-texture = ExtResource("2")
-model = ExtResource("3")
+model_path = "res://art/maos/marionetista3d/marionetista.glb"
 joints_3d = ExtResource("4")
 strings = true
 style = &"marionetista"

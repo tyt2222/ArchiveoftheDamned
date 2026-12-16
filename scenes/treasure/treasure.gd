@@ -16,6 +16,7 @@ var _sfx := Sfx.new()
 var _faces := CardFaces.new()
 var _light := TableLight.new(0.4)
 var _view: SubViewport
+var _shown: Array = [] # o que o _hud mostrou da última vez
 var _chest := Node3D.new()
 var _ground := Control.new() # a sombra no chão, desenhada atrás do baú
 var _lid: Node3D
@@ -78,7 +79,10 @@ func _process(delta: float) -> void:
 		{"at": CHEST_AT + Vector2(0, -40), "radius": 560.0, "strength": power + flicker * 0.5},
 		{"at": Vector2(640, 660), "radius": 300.0, "strength": 0.35},
 	])
-	_hud.queue_redraw()
+	var now := [_hint, Settings.text_scale]
+	if now != _shown: # os papéis só são refeitos quando o texto muda
+		_shown = now
+		_hud.queue_redraw()
 
 
 # ---- o baú ----
@@ -89,7 +93,7 @@ func _build_chest() -> void:
 	_view.size = Vector2i(1280, 720)
 	_view.transparent_bg = true
 	_view.own_world_3d = true
-	_view.msaa_3d = Viewport.MSAA_4X
+	_view.msaa_3d = Quality.msaa(Viewport.MSAA_4X)
 	add_child(_view)
 	_ground.size = Vector2(1280, 720)
 	_ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -110,7 +114,7 @@ func _build_chest() -> void:
 	sun.rotation_degrees = Vector3(-50, -24, 0)
 	sun.light_energy = 0.62
 	sun.light_color = Color(1.0, 0.93, 0.82)
-	sun.shadow_enabled = true
+	sun.shadow_enabled = Quality.level != Quality.LOW
 	_view.add_child(sun)
 	var world := WorldEnvironment.new()
 	var air := Environment.new()

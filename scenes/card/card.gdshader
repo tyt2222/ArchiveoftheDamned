@@ -341,7 +341,7 @@ void fragment() {
 	}
 
 	// Relevo: o brilho da arte vira altura, e a inclinação da carta gira as normais junto com ela.
-	if (relief > 0.0) {
+	if (relief > 0.0 && tint.r > 0.0) { // a sombra da carta usa este mesmo shader, toda preta: não precisa de luz
 		vec2 texel = 1.0 / vec2(textureSize(TEXTURE, 0));
 		float h_l = dot(texture(TEXTURE, uv - vec2(texel.x * 1.5, 0.0)).rgb, vec3(0.299, 0.587, 0.114));
 		float h_r = dot(texture(TEXTURE, uv + vec2(texel.x * 1.5, 0.0)).rgb, vec3(0.299, 0.587, 0.114));

@@ -74,6 +74,25 @@ godot --headless --path . --export-release Windows build/ArchiveOfTheDamned.exe
 
 Para mandar a alguém, compacte o `.exe` em um `.zip`.
 
+## Gerar para Linux
+
+Usa o modelo de exportação `linux_release.x86_64`, do mesmo pacote do Windows. Dá para gerar a partir do Windows:
+
+```
+mkdir build/linux
+godot --headless --path . --export-release Linux build/linux/ArchiveOfTheDamned.x86_64
+```
+
+O Windows não guarda a permissão de execução. No Linux, antes de abrir: `chmod +x ArchiveOfTheDamned.x86_64`.
+
+## Desempenho
+
+Ajustes > Qualidade: Automática, Alta, Média ou Baixa (`scripts/ui/quality.gd`). Para medir cada tela, sem V-Sync:
+
+```
+godot --audio-driver Dummy --path . -s res://tools/medir.gd -- qualidade=baixa mapa duelo
+```
+
 ## Pastas
 
 | Pasta | Conteúdo |

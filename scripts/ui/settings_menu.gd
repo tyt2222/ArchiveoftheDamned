@@ -17,7 +17,7 @@ const KEY_ACTIONS := [["Confirmar", "ui_accept"], ["Voltar", "ui_cancel"], ["Esq
 		["Cima", "ui_up"], ["Baixo", "ui_down"], ["Ajustes", "ajustes"], ["Tela cheia", "tela_cheia"]]
 const EXTRA_KEYS := {"ajustes": KEY_ESCAPE, "tela_cheia": KEY_F11}
 
-var _values := {"sons": 5, "voz": 5, "musica": 3, "cheia": false, "vsync": true, "tremor": true, "idioma": "", "texto": 0, "contraste": false}
+var _values := {"sons": 5, "voz": 5, "musica": 3, "cheia": false, "vsync": true, "tremor": true, "idioma": "", "texto": 0, "contraste": false, "qualidade": 0, "nivel": -1}
 var _keys := {} # ação -> tecla escolhida pelo jogador (só as que diferem do padrão)
 var _default_keys := {} # ação -> tecla de origem
 var _key_buttons := {} # ação -> botão que mostra a tecla
@@ -38,6 +38,7 @@ var _language_row: Control
 var _language_changed := false
 var _return_focus: Control # o que estava marcado antes de a ficha abrir
 var _sfx: Sfx
+var _quality := Quality.new()
 var _tween: Tween
 
 
@@ -47,7 +48,9 @@ func _ready() -> void:
 	for bus in ["Efeitos", "Voz", "Musica"]:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
+	add_child(_quality)
 	_load()
+	_quality.lowered.connect(func(level: int) -> void: _set_value("nivel", level)) # na próxima vez já começa daí
 	_sfx = Sfx.new()
 	add_child(_sfx)
 	add_child(Ambience.new())
@@ -199,6 +202,8 @@ func _apply(key: String) -> void:
 			text_scale = TEXT_SIZES[clampi(int(value), 0, TEXT_SIZES.size() - 1)][1]
 		"contraste":
 			high_contrast = value
+		"qualidade":
+			_quality.choose(clampi(int(value), 0, Quality.NAMES.size() - 1), int(_values["nivel"]))
 		"idioma":
 			Idioma.use(value if value != "" else Idioma.system())
 
@@ -253,7 +258,7 @@ func _build_menu() -> void:
 	var column := VBoxContainer.new()
 	column.position = Vector2(64, 106)
 	column.size.x = SHEET.x - 128
-	column.add_theme_constant_override("separation", 12)
+	column.add_theme_constant_override("separation", 8)
 	_sheet.add_child(column)
 	_main_column = column
 
@@ -281,6 +286,7 @@ func _build_menu() -> void:
 		if row[0] == "cheia":
 			_full_toggle = toggle
 
+	_add_quality_row(grid)
 	_language_row = _add_language_row(grid)
 
 	var more := HBoxContainer.new()
@@ -306,6 +312,20 @@ func _build_menu() -> void:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.add_theme_font_size_override("font_size", 17)
 	_build_pages()
+
+
+# Voltar ao automático mede de novo, a partir do tipo da placa.
+func _add_quality_row(column: Container) -> void:
+	var button := PaperButton.new("", UiStyle.PAPER, UiStyle.INK, 19)
+	button.focus_mode = Control.FOCUS_ALL
+	button.custom_minimum_size.x = 124
+	button.text = Quality.NAMES[int(_values["qualidade"])]
+	button.pressed.connect(func() -> void:
+		_values["nivel"] = -1
+		_set_value("qualidade", (int(_values["qualidade"]) + 1) % Quality.NAMES.size())
+		button.text = Quality.NAMES[int(_values["qualidade"])]
+		_sfx.play(&"carimbo"))
+	_add_row(column, "Qualidade", button)
 
 
 # Um botão que passa por todos os idiomas, cada um com o próprio nome.

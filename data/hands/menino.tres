@@ -1,15 +1,12 @@
 [gd_resource type="Resource" script_class="HandProfile" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/hand_profile.gd" id="1"]
-[ext_resource type="Texture2D" path="res://art/maos/2d/menino.png" id="2"]
-[ext_resource type="PackedScene" path="res://art/maos/menino3d/menino.glb" id="3"]
 [ext_resource type="JSON" path="res://art/maos/menino3d/juntas.json" id="4"]
 
 [resource]
 script = ExtResource("1")
-model = ExtResource("3")
+model_path = "res://art/maos/menino3d/menino.glb"
 joints_3d = ExtResource("4")
-texture = ExtResource("2")
 arm_base = Vector2(430, 150)
 wrist = Vector2(502, 1060)
 tip = Vector2(531, 1642)

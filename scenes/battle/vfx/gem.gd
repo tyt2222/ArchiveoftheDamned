@@ -55,7 +55,7 @@ func _build_stone() -> void:
 	view.size = Vector2i(pixels, pixels)
 	view.transparent_bg = true
 	view.own_world_3d = true
-	view.msaa_3d = Viewport.MSAA_4X
+	view.msaa_3d = Quality.msaa(Viewport.MSAA_4X)
 	add_child(view)
 	var eye := Camera3D.new()
 	eye.projection = Camera3D.PROJECTION_ORTHOGONAL

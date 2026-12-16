@@ -33,12 +33,14 @@ func _init(face: Texture2D, foil := 0.0) -> void:
 	pivot_offset = CardFace.SIZE / 2
 	_material.shader = SHADER
 	_material.set_shader_parameter("foil", foil)
+	if Quality.level == Quality.LOW: # sem o relevo que acompanha o cursor e as velas
+		_material.set_shader_parameter("relief", 0.0)
 	material = _material
 	_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shadow.show_behind_parent = true
 	add_child(_shadow)
 	# Duas camadas, a de fora um pouco maior e mais fraca, para a borda ficar suave.
-	for layer in [[1.0, 0.30], [1.07, 0.13]]:
+	for layer in ([[1.04, 0.34]] if Quality.level == Quality.LOW else [[1.0, 0.30], [1.07, 0.13]]):
 		var shade := TextureRect.new()
 		shade.texture = face
 		shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

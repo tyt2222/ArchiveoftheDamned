@@ -12,7 +12,7 @@ extends Resource
 @export var rage_text: String
 @export var vault: CardData # terreno só dele, que ninguém consegue trocar
 @export var steals := false # a mão tenta furtar uma carta da mesa; um tapa impede
-@export var backgrounds: Array[Texture2D] = [] # fundos de mesa deste rival, um por duelo
+@export var backgrounds: Array[String] = [] # fundos de mesa deste rival, um por duelo; só o escolhido é carregado
 @export var table_shadow: Color # os três tons que colorem o fundo: sombra, meio e luz
 @export var table_mid: Color
 @export var table_high: Color

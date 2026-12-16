@@ -9,8 +9,6 @@
 [ext_resource type="Resource" path="res://data/cards/husk.tres" id="husk"]
 [ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/hands/desenterrado.tres" id="hand"]
-[ext_resource type="Texture2D" path="res://art/fundo/rivais/excavated_soil_wall.jpg" id="bg0"]
-[ext_resource type="Texture2D" path="res://art/fundo/rivais/mossy_rock.jpg" id="bg2"]
 
 [resource]
 script = ExtResource("1")
@@ -18,7 +16,7 @@ title = "O Desenterrado"
 ai = &"desenterrado"
 rule = &"trancada"
 rule_text = "A Gaveta III está trancada para os dois."
-backgrounds = [ExtResource("bg0"), ExtResource("bg2")]
+backgrounds = ["res://art/fundo/rivais/excavated_soil_wall.jpg", "res://art/fundo/rivais/mossy_rock.jpg"]
 table_shadow = Color(0.035, 0.09, 0.1, 1)
 table_mid = Color(0.17, 0.39, 0.41, 1)
 table_high = Color(0.68, 0.75, 0.62, 1)

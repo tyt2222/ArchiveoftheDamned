@@ -26,6 +26,8 @@ var _time := 0.0
 var _at := 0.0
 var _goal := 0.0
 var _pace := 7.0
+var _shadows := true
+var _power := 0.4 # força de cada vela por unidade de altura
 
 
 func _init(sheet: MapSheet) -> void:
@@ -54,7 +56,22 @@ func _init(sheet: MapSheet) -> void:
 
 
 func _ready() -> void:
+	fit_quality()
+
+
+# Cada vela com sombra é uma passada a mais na mesa inteira. Abaixo da qualidade alta elas iluminam todas juntas, com a luz
+# acertada para a folha ficar do mesmo tom.
+func fit_quality() -> void:
 	camera.make_current()
+	_shadows = Quality.level == Quality.HIGH
+	_power = 0.4 if _shadows else 0.88
+	camera.environment.ambient_light_color = Color(0.75, 0.66, 0.62) if _shadows else Color(0.75, 0.6, 0.48)
+	camera.environment.ambient_light_energy = 0.3 if _shadows else 0.35
+	for i in _lights.size():
+		_lights[i].shadow_enabled = _shadows
+		_lights[i].light_color = Color(1.0, 0.83, 0.66) if _shadows else Color(1.0, 0.68, 0.444)
+		_lights[i].omni_attenuation = 1.15 if _shadows else 0.69
+		_lights[i].position = _homes[i]
 
 
 # ---- a câmera ----
@@ -82,7 +99,8 @@ func _limit(at: float) -> float:
 
 # Onde um ponto da folha aparece na tela.
 func to_screen(spot: Vector2) -> Vector2:
-	return camera.unproject_position(Vector3(spot.x / UNIT - _half.x, 0.05, spot.y / UNIT - _half.y))
+	var at := camera.unproject_position(Vector3(spot.x / UNIT - _half.x, 0.05, spot.y / UNIT - _half.y))
+	return at * Vector2(1280, 720) / get_viewport().get_visible_rect().size # a mesa pode estar numa imagem menor
 
 
 func _process(delta: float) -> void:
@@ -91,7 +109,9 @@ func _process(delta: float) -> void:
 	camera.look_at_from_position(EYE + Vector3(0, 0, _at), AIM + Vector3(0, 0, _at))
 	for i in _lights.size():
 		var beat := i * 17.3
-		_lights[i].light_energy = 0.4 * CANDLES[i][2] * (1.0 + sin(_time * 7.3 + beat) * 0.05 + sin(_time * 12.7 + beat * 2.0) * 0.035 + sin(_time * 2.1 + beat) * 0.05)
+		_lights[i].light_energy = _power * CANDLES[i][2] * (1.0 + sin(_time * 7.3 + beat) * 0.05 + sin(_time * 12.7 + beat * 2.0) * 0.035 + sin(_time * 2.1 + beat) * 0.05)
+		if not _shadows:
+			continue
 		_lights[i].position = _homes[i] + Vector3(sin(_time * 3.1 + beat), 0, cos(_time * 2.3 + beat)) * 0.07
 
 

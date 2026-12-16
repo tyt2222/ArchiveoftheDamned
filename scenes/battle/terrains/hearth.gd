@@ -38,6 +38,7 @@ func _init(area: Rect2, origin: Vector2) -> void:
 	_air.draw.connect(_draw_sparks)
 	add_child(_air)
 	add_child(_ambient)
+	TerrainPicture.new(self)
 
 
 # Um golpe atiça o fogo: as chamas sobem e saltam faíscas do ponto atingido.

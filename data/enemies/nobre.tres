@@ -11,8 +11,6 @@
 [ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/hands/nobre.tres" id="hand"]
 [ext_resource type="Resource" path="res://data/hands/nobre_esquerda.tres" id="hand2"]
-[ext_resource type="Texture2D" path="res://art/fundo/rivais/velour_velvet.jpg" id="bg0"]
-[ext_resource type="Texture2D" path="res://art/fundo/rivais/floral_jacquard.jpg" id="bg1"]
 
 [resource]
 script = ExtResource("1")
@@ -21,7 +19,7 @@ ai = &"nobre"
 rule = &""
 rule_text = "Na sala dela, as suas cartas viram ouro."
 vault = ExtResource("tesouro")
-backgrounds = [ExtResource("bg0"), ExtResource("bg1")]
+backgrounds = ["res://art/fundo/rivais/velour_velvet.jpg", "res://art/fundo/rivais/floral_jacquard.jpg"]
 table_shadow = Color(0.08, 0.035, 0.025, 1)
 table_mid = Color(0.36, 0.19, 0.12, 1)
 table_high = Color(0.83, 0.62, 0.34, 1)

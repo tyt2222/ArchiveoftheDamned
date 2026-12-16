@@ -5,7 +5,12 @@ extends Resource
 @export_group("Arte")
 @export var texture: Texture2D
 @export var pointing: Texture2D # opcional, no mesmo enquadramento
-@export var model: PackedScene # mão 3D (opcional): com ela, o duelo usa a HandRig3D
+@export_file("*.glb") var model_path := "" # mão 3D (opcional): com ela, o duelo usa a HandRig3D
+var model: PackedScene: # só entra na memória quando alguém pede: o mapa lê o nome do rival sem carregar a mão dele
+	get:
+		if model == null and model_path != "":
+			model = load(model_path)
+		return model
 @export var joints_3d: JSON # as juntas do modelo, de tools/maos/editor_mao.gd
 @export var model_scale := 1.0 # 3D: tamanho em relação ao padrão, só para casos especiais (criança, mulher, brutamontes)
 @export var accessories: Array = [] # 3D: anéis e outros enfeites presos a um dedo: {"name": "anel_ouro", "finger": &"anelar"}; as posições vêm do acessorios.json da mão

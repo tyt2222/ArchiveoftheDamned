@@ -233,7 +233,7 @@ func _dress_table() -> void:
 	if enemy.backgrounds.is_empty():
 		return
 	var pick := posmod(hash(Vector2i(RunState.map_seed, RunState.node)), enemy.backgrounds.size())
-	_table.texture = enemy.backgrounds[pick]
+	_table.texture = load(enemy.backgrounds[pick])
 	_table.material = Mood.rival_grade(enemy)
 
 

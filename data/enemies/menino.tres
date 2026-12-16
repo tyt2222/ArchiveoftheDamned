@@ -9,14 +9,12 @@
 [ext_resource type="Resource" path="res://data/cards/husk.tres" id="husk"]
 [ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/hands/menino.tres" id="hand"]
-[ext_resource type="Texture2D" path="res://art/fundo/rivais/gingham_check.jpg" id="bg0"]
-[ext_resource type="Texture2D" path="res://art/fundo/rivais/curly_teddy_checkered.jpg" id="bg1"]
 
 [resource]
 script = ExtResource("1")
 title = "O Menino"
 ai = &"menino"
-backgrounds = [ExtResource("bg0"), ExtResource("bg1")]
+backgrounds = ["res://art/fundo/rivais/gingham_check.jpg", "res://art/fundo/rivais/curly_teddy_checkered.jpg"]
 table_shadow = Color(0.09, 0.05, 0.027, 1)
 table_mid = Color(0.42, 0.25, 0.15, 1)
 table_high = Color(0.8, 0.58, 0.36, 1)

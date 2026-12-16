@@ -4,10 +4,11 @@ shader_type canvas_item;
 uniform float radius = 16.0;
 uniform float strength = 0.82;
 uniform vec2 shift = vec2(0.0);
+uniform float sharp = 1.0; // a imagem da mão pode ter menos pontos (Quality) e aparecer mais ampliada
 uniform float arm_fade = 0.0; // fração do alto da imagem, onde o braço é cortado, em que a sombra some
 
 void vertex() {
-	VERTEX += shift;
+	VERTEX += shift * sharp;
 }
 
 void fragment() {

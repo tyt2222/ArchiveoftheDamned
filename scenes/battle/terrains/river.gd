@@ -40,6 +40,7 @@ func _init(area: Rect2, origin: Vector2) -> void:
 	_falling.draw.connect(_draw_falling)
 	add_child(_falling)
 	add_child(_ambient)
+	TerrainPicture.new(self)
 
 
 # Uma gota (ou um respingo, com força maior) no ponto da tela.

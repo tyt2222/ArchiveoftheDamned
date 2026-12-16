@@ -4,7 +4,8 @@ extends SubViewport
 # O que está desenhado na folha do mapa, só a tinta, o fio e os lacres; o papel é a textura da mesa 3D (MapTable).
 # O caminho começa embaixo e sobe até o último rival. Cada combate é a marca da mão de alguém.
 const SIZE := Vector2(1800, 3400)
-const SHARPNESS := 0.75 # a folha é vista de longe: a imagem pode ser menor que o desenho
+const SHARPNESS := [0.5, 0.65, 0.75] # a folha é vista de longe: a imagem pode ser menor que o desenho; um valor por qualidade
+const BREATH_EVERY := 1.0 / 30.0 # parada, a folha só respira: não precisa ser refeita a cada quadro
 const START := Vector2(900, 3210)
 const ROW_GAP := 400.0
 const COL_GAP := 325.0
@@ -41,19 +42,28 @@ var _ahead := {} # salas a que ainda dá para chegar
 var _swell: Array = [] # quanto cada carimbo cresceu com o mouse em cima
 var _hovered := -1
 var _time := 0.0
+var _rivals := {} # número do rival -> EnemyData, para não ler do disco de novo
+var _wait := 0.0
+var _running := false # o fio está andando
+var _fresh := 3 # quadros que ainda pedem um desenho novo
 
 
 func _init() -> void:
-	size = Vector2i(SIZE * SHARPNESS)
 	size_2d_override = Vector2i(SIZE)
 	size_2d_override_stretch = true
 	transparent_bg = true
 	disable_3d = true
-	render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	fit_quality()
 	canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
+func fit_quality() -> void:
+	size = Vector2i(SIZE * (SHARPNESS[Quality.level] as float))
+	_fresh = 3
+
+
 func _ready() -> void:
+	add_to_group(Quality.GROUP)
 	for room in RunState.map:
 		_spots.append(_spot_of(room))
 	for layer: Control in [_trails, _labels]:
@@ -101,6 +111,7 @@ func _random(salt: int) -> RandomNumberGenerator:
 
 # Redesenha tudo conforme o que já foi vencido.
 func refresh() -> void:
+	_fresh = 3
 	_open = RunState.available()
 	_ahead.clear()
 	for id in _open:
@@ -171,10 +182,20 @@ func hover(id: int) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_wait -= delta
+	var breathes := Quality.level != Quality.LOW
+	var moving := _running or _fresh > 0
 	for id in _open:
 		# As salas ao alcance respiram devagar; a do mouse cresce.
-		_swell[id] = move_toward(_swell[id], 1.0 if id == _hovered else 0.0, delta * 7.0)
-		_stamps[id].scale = Vector2.ONE * _sizes[id] * (1.0 + 0.025 * sin(_time * 2.6 + id) + 0.13 * _swell[id])
+		var swell := move_toward(_swell[id], 1.0 if id == _hovered else 0.0, delta * 7.0)
+		moving = moving or swell != _swell[id]
+		_swell[id] = swell
+		_stamps[id].scale = Vector2.ONE * _sizes[id] * (1.0 + (0.025 * sin(_time * 2.6 + id) if breathes else 0.0) + 0.13 * swell)
+	if not moving and (not breathes or _wait > 0.0):
+		return
+	_fresh = maxi(_fresh - 1, 0)
+	_wait = BREATH_EVERY
+	render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 # ---- caminhos ----
@@ -242,12 +263,19 @@ func _draw_labels() -> void:
 		_labels.draw_string(font, _spots[id] + Vector2(-COL_GAP / 2, drop + 14.0), text, HORIZONTAL_ALIGNMENT_CENTER, COL_GAP, fit, Color(INK, 0.92))
 
 
+func rival_of(room: Dictionary) -> EnemyData:
+	var number: int = room["enemy"]
+	if not _rivals.has(number):
+		_rivals[number] = load(RunState.ENEMIES[number])
+	return _rivals[number]
+
+
 # Um rival conhecido tem nome; os outros são só um combate.
-static func title(id: int) -> String:
+func title(id: int) -> String:
 	var room: Dictionary = RunState.map[id]
 	var kind: int = room["kind"]
 	if kind == MapGen.Kind.FIGHT or kind == MapGen.Kind.HARD or kind == MapGen.Kind.BOSS:
-		var rival: EnemyData = load(RunState.ENEMIES[room["enemy"]])
+		var rival := rival_of(room)
 		if RunState.knows(rival):
 			return Idioma.t(rival.title)
 	return Idioma.t(MapGen.KIND_NAMES[kind])
@@ -258,6 +286,7 @@ static func title(id: int) -> String:
 
 # O fio corre da última sala até a escolhida e o lacre a prende.
 func advance(from: int, to: int, sfx: Sfx) -> void:
+	_running = true
 	create_tween().tween_property(_labels, "modulate:a", 0.0, 0.2) # os nomes saem da frente do fio
 	var lines := _lay_thread(spot(from), spot(to), 0.0)
 	var run := create_tween()
@@ -271,6 +300,8 @@ func advance(from: int, to: int, sfx: Sfx) -> void:
 	press.tween_property(seal, "scale", rest, 0.16)
 	press.tween_property(seal, "modulate:a", 1.0, 0.1)
 	await press.finished
+	_running = false
+	_fresh = 3
 	sfx.play(&"carimbo")
 
 

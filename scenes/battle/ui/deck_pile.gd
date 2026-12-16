@@ -36,10 +36,12 @@ var top_spot := Vector2.ZERO
 var top_turn := 0.0
 var _time := 0.0
 var _shake := 0.0
+var _wait := 0.0
 var _jewel: CardSprite # a carta do topo, quando tem pedra
 var _stage: TableStage # na mesa 3D as folhas são pedaços 3D, não desenho
 var _stack := Node3D.new()
 var _built := ""
+var _styles := {} # [cor, borda] -> a moldura de uma folha
 const SHEET := 1.1 # espessura de uma folha na mesa 3D, em pixels
 
 
@@ -164,16 +166,24 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	_shake = maxf(_shake - delta * 2.5, 0.0)
+	# Só chamando, o brilho pulsa devagar: refazer a pilha toda a cada quadro não muda o que se vê.
+	_wait -= delta
+	if _shake <= 0.0 and _wait > 0.0:
+		return
+	_wait = 1.0 / 24.0
 	queue_redraw()
 
 
 func _card(rect: Rect2, color: Color, border := 2) -> void:
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.border_color = EDGE
-	style.set_border_width_all(border)
-	style.set_corner_radius_all(9)
-	draw_style_box(style, rect)
+	var key := [color, border]
+	if not _styles.has(key):
+		var style := StyleBoxFlat.new()
+		style.bg_color = color
+		style.border_color = EDGE
+		style.set_border_width_all(border)
+		style.set_corner_radius_all(9)
+		_styles[key] = style
+	draw_style_box(_styles[key], rect)
 
 
 func _draw() -> void:

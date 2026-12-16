@@ -41,6 +41,8 @@ A história além disso ainda será escrita.
 O jogo abre na tela de título: fichas de arquivo (Continuar, Nova run, Tutorial, Ajustes, Créditos, Sair). Todos os menus
 aceitam setas e Enter; Esc fecha. A ficha de ajustes permite abandonar a run, trocar as teclas (Controles), mudar o tamanho do texto, o alto contraste e escrever o nome da emoção nas cartas (Acessibilidade), e ver as conquistas.
 
+**Qualidade:** na Automática o jogo começa pelo tipo da placa de vídeo e desce um degrau sozinho se os quadros ficarem lentos por alguns segundos (`scripts/ui/quality.gd`); o nível achado fica gravado. A Alta é o visual completo. A Média tira as sombras das velas do mapa e desenha os terrenos numa imagem menor. A Baixa também tira o filtro de papel da tela, o relevo das cartas e as bordas suaves, e limita o duelo a 1280x720 e 60 quadros. Elemento novo que pese deve respeitar `Quality.level` e, se mudar ao vivo, entrar no grupo `Quality.GROUP`. Desenho parado com muitos traços vai num `Still`.
+
 **Controle:** o analógico esquerdo move o cursor (o direito, mais devagar), A clica, X é o clique direito, B volta, Start abre os ajustes e o direcional anda pelos menus (`scripts/ui/gamepad_cursor.gd`). **Conquistas:** `scripts/run/achievements.gd`, gravadas em `user://conquistas.cfg`: uma por rival derrotado, uma para os Estranhos e duas reservadas para os finais (`Achievements.unlock("final_pena")` etc.). Se a extensão GodotSteam estiver presente, o mesmo id é enviado à Steam; nuvem e página de loja dependem da conta do Steamworks e ficam fora do jogo. A run é gravada em `user://run.save` ao
 vencer uma sala, ao comprar na loja e quando a carta do Quill rasga. Fechar no meio de um duelo volta para o mapa.
 

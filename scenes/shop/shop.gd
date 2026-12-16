@@ -54,6 +54,7 @@ var _message := ""
 var _trade: PaperButton
 var _leave: PaperButton
 var _cover: ColorRect
+var _shown: Array = [] # o que _draw mostrou da última vez
 
 
 func _ready() -> void:
@@ -223,7 +224,11 @@ func _process(delta: float) -> void:
 		hand.position = hand.position.lerp(_hand_goal[side] + idle, 1.0 - exp(-delta * 7.0))
 		hand.rotation = sin(_time * 0.7 + side * 1.7) * 0.015
 	_check_balance()
-	queue_redraw()
+	# Etiquetas, bandeja e recado só são refeitos quando algum deles muda.
+	var now := [_message, _tray_available(), _on_left, _offers.map(func(offer: Dictionary) -> bool: return offer["sold"]), Settings.text_scale]
+	if now != _shown:
+		_shown = now
+		queue_redraw()
 
 
 func _left_weight() -> int:

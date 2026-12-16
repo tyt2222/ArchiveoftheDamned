@@ -2,6 +2,8 @@ extends CanvasLayer
 
 # Autoload "FinalLook": passa o mesmo acabamento por cima do jogo inteiro, menus incluídos.
 const SHADER := preload("res://scripts/table/final_look.gdshader")
+const LIGHT := preload("res://scripts/table/final_look_light.gdshader") # qualidade baixa
+const PAPER := preload("res://scripts/table/paper_grain.gdshader")
 # Teste de estilos: F5, F6 e F7 ligam um estilo de pixel art (apertar a mesma tecla de novo desliga); F8 volta ao normal.
 const PIXEL := preload("res://scripts/table/pixel_look.gdshader")
 const MODES := [
@@ -21,6 +23,7 @@ const HIGH := {"ink": 0.5, "blotch": 0.0, "grain": 0.0, "vignette": 0.0, "muted"
 
 var _high := false
 var _glass: ColorRect
+var _paper := SubViewport.new() # o grão do papel, do tamanho da janela, desenhado uma vez
 var _mode := 0
 var _caption: Label
 var _veil: ColorRect # o filtro de pixel, pendurado no meio do desenho do duelo
@@ -38,6 +41,9 @@ func _ready() -> void:
 	glass.material = material
 	add_child(glass)
 	_glass = glass
+	_build_paper()
+	add_to_group(Quality.GROUP)
+	fit_quality()
 	_caption = Label.new()
 	_caption.position = Vector2(24, 20)
 	_caption.add_theme_font_size_override("font_size", 28)
@@ -46,6 +52,31 @@ func _ready() -> void:
 	_caption.add_theme_constant_override("outline_size", 8)
 	_caption.modulate.a = 0.0
 	add_child(_caption)
+
+
+func _build_paper() -> void:
+	_paper.disable_3d = true
+	_paper.gui_disable_input = true
+	var grain := ColorRect.new()
+	grain.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var material := ShaderMaterial.new()
+	material.shader = PAPER
+	grain.material = material
+	_paper.add_child(grain)
+	add_child(_paper)
+	(_glass.material as ShaderMaterial).set_shader_parameter("paper_grain", _paper.get_texture())
+	get_window().size_changed.connect(_draw_paper)
+	_draw_paper()
+
+
+func _draw_paper() -> void:
+	_paper.size = get_window().size.max(Vector2i.ONE * 2)
+	_paper.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+# Na qualidade baixa a tela não é lida de volta. O alto contraste depende dessa leitura, então a mantém.
+func fit_quality() -> void:
+	(_glass.material as ShaderMaterial).shader = LIGHT if Quality.level == Quality.LOW and not Settings.high_contrast else SHADER
 
 
 func _input(event: InputEvent) -> void:
@@ -64,6 +95,7 @@ func _apply_contrast() -> void:
 	if Settings.high_contrast == _high:
 		return
 	_high = Settings.high_contrast
+	fit_quality()
 	var material := _glass.material as ShaderMaterial
 	for key in HIGH:
 		material.set_shader_parameter(key, HIGH[key] if _high else null)
