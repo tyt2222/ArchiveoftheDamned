@@ -27,13 +27,13 @@ static func of_summon(battle: BattleManager, card: CardData, lane: int) -> Dicti
 			else:
 				lines.append([Idioma.t("Estrondo: %d em %s") % [effect.amount, Idioma.t(foe.data.title)], GOOD])
 		elif effect is EffectBurn:
-			lines.append([Idioma.t("O rival esquece %d") % effect.amount, GOOD])
+			lines.append([Idioma.t("%d de dano na mão do rival") % effect.amount, GOOD])
 		elif effect is EffectDraw:
 			lines.append([Idioma.t("Você compra %d") % effect.amount, GOOD])
 		elif effect is EffectComfort:
 			lines.append([Idioma.t("Cura as suas outras em %d") % effect.amount, GOOD])
 		elif effect is EffectRain:
-			lines.append([Idioma.t("Todo turno o rival esquece %d") % effect.amount, GOOD])
+			lines.append([Idioma.t("Todo turno, %d de dano na mão do rival") % effect.amount, GOOD])
 
 	if card.atk <= 0:
 		lines.append(["Ela não ataca", NEUTRAL])
@@ -67,7 +67,7 @@ static func of_terrain(battle: BattleManager, card: CardData) -> Dictionary:
 static func of_attack(battle: BattleManager, lane: int, target: int) -> Dictionary:
 	var mine := battle.board.get_creature(BattleManager.PLAYER, lane)
 	if target == BattleManager.DIRECT:
-		return {"lines": [[Idioma.t("Apaga %d do monte rival") % battle.direct_hit(mine.data), GOOD]], "kills": false, "dies": false}
+		return {"lines": [[Idioma.t("Fere a mão do rival: %d de dano") % battle.direct_hit(mine.data), GOOD]], "kills": false, "dies": false}
 	var foe := battle.board.get_creature(BattleManager.ENEMY, target)
 	if foe.face_down:
 		return {"lines": [["Carta virada: desconhecida", NEUTRAL]], "kills": false, "dies": false}
@@ -81,7 +81,7 @@ static func of_attack(battle: BattleManager, lane: int, target: int) -> Dictiona
 		lines.append([Idioma.t("Causa %d em %s (fica com %d)") % [damage, Idioma.t(foe.data.title), foe.hp - damage], NEUTRAL])
 	var open := foe.position == Creature.Position.ATAQUE
 	if kills and damage > foe.hp and (open or BattleManager.pierces(mine.data)):
-		lines.append([Idioma.t("O rival esquece %d") % (damage - foe.hp), GOOD])
+		lines.append([Idioma.t("%d de dano na mão do rival") % (damage - foe.hp), GOOD])
 	if not open:
 		lines.append(["Em defesa: não revida", NEUTRAL])
 	else:

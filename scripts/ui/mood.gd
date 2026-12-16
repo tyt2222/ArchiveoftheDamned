@@ -6,7 +6,6 @@ extends RefCounted
 const GRADE := preload("res://scripts/table/table_grade.gdshader")
 const PRESETS := {
 	&"duelo": {"shadow": Color("170e08"), "mid": Color("5c3b25"), "high": Color("c8945e"), "ambient": Color(1.06, 0.95, 0.86), "lamp": Color(1.0, 0.66, 0.45)},
-	&"mapa": {"shadow": Color("120d0a"), "mid": Color("4b3728"), "high": Color("b89a72"), "ambient": Color(1.02, 0.96, 0.9), "lamp": Color(1.0, 0.72, 0.5)},
 	&"loja": {"shadow": Color("191007"), "mid": Color("664523"), "high": Color("d8a864"), "ambient": Color(1.08, 0.97, 0.82), "lamp": Color(1.0, 0.72, 0.45)},
 	&"menu": {"shadow": Color("110a07"), "mid": Color("412a1b"), "high": Color("a87c54"), "ambient": Color(1.05, 0.95, 0.88), "lamp": Color(1.0, 0.72, 0.52)},
 }
@@ -37,7 +36,7 @@ static func light(table_light: TableLight, kind: StringName) -> void:
 	table_light.set_mood(PRESETS[kind]["ambient"], PRESETS[kind]["lamp"])
 
 
-# O fundo, por trás de uma cena que desenha o resto por cima (mapa, loja).
+# O fundo, por trás de uma cena que desenha o resto por cima (a loja).
 static func backdrop(texture: Texture2D, kind: StringName, low := 0.04, high := 0.22) -> TextureRect:
 	var back := TextureRect.new()
 	back.texture = texture

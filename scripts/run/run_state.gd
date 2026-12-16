@@ -13,7 +13,6 @@ const UNLOCKS := {
 	"gatuno": ["gazua", "maoleve", "sombra", "bolso", "ratoeira", "gato"],
 	"faminto": ["fartura", "banquete", "osso", "dentada", "barriga", "sobra"],
 	"desenterrado": ["cova", "raiz", "lapide", "pa", "muralha", "coveiro"],
-	"mercenaria": ["contrato", "municao", "canocurto", "gatilho", "atirador", "escudo"],
 	"nobre": ["subdito", "herdeiro", "estatua", "cetro", "brinde", "armadura"],
 	"marionetista": ["carretel", "cordel", "ventriloquo"],
 }
@@ -36,7 +35,8 @@ const GEM_TEXTS := {
 const ENDLESS_FRAGMENTS := 6 # o que se ganha ao descer mais uma volta
 const SAVE_FILE := "user://run.save"
 # O que vai para o arquivo além do baralho.
-const SAVED := ["active", "map_seed", "node", "cleared", "fragments", "defeated", "sold", "quill", "quill_torn", "quill_pos", "quill_turn", "candle_spots", "known_rules", "gems", "gem_spots", "loop"]
+const QUILL_SPOT := Vector2(1040, 150) # onde a carta do Quill fica no duelo, acima da sua mão
+const SAVED := ["active", "map_seed", "node", "cleared", "fragments", "defeated", "sold", "quill", "quill_torn", "quill_pos", "quill_turn", "candle_spots", "known_rules", "gems", "gem_spots", "loop", "trail"]
 # Ele acorda com 5 lembranças, duas cópias de cada, e só 10 buracos: menos Husks a cada compra.
 const STARTER := {
 	"rust": 2, "wick": 2, "slump": 2,
@@ -48,7 +48,6 @@ const ENEMIES := [
 	"res://data/enemies/faminto.tres",
 	"res://data/enemies/desenterrado.tres",
 	"res://data/enemies/nobre.tres",
-	"res://data/enemies/mercenaria.tres",
 	"res://data/enemies/generico.tres",
 	"res://data/enemies/marionetista.tres",
 ]
@@ -57,7 +56,14 @@ var deck: Array = []
 var map: Array = []
 var map_seed := 0
 var node := -1 # sala em jogo
-var cleared := -1 # última sala vencida; -1 é o começo
+var cleared := -1: # última sala vencida; -1 é o começo
+	set(value):
+		cleared = value
+		if value < 0:
+			trail = []
+		elif not trail.has(value):
+			trail.append(value)
+var trail: Array = [] # as salas vencidas, em ordem: o caminho feito no mapa
 var fragments := 0 # a moeda: cacos de lembrança que caem dos rivais
 var defeated := 0 # rivais vencidos nesta run
 var loop := 0 # voltas do modo infinito; 0 é a descida normal
@@ -65,7 +71,7 @@ var sold: Dictionary = {} # sala do mercador -> ids já comprados
 # A carta do Quill: toda run começa com ela; rasgada, só volta na próxima.
 var quill := false
 var quill_torn := false
-var quill_pos := Vector2(1130, 470)
+var quill_pos := QUILL_SPOT
 var quill_turn := -0.12
 var candle_spots: Array = [] # onde o jogador deixou as velas; vazio = lugar de origem
 var known_rules: Array = [] # habilidades de rival já vistas; vale para as próximas runs
@@ -96,7 +102,7 @@ func new_run(seed_value := -1) -> void:
 	gem_spots = {}
 	quill = true
 	quill_torn = false
-	quill_pos = Vector2(1130, 470)
+	quill_pos = QUILL_SPOT
 	quill_turn = -0.12
 	active = true
 	deck = []
@@ -227,10 +233,22 @@ func load_run() -> bool:
 	if cards.is_empty():
 		return false
 	deck = cards
+	trail = []
 	for key in SAVED:
 		set(key, file.get_value("run", key, get(key)))
 	map = MapGen.generate(map_seed)
+	_complete_trail()
 	return true
+
+
+# Runs gravadas antes de o caminho ser guardado: refaz um que leve até a última sala vencida.
+func _complete_trail() -> void:
+	if cleared < 0 or cleared >= map.size() or trail.size() > int(map[cleared]["row"]):
+		return
+	trail = [cleared]
+	while int(map[trail[0]]["row"]) > 0:
+		var before: Array = map.filter(func(past: Dictionary) -> bool: return past["next"].has(trail[0]))
+		trail.push_front(before[0]["id"])
 
 
 # Resumo para o menu e para as fichas de fim de duelo.

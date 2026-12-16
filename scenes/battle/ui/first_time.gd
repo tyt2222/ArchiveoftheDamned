@@ -5,16 +5,18 @@ extends HintNote
 # somem sozinhos ou com um clique em cima. O que já foi visto fica em user://dicas.cfg.
 const SECONDS := 9.0
 const PAUSE := 1.2 # respiro entre um aviso e o próximo
-const SPOT := Vector2(24, 290) # à esquerda, longe da mão e das cartas
+const SPOT := Vector2(24, 346) # à esquerda, longe da mão e das cartas
 const TIPS := {
 	&"comprar": ["Comprar", "Seu turno começa puxando uma carta: clique no seu monte."],
+	&"vida": ["A mão", "A mão é a sua vida. Cada dedo aguenta 3 de dano, e com os cinco fechados você perde."],
+	&"oferta": ["Fechar um dedo", "Faltou vela? Uma vez por turno, clique na sua mão: você perde um dedo e acende as velas ou compra 2 cartas."],
 	&"costas": ["De costas", "Uma carta virada do rival: ninguém sabe o que é. Atacá-la a revela, e ela apanha como se estivesse em defesa."],
 	&"terreno": ["Terreno", "Ali fica o terreno: só cabe um, e vale para os dois lados."],
 	&"magia": ["Magia", "Magia: solte a carta no lugar aceso. Ela age na hora e some."],
 	&"armadilha": ["Armadilha", "Armadilha: fica escondida atrás do seu baralho até uma carta do rival atacar."],
 	&"evolucao": ["Evolução", "Sobreviver 2 turnos ou derrubar alguém evolui a carta: ela fica mais forte."],
 	&"mao": ["Mão cheia", "Mão cheia. Arquive um Husk para abrir espaço e ainda acender uma vela."],
-	&"baralho": ["Cuidado", "Seu monte está acabando. Ponha cartas em defesa e derrube quem ataca antes que ele chegue ao fim."],
+	&"baralho": ["Cuidado", "Sua mão está se fechando. Ponha cartas em defesa para protegê-la."],
 	&"encerrar": ["Encerrar", "Sem mais jogadas? Aperte Encerrar turno, embaixo à direita."],
 }
 
@@ -87,8 +89,11 @@ func _due(battle: BattleManager) -> Array:
 	var due: Array = []
 	if hand.size() >= BattleManager.MAX_HAND and battle.pending_draw > 0:
 		due.append(&"mao")
-	if battle.decks[me].size() <= 5:
+	due.append(&"vida")
+	if battle.fingers(me) <= BattleManager.RAGE_FINGERS:
 		due.append(&"baralho")
+	if battle.can_offer() and hand.any(func(card: CardData) -> bool: return card.cost > battle.essence[me]):
+		due.append(&"oferta")
 	for lane in Board.LANES:
 		var creature := battle.board.get_creature(BattleManager.ENEMY, lane)
 		if creature != null and creature.face_down:

@@ -139,7 +139,7 @@ func _hand_casts(move: Dictionary) -> void:
 func _hand_places(center: Vector2) -> void:
 	var manner: StringName = b._enemy_hand.profile.style
 	b._enemy_target = b.HAND_TOP
-	await b._hand_pause(0.3 if manner == &"mercenaria" else 0.55)
+	await b._hand_pause(0.55)
 	b._enemy_hand.gripping = true
 	b._sfx.play(&"pegar")
 	_carry_card()
@@ -153,9 +153,6 @@ func _hand_places(center: Vector2) -> void:
 		&"gatuno": # rente à mesa, sem parar: nem dá para ver
 			b._enemy_target = _reach_for(center) + Vector2(-4, -18)
 			await b._hand_pause(0.3)
-		&"mercenaria": # linha reta e seca
-			b._enemy_target = _reach_for(center) + Vector2(0, -12)
-			await b._hand_pause(0.18)
 		&"nobre": # ergue a carta, mostra, e só então a deixa pousar
 			b._enemy_target = _reach_for(center) + Vector2(-10, -95)
 			await b._hand_pause(0.7)
@@ -175,7 +172,7 @@ func _hand_places(center: Vector2) -> void:
 			b._enemy_target = _reach_for(center) + Vector2(-10, -55)
 			await b._hand_pause(0.5)
 	b._enemy_target = _reach_for(center)
-	await b._hand_pause(0.1 if manner == &"mercenaria" else 0.2)
+	await b._hand_pause(0.2)
 	b._enemy_hand.slap()
 	b.effect_player._shake(3.0 * b._enemy_hand.profile.slap_force * (2.2 if manner == &"faminto" else 1.0))
 	b._enemy_hand.gripping = false
@@ -183,8 +180,6 @@ func _hand_places(center: Vector2) -> void:
 	b._carried = null
 	b._rival_hand = maxi(b._rival_hand - 1, 0) # só cai quando a carta bate na mesa
 	match manner:
-		&"mercenaria":
-			b._sfx.play(&"mesa", 0.04)
 		&"desenterrado":
 			b._sfx.play(&"baixar")
 			b._sfx.play(&"caco", 0.2)
@@ -218,7 +213,7 @@ func _settle_card(card: CardSprite) -> void:
 			scrape.tween_property(card, "rotation", turn + randf_range(-0.05, 0.05), 0.5)
 		&"gatuno":
 			kick = Vector2(0.08, 0.0)
-		_: # Nobre e Mercenária: a carta assenta sem balançar
+		_: # Nobre: a carta assenta sem balançar
 			return
 	card.look = kick
 	b.create_tween().tween_property(card, "look", Vector2.ZERO, 0.55).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
@@ -228,7 +223,7 @@ func _settle_card(card: CardSprite) -> void:
 func _try_theft() -> void:
 	if not b.enemy.steals or b.battle.is_over():
 		return
-	_theft_wait -= 1
+	_theft_wait -= 1 if b.battle.fingers(BattleManager.ENEMY) > BattleManager.RAGE_FINGERS else 2 # com raiva, furta mais
 	if _theft_wait > 0:
 		return
 	var lanes: Array = []
@@ -302,125 +297,3 @@ func _hand_travel(goal: Vector2, seconds: float) -> void:
 		if not b.get_tree().paused:
 			done = minf(done + b.get_process_delta_time() / seconds, 1.0)
 			b._enemy_target = start.lerp(goal, smoothstep(0.0, 1.0, done))
-
-
-# A mão sai da tela, volta com a arma (a troca de imagem acontece fora da vista) e atira.
-# Devolve a boca do cano, de onde o tiro parte.
-func _draw_gun(goal: Vector2) -> Vector2:
-	b._enemy_target = b.HAND_TOP
-	await b.get_tree().create_timer(0.7, false).timeout
-	b._enemy_hand.z_index = 7 # por cima do balão de fala
-	b._point_target = goal
-	await b.get_tree().create_timer(0.8, false).timeout
-	var profile := b._enemy_hand.profile
-	var muzzle := b._enemy_hand.to_global(profile.point_tip - profile.tip)
-	var aim := Vector2.DOWN.rotated(b._enemy_hand.rotation)
-	b._sfx.play(&"tiro", 0.04)
-	b.effect_player._shake(9.0)
-	_muzzle_flash(muzzle, aim)
-	b._hand_velocity -= aim * 520.0 # o coice
-	return muzzle
-
-
-# Guarda a arma: a mão sai com ela e só volta ao lugar depois de trocada, fora da tela.
-func _holster_gun() -> void:
-	await b.get_tree().create_timer(0.35, false).timeout
-	b._point_target = Vector2.INF
-	b._gun_leaving = true
-	b._enemy_target = b.HAND_TOP
-	await b.get_tree().create_timer(0.8, false).timeout
-	b._gun_leaving = false
-	b._enemy_hand.z_index = 1
-	b._enemy_target = b.ENEMY_REST
-
-
-# Clarão, faíscas, fumaça e a cápsula vazia que cai na mesa.
-func _muzzle_flash(at: Vector2, aim: Vector2) -> void:
-	var glow := Polygon2D.new()
-	var star := PackedVector2Array()
-	for i in 16:
-		star.append(Vector2(0, 1).rotated(TAU * i / 16.0) * (34.0 if i % 2 == 0 else 11.0))
-	glow.polygon = star
-	glow.position = at + aim * 8.0
-	glow.rotation = aim.angle() - PI / 2.0
-	glow.scale = Vector2(0.7, 1.5)
-	glow.color = Color(1.0, 0.86, 0.5)
-	glow.z_index = 4
-	var add := CanvasItemMaterial.new()
-	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	glow.material = add
-	var core := Polygon2D.new()
-	core.polygon = star
-	core.scale = Vector2.ONE * 0.5
-	core.color = Color(1.0, 1.0, 0.92)
-	glow.add_child(core)
-	b.add_child(glow)
-	var flare := b.create_tween().set_parallel()
-	flare.tween_property(glow, "scale", Vector2(1.5, 3.2), 0.09).set_ease(Tween.EASE_OUT)
-	flare.tween_property(glow, "modulate:a", 0.0, 0.13)
-	flare.chain().tween_callback(glow.queue_free)
-	var flash := ColorRect.new()
-	flash.size = Vector2(1280, 720)
-	flash.color = Color(1.0, 0.7, 0.35, 0.16)
-	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	flash.material = add
-	flash.z_index = 4
-	b.add_child(flash)
-	b.create_tween().tween_property(flash, "color:a", 0.0, 0.14).finished.connect(flash.queue_free)
-	var sparks := CPUParticles2D.new()
-	sparks.position = at
-	sparks.z_index = 4
-	sparks.one_shot = true
-	sparks.explosiveness = 1.0
-	sparks.amount = 14
-	sparks.lifetime = 0.35
-	sparks.direction = aim
-	sparks.spread = 28.0
-	sparks.initial_velocity_min = 260.0
-	sparks.initial_velocity_max = 620.0
-	sparks.damping_min = 300.0
-	sparks.damping_max = 500.0
-	sparks.scale_amount_min = 1.5
-	sparks.scale_amount_max = 3.0
-	sparks.color = Color(1.0, 0.8, 0.4)
-	sparks.material = add
-	b.add_child(sparks)
-	sparks.emitting = true
-	var smoke := CPUParticles2D.new()
-	smoke.position = at
-	smoke.z_index = 3
-	smoke.one_shot = true
-	smoke.explosiveness = 0.7
-	smoke.amount = 9
-	smoke.lifetime = 1.6
-	smoke.direction = aim
-	smoke.spread = 40.0
-	smoke.gravity = Vector2(0, -14)
-	smoke.initial_velocity_min = 20.0
-	smoke.initial_velocity_max = 70.0
-	smoke.damping_min = 30.0
-	smoke.damping_max = 50.0
-	smoke.scale_amount_min = 9.0
-	smoke.scale_amount_max = 17.0
-	smoke.color = Color(0.7, 0.68, 0.64, 0.3)
-	var fade := Gradient.new()
-	fade.set_color(0, Color(1, 1, 1, 0.9))
-	fade.set_color(1, Color(1, 1, 1, 0.0))
-	smoke.color_ramp = fade
-	b.add_child(smoke)
-	smoke.emitting = true
-	for dust in [sparks, smoke]:
-		b.get_tree().create_timer(2.2, false).timeout.connect(dust.queue_free)
-	# A cápsula vazia pula para o lado e rola na mesa.
-	var casing := Polygon2D.new()
-	casing.polygon = PackedVector2Array([Vector2(-1.5, -4.5), Vector2(1.5, -4.5), Vector2(1.5, 4.5), Vector2(-1.5, 4.5)])
-	casing.color = Color("b8903f")
-	casing.position = at - aim * 90.0
-	casing.z_index = 2
-	b.add_child(casing)
-	var fall := b.create_tween().set_parallel()
-	var side := Vector2(aim.y, -aim.x) * 1.0
-	fall.tween_property(casing, "position", casing.position + side * 70.0 + Vector2(0, 40), 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	fall.tween_property(casing, "rotation", 7.0, 0.5)
-	fall.chain().tween_property(casing, "modulate:a", 0.0, 1.2).set_delay(1.0)
-	fall.chain().tween_callback(casing.queue_free)

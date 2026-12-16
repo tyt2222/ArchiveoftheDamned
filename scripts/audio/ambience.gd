@@ -11,7 +11,7 @@ const MUSIC_DB := -17.0
 const FADE := 1.6
 const CLEAR := 20500.0 # corte do filtro sem tensão: o som passa inteiro
 const MUFFLED := 1500.0 # com o monte quase no fim, a música soa como se viesse de outro cômodo
-const TENSION_FROM := 6 # com tantas cartas no monte ou menos, a tensão começa a subir
+const TENSION_FROM := 3 # com tantos dedos além do último, a tensão começa a subir
 const LIMIT_DB := -1.0
 const HUSH_DB := -7.0 # quanto a música abaixa enquanto uma magia ou um golpe forte pede atenção
 
@@ -93,13 +93,13 @@ func _layered(path: String) -> AudioStream:
 	return _layers
 
 
-# Quanto menos cartas no monte, mais abafada e lenta fica a música: o perigo se ouve antes de se ler.
+# Quanto menos dedos abertos, mais abafada e lenta fica a música: o perigo se ouve antes de se ler.
 func _follow_tension(scene: Node, delta: float) -> void:
 	var aim := 0.0
 	var duel = scene.get("battle") if scene != null else null
 	if duel is BattleManager and not duel.is_over():
-		var left: int = duel.decks[BattleManager.PLAYER].size()
-		aim = clampf(1.0 - float(left) / TENSION_FROM, 0.0, 1.0)
+		var each: int = duel.resist[BattleManager.PLAYER]
+		aim = clampf(1.0 - float(duel.life[BattleManager.PLAYER] - each) / (TENSION_FROM * each), 0.0, 1.0)
 	_tension = lerpf(_tension, aim, 1.0 - exp(-delta * 1.5))
 	if _layers != null: # bumbo e arco grave entram, e a música continua nítida
 		_layers.set_sync_stream_volume(1, linear_to_db(maxf(_tension, 0.001)))

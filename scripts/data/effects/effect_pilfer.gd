@@ -26,13 +26,13 @@ func on_direct(battle: BattleManager, side: int, lane: int) -> void:
 
 
 func describe() -> String:
-	return Idioma.t("Mão-leve: leva uma carta da mão rival ao bater direto") if direct else Idioma.t("Mão-leve: leva uma carta da mão rival")
+	return Idioma.t("Mão-leve: rouba uma carta ao ferir a mão do rival") if direct else Idioma.t("Mão-leve: leva uma carta da mão rival")
 
 
 func explain() -> String:
 	if direct:
-		return Idioma.t("Mão-leve: ao bater direto no monte, leva uma carta ao acaso da mão do adversário para o fundo do monte do dono.")
-	return Idioma.t("Mão-leve: ao entrar, leva uma carta ao acaso da mão do adversário para o fundo do monte do dono.")
+		return Idioma.t("Mão-leve: ao ferir a mão do rival, rouba uma das cartas que ele segura e põe no fundo do seu baralho.")
+	return Idioma.t("Mão-leve: ao entrar, rouba uma das cartas que o rival segura e põe no fundo do seu baralho.")
 
 
 func ai_value(battle: BattleManager, side: int) -> int:

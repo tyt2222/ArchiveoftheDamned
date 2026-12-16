@@ -6,7 +6,7 @@ extends Control
 const STAMP := Vector2(88, 104) # o selo, sem a legenda
 const TINTS := {
 	"menino": Color("5d7fa8"), "gatuno": Color("6b5a8a"), "faminto": Color("a8452f"), "desenterrado": Color("5f7a4a"),
-	"mercenaria": Color("8a3a3a"), "nobre": Color("b08a2e"), "estranho": Color("4f6b6b"),
+	"nobre": Color("b08a2e"), "estranho": Color("4f6b6b"),
 	"final_pena": Color("2f4a6e"), "final_pagina": Color("7a6a55"),
 }
 const PAPER := Color("efe0b8")

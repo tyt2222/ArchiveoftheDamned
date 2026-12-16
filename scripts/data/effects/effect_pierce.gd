@@ -11,4 +11,4 @@ func describe() -> String:
 
 
 func explain() -> String:
-	return Idioma.t("Perfurar: ao derrubar uma carta em defesa, o dano que sobra apaga memórias.")
+	return Idioma.t("Perfurar: ao destruir uma carta em defesa, o dano que sobra fere a mão do rival.")

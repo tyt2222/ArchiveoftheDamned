@@ -7,7 +7,7 @@ const RESULT_DELAY := 1.3
 const MAP_SCENE := "res://scenes/map/map.tscn"
 const SLOW_SPEED := 0.3 # velocidade do golpe que decide o duelo
 const SLOW_ZOOM := 1.18
-const LOW_DECK := 5
+const LOW_FINGERS := 2
 const FOCUS_TIME := 1.5 # a carta evoluída entrando em foco
 const TABLE := preload("res://art/fundo/mesa.png")
 const FACE_SIZE := CardFace.SIZE
@@ -22,7 +22,6 @@ const ROW_Y := [388.0, 212.0] # centro das fileiras: jogador, rival
 const PILE_Y := [404.0, 212.0] # o seu monte fica um pouco abaixo da fileira
 const DISCARD_POS := Vector2(908.0, 450.0)
 const PILE_X := 348.0
-const MILL_SHOWN := 6 # no máximo, quantas cartas apagadas aparecem de uma vez
 # Nada fica numa grade perfeita: [deslocamento, giro] de cada gaveta, por lado.
 const SCATTER := [
 	[[Vector2(-4, 9), -0.045], [Vector2(2, -5), 0.018], [Vector2(5, 7), 0.052]],
@@ -70,6 +69,7 @@ var card_preview := CardPreview.new(self)
 var terrain_view := TerrainView.new(self)
 var effect_player := EffectPlayer.new(self)
 var rival_name := RivalName.new(self)
+var life_hands := LifeHands.new(self)
 var enemy: EnemyData
 var _table: TextureRect
 var _busy := false
@@ -90,8 +90,6 @@ var _cellar: Cellar
 var _treasury: Treasury
 var _other_hand: HandRig # só aparece para oferecer as gemas
 var _shelved: Array = [] # as pedras que o jogador já tem, na mesa
-var _held_mills: Array = [] # [lado, cartas] apagadas num ataque que ainda não acertou na tela
-var _holding_mills := false
 var _effects: Array = [] # habilidades que agiram e ainda não foram animadas
 var _stealing := false # a mão está furtando: o clique nela é um tapa
 var _slapped := false
@@ -140,7 +138,6 @@ var _jerk_left := 0.0
 var _hand_scripted := false
 var _carried: CardSprite
 var _point_target := Vector2.INF
-var _gun_leaving := false # a mão sai com a arma, que continua à mostra até sumir da tela
 
 
 func _ready() -> void:
@@ -162,11 +159,11 @@ func _ready() -> void:
 	battle.manual_side = BattleManager.PLAYER
 	battle.revived.connect(_on_revived)
 	battle.tide.connect(func(amount: int) -> void:
-		effect_player._float_text(Vector2(PILE_X, PILE_Y[BattleManager.PLAYER]), Idioma.t("-%d maré") % amount, Color("7fb4d9"))
-		_sfx.play(&"apagar"))
+		effect_player._float_text(_life_spot(BattleManager.PLAYER) - Vector2(0, 40), Idioma.t("-%d maré") % amount, Color("7fb4d9")))
 	battle.rule_used.connect(rival_name._reveal_rival)
 	battle.dripped.connect(terrain_view._on_drip)
-	battle.milled.connect(_on_milled)
+	battle.hurt.connect(life_hands.on_hurt)
+	battle.reshuffled.connect(_on_reshuffled)
 	battle.bloomed.connect(terrain_view._on_bloom)
 	battle.acted.connect(func(event: Dictionary) -> void:
 		_vault_pending = _vault_pending or event["kind"] == &"cofre"
@@ -175,16 +172,19 @@ func _ready() -> void:
 	_setup_battle()
 	rival_name._show_rule()
 	if RunState.quill:
-		battle.revive_pool = RunState.deck.duplicate()
+		battle.second_life = true
 		_place_quill(RunState.quill_pos, RunState.quill_turn)
 	_candles.movable = true
 	_started = true
 	_candles.new_turn(battle.essence[BattleManager.PLAYER])
+	life_hands.start()
 	_refresh()
 	_react(&"entrada")
 
 
 func _place_quill(at: Vector2, turn: float) -> void:
+	if at.x > 900.0 and at.y > 320.0: # ali agora descansa a sua mão
+		at = RunState.QUILL_SPOT
 	_quill = QuillCard.new()
 	_quill.position = at
 	_quill.rotation = turn
@@ -195,60 +195,15 @@ func _place_quill(at: Vector2, turn: float) -> void:
 	add_child(_quill)
 
 
-# As memórias apagadas saem do monte, a tinta se desfaz até sobrar papel em branco, e o papel queima.
-# Quando quem apaga é uma habilidade ou um golpe, elas esperam o efeito chegar ao monte.
-func _on_milled(side: int, cards: Array) -> void:
-	var cause: Dictionary = {} if _effects.is_empty() else _effects[-1]
-	if (cause.get("kind") == &"susto" or cause.get("kind") == &"garoa") and cause["to"].x == side and not cause.has("burned"):
-		cause["burned"] = cards
-	elif _holding_mills:
-		_held_mills.append([side, cards])
-	else:
-		_show_milled(side, cards)
-
-
-func _release_mills() -> void:
-	_holding_mills = false
-	for mill: Array in _held_mills:
-		_show_milled(mill[0], mill[1])
-	_held_mills.clear()
-
-
-# Quantas cartas o monte mostra: as que um efeito ainda vai apagar continuam lá.
-func _pile_left(side: int) -> int:
-	var left: int = battle.decks[side].size() + (_held_draws if side == BattleManager.ENEMY else 0)
-	for event: Dictionary in _effects:
-		if event.has("burned") and event["to"].x == side:
-			left += event["burned"].size()
-	return left
-
-
-func _show_milled(side: int, cards: Array) -> void:
-	var pile: DeckPile = _pile_counts[side]
-	for i in mini(cards.size(), MILL_SHOWN):
-		get_tree().create_timer(i * 0.32, false).timeout.connect(_forget_card.bind(pile, cards[i]))
-
-
-func _forget_card(pile: DeckPile, card: CardData) -> void:
-	if not is_inside_tree():
+# O baralho acabou e as cartas usadas voltaram para ele.
+func _on_reshuffled(side: int) -> void:
+	if not _started:
 		return
-	var top := pile.top_center()
-	var ghost := _make_card(self, card, top, -1, pile.rotation, CARD_SCALE)
-	ghost.z_index = 2
-	ghost.lift = 0.45
-	var out := top + Vector2(randf_range(54.0, 84.0), randf_range(-16.0, 16.0))
-	var slide := create_tween().set_parallel().set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	slide.tween_property(ghost, "position", out - FACE_SIZE / 2, 0.45)
-	slide.tween_property(ghost, "rotation", pile.rotation + randf_range(-0.16, 0.16), 0.45)
-	_sfx.play(&"apagar", 0.12)
-	var ink := ghost.forget_ink(1.15)
-	ink.tween_callback(func() -> void:
-		if is_instance_valid(ghost) and ghost.is_inside_tree():
-			Embers.burst(self, out, FACE_SIZE * CARD_SCALE, ghost.rotation)
-			ghost.burn_away(0.8))
+	effect_player._float_text(Vector2(PILE_X, PILE_Y[side]), "embaralhado!", Color("f3e3bd"))
+	_sfx.play(&"comprar")
 
 
-# O monte acabou e a carta do Quill rasgou: o jogador ganha mais uma vida.
+# A mão se fechou e a carta do Quill rasgou: dois dedos se abrem de novo.
 func _on_revived(_side: int) -> void:
 	RunState.quill = false
 	RunState.quill_torn = true
@@ -266,9 +221,7 @@ func _setup_battle() -> void:
 	enemy = RunState.current_enemy()
 	_voice.voice = enemy.voice
 	_voice.lines = enemy.lines
-	battle.rule = enemy.rule
-	battle.ai_style = enemy.ai
-	battle.vault = enemy.vault
+	battle.face(enemy)
 	if enemy.vault != null:
 		_treasury.prepare()
 	battle.start(RunState.deck, RunState.empowered(enemy.cards))
@@ -298,16 +251,17 @@ func _can_end_turn() -> bool:
 
 # Onde está a vida de cada lado: é para lá que vão os golpes diretos.
 func _life_spot(side: int) -> Vector2:
-	return Vector2(PILE_X, PILE_Y[side])
+	return life_hands.spot(side)
 
 
 # O ponto está sobre a vida do rival?
 func _life_under(at: Vector2) -> bool:
-	return _contains(_pile_counts[BattleManager.ENEMY], at)
+	return life_hands.under(BattleManager.ENEMY, at)
 
 
-func _life_text(amount: int) -> String:
-	return Idioma.t("-%d memória(s)") % amount
+# O jogador pode fechar um dedo por vontade própria?
+func _can_offer() -> bool:
+	return battle.can_offer()
 
 
 # Os avisos da primeira vez aparecem neste duelo?
@@ -346,7 +300,10 @@ func _next_enemy_attack() -> Array:
 func _show_result() -> void:
 	await get_tree().create_timer(RESULT_DELAY, false).timeout
 	if battle.winner == BattleManager.PLAYER and enemy.other_hand != null:
+		life_hands.reopen()
 		await _offer_gems()
+	else:
+		await life_hands.leave(1 - battle.winner)
 	var screen := ResultScreen.new(_sfx)
 	add_child(screen)
 	screen.retry.connect(func() -> void: Transition.reload())
@@ -412,13 +369,16 @@ func _build_table() -> void:
 	_separate_gems()
 
 	_table_cards = _add_layer()
-	_enemy_hand = HandRig3D.new() if _hand_profile().model != null else HandRig.new()
+	_enemy_hand = FingerHand3D.new() if _hand_profile().model != null else HandRig.new()
 	_enemy_hand.profile = _hand_profile()
+	if _enemy_hand is FingerHand3D:
+		_enemy_hand.home = ENEMY_REST
 	_enemy_hand.position = ENEMY_REST
 	_enemy_hand.rotation = HAND_ANGLE
 	_enemy_hand.scale = Vector2.ONE * HAND_ART_SCALE
 	_enemy_hand.z_index = 1 # junto com a carta carregada, acima das placas
 	add_child(_enemy_hand)
+	life_hands.build()
 	_hand = _add_layer()
 	card_strings = CardStrings.new(self)
 	add_child(card_strings) # por cima das cartas; a mão do rival fica acima dele
@@ -430,6 +390,8 @@ func _process(delta: float) -> void:
 		_light.set_lights(lamps + (_candles.light_points() if _candles.visible else []))
 	var hand_lamps := lamps + (_candles.light_points() if is_instance_valid(_candles) and _candles.visible else [])
 	_enemy_hand.set_lamps(hand_lamps)
+	life_hands.mine.set_lamps(hand_lamps + [{"at": Vector2(1010, 560), "radius": 420.0, "strength": 0.4}])
+	life_hands.process(delta)
 	if is_instance_valid(_other_hand):
 		_other_hand.set_lamps(hand_lamps)
 	if _tip_card != null and _tip_wait > 0.0:
@@ -443,8 +405,8 @@ func _process(delta: float) -> void:
 		return
 	var goal := _enemy_target
 	var angle := HAND_ANGLE
-	var pointing := (_point_target != Vector2.INF or _gun_leaving) and _carried == null
-	if pointing and not _gun_leaving:
+	var pointing := _point_target != Vector2.INF and _carried == null
+	if pointing:
 		var toward := _point_target - SHOULDER
 		var direction := toward.normalized()
 		angle = clampf(atan2(-direction.x, direction.y), -1.05, -0.2) # sem torcer o braço demais
@@ -670,6 +632,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var at: Vector2 = make_input_local(event).position
 	if event is InputEventMouseMotion:
+		life_hands.point(at)
 		if _dragged:
 			_dragged.position = at - FACE_SIZE / 2
 			if terrain_view._near_vault(at):
@@ -697,6 +660,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.pressed and not _busy and not battle.is_over():
 			if _contains(_pile_counts[BattleManager.PLAYER], at):
 				_click_pile()
+				return
+			if _aiming < 0 and life_hands.under(BattleManager.PLAYER, at):
+				life_hands.ask_offer()
 				return
 			_dragged = _pick_hand_card(at)
 			if _dragged:
@@ -878,7 +844,7 @@ func _start_aim(lane: int) -> void:
 		if not _is_attack_allowed(lane, target):
 			continue
 		if target == BattleManager.DIRECT:
-			_pile_counts[BattleManager.ENEMY].calling = true
+			life_hands.marks[BattleManager.ENEMY].calling = true
 		else:
 			_lane_slots[Board.LANES + target].highlighted = true
 			_table_nodes[Vector2i(BattleManager.ENEMY, target)].modulate = Color(1.3, 1.15, 0.9)
@@ -915,7 +881,7 @@ func _update_aim(at: Vector2) -> void:
 		_arrow.point(from, goal, true)
 	if target == NO_TARGET:
 		var direct: bool = BattleManager.DIRECT in battle.attack_targets(_aiming)
-		_forecast.present("Escolha o alvo", [["Solte sobre o monte rival." if direct else "Solte sobre uma carta rival.", UiStyle.INK]])
+		_forecast.present("Escolha o alvo", [["Solte sobre a mão do rival." if direct else "Solte sobre uma carta rival.", UiStyle.INK]])
 	else:
 		var outcome := PlayForecast.of_attack(battle, _aiming, target)
 		card_preview._present_forecast("Se atacar aqui", outcome["lines"])
@@ -942,7 +908,7 @@ func _stop_aim() -> void:
 	card_preview._clear_forecast()
 	for slot: SlotView in _lane_slots:
 		slot.highlighted = false
-	_pile_counts[BattleManager.ENEMY].calling = false
+	life_hands.marks[BattleManager.ENEMY].calling = false
 
 
 func _player_attack(lane: int, target: int) -> void:
@@ -1299,7 +1265,7 @@ func _enemy_draw(most := 99) -> void:
 		_sfx.play(&"comprar")
 		await _hand_pause(0.15)
 		_held_draws -= 1
-		_pile_counts[side].count = _pile_left(side)
+		_pile_counts[side].count = battle.decks[side].size() + _held_draws
 		rival_hand._carry_card()
 		_enemy_target = HAND_TOP
 		await _hand_pause(0.6)
@@ -1316,11 +1282,16 @@ func _enemy_draw(most := 99) -> void:
 # ---- as gemas ----
 
 
+# Em colunas de três, para cima: à direita descansa a sua mão.
+func _shelf_spot(index: int) -> Vector2:
+	return GEM_SHELF + Vector2(index % 3 * GEM_SHELF_STEP, index / 3 * -GEM_SHELF_STEP)
+
+
 func _shelve_gem(kind: StringName, index: int) -> void:
 	if not Gem.KINDS.has(kind):
 		return
 	var gem := Gem.new(kind, GEM_SHELF_SIZE)
-	gem.place(RunState.gem_spots.get(index, GEM_SHELF + Vector2(index % 6 * GEM_SHELF_STEP, index / 6 * GEM_SHELF_STEP)))
+	gem.place(RunState.gem_spots.get(index, _shelf_spot(index)))
 	gem.make_movable()
 	gem.dragged.connect(_separate_gems.bind(gem))
 	gem.moved.connect(_save_gem_spots)
@@ -1388,7 +1359,7 @@ func _offer_gems() -> void:
 	_react(&"escolheu")
 	# A escolhida desliza até o canto onde vai ficar.
 	var gem := gift.chosen_gem()
-	var spot := GEM_SHELF + Vector2(RunState.gems.size() % 6 * GEM_SHELF_STEP, RunState.gems.size() / 6 * GEM_SHELF_STEP)
+	var spot := _shelf_spot(RunState.gems.size())
 	RunState.gems.append(String(kind))
 	RunState.autosave()
 	var slide := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -1423,6 +1394,9 @@ func _things_on_table() -> Array:
 	var up := Vector2(0, -1).rotated(_enemy_hand.rotation)
 	things.append([_enemy_hand.position + up * 40.0, Vector2.ONE * 52.0, true])
 	things.append([_enemy_hand.position + up * 125.0, Vector2.ONE * 58.0, true])
+	var mine_up := Vector2.UP.rotated(life_hands.mine.rotation)
+	things.append([life_hands.mine.position + mine_up * 40.0, Vector2.ONE * 52.0, true])
+	things.append([life_hands.mine.position + mine_up * 125.0, Vector2.ONE * 58.0, true])
 	if _other_hand != null:
 		var other_up := Vector2(0, -1).rotated(_other_hand.rotation)
 		things.append([_other_hand.position + other_up * 40.0, Vector2.ONE * 52.0, true])
@@ -1461,32 +1435,21 @@ func _turn_card(card: CardSprite, angle: float) -> void:
 	card.set_meta("turning", turning)
 
 
-# Este ataque derruba a última carta da mesa de alguém, sem monte sobrando, e acaba o duelo?
+# Este ataque fecha o último dedo de alguém e acaba o duelo?
 func _ends_duel(lane: int, target: int) -> bool:
 	var other := 1 - battle.active
 	if battle.traps[other] != null and not battle.hold_trap:
 		return false # a armadilha pode derrubar o ataque
-	if other == BattleManager.PLAYER and not battle.revive_pool.is_empty():
+	if other == BattleManager.PLAYER and battle.second_life:
 		return false # a carta do Quill ainda salva
 	var attacker := battle.board.get_creature(battle.active, lane)
-	var erased := 0
-	var killed := false
 	if target == BattleManager.DIRECT:
-		erased = battle.direct_hit(attacker.data)
-	else:
-		var defender := battle.board.get_creature(other, target)
-		var open := defender.position == Creature.Position.ATAQUE and not defender.face_down
-		var damage := battle.hit(attacker.data, defender.data)
-		killed = damage >= defender.hp
-		if killed and (open or BattleManager.pierces(attacker.data)):
-			erased = damage - defender.hp
-	var left := 0
-	for l in Board.LANES:
-		if battle.board.get_creature(other, l) != null:
-			left += 1
-	if killed:
-		left -= 1
-	return left == 0 and battle.decks[other].size() <= erased
+		return battle.life[other] <= battle.direct_hit(attacker.data)
+	var defender := battle.board.get_creature(other, target)
+	var open := defender.position == Creature.Position.ATAQUE and not defender.face_down
+	if not open and not BattleManager.pierces(attacker.data):
+		return false
+	return battle.life[other] <= battle.hit(attacker.data, defender.data) - defender.hp
 
 
 # Câmera lenta: o tempo arrasta, a tela chega perto do alvo e a música se cala.
@@ -1522,8 +1485,8 @@ func _refresh() -> void:
 	_enemy_info.text = enemy.title if RunState.knows(enemy) else ""
 	_candles.set_focus(battle.essence[player])
 	_candles.preview_cost = -1
-	_pile_counts[player].count = _pile_left(player)
-	_pile_counts[rival].count = _pile_left(rival)
+	_pile_counts[player].count = battle.decks[player].size()
+	_pile_counts[rival].count = battle.decks[rival].size() + _held_draws
 	var jewels := {}
 	for i in battle.decks[player].size():
 		var held: CardData = battle.decks[player].cards[i]
@@ -1538,10 +1501,11 @@ func _refresh() -> void:
 	_refresh_table()
 	_refresh_hand()
 	_end_button.disabled = _busy or battle.is_over() or not _can_end_turn() or battle.can_draw(player)
-	var left: int = battle.decks[player].size()
-	_danger.level = 0.0 if battle.is_over() or left > LOW_DECK else 1.0 - (left - 1) * 0.12
-	_danger.period = 1.25 if left > 2 else 0.85
-	if not _low_said and not battle.is_over() and battle.decks[player].size() <= LOW_DECK:
+	life_hands.show()
+	var left := battle.fingers(player)
+	_danger.level = 0.0 if battle.is_over() or left > LOW_FINGERS else (1.0 if left == 1 else 0.55)
+	_danger.period = 1.25 if left > 1 else 0.85
+	if not _low_said and not battle.is_over() and left <= LOW_FINGERS:
 		_low_said = true
 		_react(&"monte")
 	if not _busy and _teaches():
@@ -1554,12 +1518,12 @@ func _refresh() -> void:
 
 
 func _refresh_table() -> void:
-	# A carta que vai levar um tiro, ou que a Gazua vai virar, continua como estava na mesa até o efeito chegar.
+	# A carta que a Gazua vai virar continua como estava na mesa até o efeito chegar.
 	var kept := {}
 	for event in _effects:
 		var spot: Vector2i = event["to"]
 		var node: CardSprite = _table_nodes.get(spot)
-		if (event["kind"] == &"tiro" or event["kind"] == &"fx_revelar") and is_instance_valid(node) and node.get_parent() == _table_cards:
+		if event["kind"] == &"fx_revelar" and is_instance_valid(node) and node.get_parent() == _table_cards:
 			_table_cards.remove_child(node)
 			kept[spot] = node
 	# A carta que o fio leva, ou que o Pião vai rodar para outra gaveta, continua onde estava até o efeito acabar.

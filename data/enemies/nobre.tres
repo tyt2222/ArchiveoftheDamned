@@ -25,12 +25,16 @@ backgrounds = [ExtResource("bg0"), ExtResource("bg1")]
 table_shadow = Color(0.08, 0.035, 0.025, 1)
 table_mid = Color(0.36, 0.19, 0.12, 1)
 table_high = Color(0.83, 0.62, 0.34, 1)
-cards = [ExtResource("subdito"), ExtResource("subdito"), ExtResource("subdito"), ExtResource("herdeiro"), ExtResource("herdeiro"), ExtResource("herdeiro"), ExtResource("estatua"), ExtResource("cetro"), ExtResource("cetro"), ExtResource("brinde"), ExtResource("armadura"), ExtResource("armadura"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
+cards = [ExtResource("subdito"), ExtResource("subdito"), ExtResource("subdito"), ExtResource("herdeiro"), ExtResource("herdeiro"), ExtResource("estatua"), ExtResource("cetro"), ExtResource("cetro"), ExtResource("brinde"), ExtResource("armadura"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
 hand = ExtResource("hand")
 other_hand = ExtResource("hand2")
 music = "res://audio/musica_nobre.ogg"
 voice = 6
+rage = &"ouro"
+rage_text = "Suas cartas viram ouro mais rápido"
 lines = {
+&"dedos": ["Você me machucou. Vai custar caro."],
+&"ultimo": ["Impossível. Ninguém me vence na minha mesa."],
 &"entrada": ["Chegou até aqui. Que insistência.", "Sente-se. Tente não manchar a mesa."],
 &"perdeu": ["Previsível.", "Alguém recolha isso.", "Não era grande coisa, era?"],
 &"nitida": ["Que esforço comovente.", "Polir não transforma lata em prata."],

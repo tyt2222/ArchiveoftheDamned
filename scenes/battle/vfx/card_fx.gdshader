@@ -45,21 +45,6 @@ void fragment() {
 		float ring = smoothstep(0.03, 0.0, abs(r - (0.18 + t * 0.30)));
 		a = (streak * smoothstep(0.1, 0.45, r) * smoothstep(0.62, 0.3, r) + ring) * life;
 		col = vec3(1.0, 0.82, 0.32);
-	} else if (mode == 1) {
-		// Marca: um selo vermelho com um círculo e riscos aparece e se crava na carta.
-		float rr = 0.24 * (1.4 - 0.4 * smoothstep(0.0, 0.35, t));
-		float circle = smoothstep(0.012, 0.0, abs(r - rr)) + smoothstep(0.008, 0.0, abs(r - rr * 0.7));
-		float ticks = step(0.5, fract(ang * 1.5915 * 3.0 + t * 0.5)) * smoothstep(0.02, 0.0, abs(r - rr * 0.85));
-		float cross = smoothstep(0.012, 0.0, abs(p.x)) * step(r, rr) + smoothstep(0.012, 0.0, abs(p.y)) * step(r, rr);
-		a = (circle + ticks + cross * 0.7) * smoothstep(0.0, 0.2, t) * (1.0 - smoothstep(0.75, 1.0, t)) * 1.3;
-		col = vec3(1.0, 0.15, 0.1);
-	} else {
-		// Munição: um brilho de latão corta a carta na diagonal.
-		float d = (p.x + p.y) * 0.7071;
-		float x = mix(-0.6, 0.6, t);
-		float line = smoothstep(0.04, 0.0, abs(d - x));
-		a = (line * 1.5 + smoothstep(0.2, 0.0, abs(d - x)) * 0.35) * life * body;
-		col = vec3(1.0, 0.78, 0.3);
 	}
 	COLOR = vec4(col * a, a);
 }

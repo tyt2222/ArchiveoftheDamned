@@ -2,7 +2,6 @@
 # Precisa de numpy e ffmpeg. Uso: python tools/gerar_musicas.py [--notas <pasta>] [rival ...]
 # As trilhas em RECORDED são tocadas com notas gravadas (VCSL e VSCO 2 CE, CC0, ver audio/LICENCAS.md), que ficam fora
 # do projeto, na pasta de --notas. Elas saem em dois arquivos do mesmo tamanho: a música e a camada de tensão (a do menu e a do Quill não têm).
-# A da Mercenária ainda é toda sintetizada.
 import re
 import subprocess
 import sys
@@ -699,33 +698,10 @@ def quill():
     return s.mix, None
 
 
-def mercenaria():
-    """Tensão seca: cordas graves que mal tocam, um estalo no 2 e no 4 e muito espaço vazio entre eles."""
-    mix = Mix(43.6, 6)
-    beat = 60 / 88
-    bar = beat * 4
-    line = [40, 41, 40, 43, 40, 41, 38, 40]  # Mi frígio, com a segunda menor
-    for b in range(int(43.6 / bar)):
-        root = line[b % 8]
-        mix.put(b * bar, pluck(hz(root), 2.4, 1.6), 0.95, -0.1)
-        if b % 2 == 1:
-            mix.put(b * bar + beat * 2.5, pluck(hz(root + 7), 1.6, 1.6), 0.55, -0.1)
-            mix.put(b * bar + beat * 3.0, pluck(hz(root + 12), 1.6, 1.6), 0.40, 0.2)
-        for i in (1, 3):
-            mix.put(b * bar + i * beat, tick(mix.rng, 0.12, 900, 3000), 0.6, 0.3)
-        if b % 4 == 3:
-            mix.put(b * bar + beat * 3.5, thump(70.0, 0.5), 0.5)
-    mix.put(0.0, drone(hz(28), 43.6 + 2, 0.1, 0.3), 0.45)
-    mix.put(0.0, pad([hz(52), hz(55)], 21.8 + 2, 4.0, 4.0, 0.005, 1100.0, 5), 0.18)
-    mix.put(21.8, pad([hz(52), hz(56)], 21.8 + 2, 4.0, 4.0, 0.005, 1100.0, 5), 0.18)
-    mix.reverb(0.3, 2.2, 3000)
-    return mix
-
-
-TRACKS = {"menino": menino, "gatuno": gatuno, "faminto": faminto, "desenterrado": desenterrado, "nobre": nobre, "mercenaria": mercenaria,
+TRACKS = {"menino": menino, "gatuno": gatuno, "faminto": faminto, "desenterrado": desenterrado, "nobre": nobre, 
           "marionetista": marionetista, "estranho": estranho, "menu": menu, "quill": quill}
 
-RECORDED = set(TRACKS) - {"mercenaria"}
+RECORDED = set(TRACKS)
 
 
 def save(name, loop):

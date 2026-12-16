@@ -160,7 +160,8 @@ func _board_items() -> Array:
 	# Os espaços de armar e de usar magia só aparecem quando se arrasta uma carta que os usa.
 	var hidden: Array = [_slots[ARM_TARGET], _slots[CAST_TARGET]]
 	var items: Array = get_children().filter(func(node: Node) -> bool: return (node is SlotView and not hidden.has(node)) or node is DeckPile)
-	items.append_array([_table_cards, _hand, _candles])
+	items.append_array([_table_cards, _hand, _candles, life_hands.mine])
+	items.append_array(life_hands.marks)
 	return items
 
 
@@ -188,11 +189,11 @@ func _reveal_board() -> void:
 # ---- os desafios ----
 
 
-# Atacar: a carta, o dano que sobra e o golpe no baralho.
+# Atacar: a carta, o dano que sobra e o golpe na mão.
 func _first() -> void:
-	_open_table(0, "Esvazie o baralho do rival")
-	_spot.focus([_pile_area(BattleManager.PLAYER), _pile_area(BattleManager.ENEMY)])
-	await _say("Quem ficar sem baralho perde. Vamos esvaziar o meu.")
+	_open_table(0, "Feche a mão do rival")
+	_spot.focus([_hand_area(BattleManager.PLAYER), _hand_area(BattleManager.ENEMY)])
+	await _say("A vida é a mão. Com os cinco dedos fechados, acabou.")
 	_spot.focus([_lane_area(BattleManager.PLAYER, 0)])
 	await _say("A pena é o ataque da carta. O lacre vermelho é a vida.")
 	await _play_step("Arraste a Mariposa até a mesa e ponha em ataque.", &"moth", 1, "ataque")
@@ -201,10 +202,10 @@ func _first() -> void:
 	_unlock()
 	await progressed
 	_lock()
-	_spot.focus([_pile_area(BattleManager.ENEMY)])
-	await _say("O dano que sobrou acertou o meu baralho.")
-	_instruct("Sem cartas na frente, ataque direto o baralho.", "Dica: arraste a outra carta até o baralho do rival.")
-	_spot.focus([_lane_area(BattleManager.PLAYER, 0), _lane_area(BattleManager.PLAYER, 1), _pile_area(BattleManager.ENEMY)])
+	_spot.focus([_hand_area(BattleManager.ENEMY)])
+	await _say("O dano que sobrou feriu a minha mão.")
+	_instruct("Sem cartas na minha mesa, ataque direto a minha mão.", "Dica: arraste a outra carta até a mão do rival.")
+	_spot.focus([_lane_area(BattleManager.PLAYER, 0), _lane_area(BattleManager.PLAYER, 1), _hand_area(BattleManager.ENEMY)])
 	_unlock()
 	while not battle.is_over():
 		await progressed
@@ -215,11 +216,11 @@ func _first() -> void:
 # Defender: a vela que falta e a carta de costas.
 func _second() -> void:
 	_open_table(1, "Sobreviva a este turno")
-	await _say("São dois ataques, e o seu baralho só tem uma carta.")
+	await _say("São dois ataques, e você só tem um dedo aberto.")
 	_spot.focus([_area(_candles).grow(10), _area(_slots[DISCARD_TARGET]).grow(6)])
 	await _say("Jogar cartas gasta velas. Falta uma? Descarte a carta cinza.")
-	await _solve("Proteja o seu baralho e encerre o turno.",
-			["O dano passou e acertou o seu baralho. De novo."],
+	await _solve("Proteja a sua mão e encerre o turno.",
+			["O dano passou e fechou a sua mão. De novo."],
 			"Dica: descarte a carta cinza e jogue o Chorão de costas.")
 	await _say("De costas, a carta segura todo o dano. Aprendeu rápido.", BUBBLE_TOP, 1.6)
 
@@ -228,7 +229,7 @@ func _second() -> void:
 func _third() -> void:
 	_open_table(2, "Vença neste turno")
 	await _say("Última. Minha carta está em defesa: dela, o dano não passa.")
-	await _solve("Você tem um turno. Esvazie o meu baralho.",
+	await _solve("Você tem um turno. Feche a minha mão.",
 			["Quase. Pense em quem ataca primeiro.", "Ainda não. De novo."],
 			"Dica: descarte a carta cinza, jogue a Ferrugem e ataque com ela primeiro.")
 	await _say("Nada mau para quem nem lembra o próprio nome.", BUBBLE_TOP, 1.6)
@@ -264,6 +265,7 @@ func _open_table(index: int, goal: String) -> void:
 	_evolved.clear()
 	_held_draws = 0
 	Lesson.deal(battle, index)
+	life_hands.start()
 	_goal.text = goal
 	_goal.visible = true
 	_sfx.play(&"comprar")
@@ -305,6 +307,10 @@ func _sweep() -> void:
 	_skip.visible = false
 	_goal.visible = false
 	_bubble.visible = false
+	life_hands.reopen()
+	for row: Control in life_hands.marks:
+		row.visible = false
+	life_hands.leave(BattleManager.PLAYER)
 	_enemy_hand.z_index = 6
 	_hand_scripted = true
 	_candles.movable = false
@@ -520,9 +526,8 @@ func _area(node: Control) -> Rect2:
 	return node.get_transform() * Rect2(Vector2.ZERO, node.size)
 
 
-func _pile_area(side: int) -> Rect2:
-	var pile: Control = _pile_counts[side]
-	return Rect2(pile.position - Vector2(22, 30), pile.size + Vector2(46, 80))
+func _hand_area(side: int) -> Rect2:
+	return Rect2(1020, 390, 230, 240) if side == BattleManager.PLAYER else Rect2(20, 100, 220, 250)
 
 
 func _lane_area(side: int, lane: int) -> Rect2:
@@ -595,6 +600,11 @@ func _react(_kind: StringName) -> void:
 
 # Aqui quem explica é o Quill.
 func _teaches() -> bool:
+	return false
+
+
+# Nem se troca dedo por vela: cada mesa tem uma saída só.
+func _can_offer() -> bool:
 	return false
 
 

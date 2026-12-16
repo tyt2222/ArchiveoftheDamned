@@ -24,7 +24,11 @@ rule = &"fios"
 rule_text = "Um fio prende sua carta mais forte; se não cortar, ela é dele."
 music = "res://audio/musica_marionetista.ogg"
 voice = 2
+rage = &"fios"
+rage_text = "Os fios descem mais rápido"
 lines = {
+&"dedos": ["Você cortou alguns. Eu tenho mais."],
+&"ultimo": ["Quem está puxando a minha mão?"],
 &"entrada": ["Fique parado. Eu cuido do resto.", "Já tem fios em você. Só não sentiu ainda."],
 &"perdeu": ["Os fios se romperam... outra vez.", "Quem puxava, afinal?", "Me deixaram sem ninguém para mexer."],
 &"nitida": ["Essa dança eu conheço.", "Olha como ela se mexe sozinha."],

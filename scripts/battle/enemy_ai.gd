@@ -30,7 +30,6 @@ const STYLES := {
 	# Dona do jogo: guarda as cartas baratas, abre com o terreno e só ataca quando não paga nada.
 	&"nobre": {"hold": 2, "terrain_bonus": 12, "prize": 8, "careful": true, "trick": 2},
 	# Caçadora: baixa aberto e foca sempre a carta mais forte do adversário.
-	&"mercenaria": {"focus": 12, "atk_love": 1, "open": true, "direct": 40},
 	# Titereiro: joga com calma, esconde cartas e só ataca quando não perde nada.
 	&"marionetista": {"focus": 12, "atk_love": 1, "open": true, "direct": 40, "trick": 4},
 }

@@ -20,11 +20,15 @@ backgrounds = [ExtResource("bg0"), ExtResource("bg1")]
 table_shadow = Color(0.09, 0.05, 0.027, 1)
 table_mid = Color(0.42, 0.25, 0.15, 1)
 table_high = Color(0.8, 0.58, 0.36, 1)
-cards = [ExtResource("caixa"), ExtResource("caixa"), ExtResource("piao"), ExtResource("piao"), ExtResource("bola"), ExtResource("bola"), ExtResource("soldadinho"), ExtResource("soldadinho"), ExtResource("pipa"), ExtResource("pipa"), ExtResource("bonecapano"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
+cards = [ExtResource("caixa"), ExtResource("caixa"), ExtResource("piao"), ExtResource("piao"), ExtResource("bola"), ExtResource("bola"), ExtResource("soldadinho"), ExtResource("soldadinho"), ExtResource("soldadinho"), ExtResource("pipa"), ExtResource("pipa"), ExtResource("pipa"), ExtResource("bonecapano"), ExtResource("bonecapano"), ExtResource("bonecapano"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
 hand = ExtResource("hand")
 music = "res://audio/musica_menino.ogg"
 voice = 4
+rage = &"birra"
+rage_text = "Birra: fere uma carta sua por turno"
 lines = {
+&"dedos": ["Não vale! Não vale!"],
+&"ultimo": ["Eu não quero parar de brincar..."],
 &"entrada": ["Oba, alguém pra brincar!", "Você demorou! Vem, vem!"],
 &"perdeu": ["Ganhei essa! Ganhei!", "De novo! De novo!", "Você nem viu, né?"],
 &"nitida": ["Ei, isso não vale!", "Como você fez isso? Me ensina!"],

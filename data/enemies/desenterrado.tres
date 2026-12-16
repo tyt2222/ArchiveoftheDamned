@@ -26,7 +26,11 @@ cards = [ExtResource("cova"), ExtResource("raiz"), ExtResource("raiz"), ExtResou
 hand = ExtResource("hand")
 music = "res://audio/musica_desenterrado.ogg"
 voice = 5
+rage = &"cova"
+rage_text = "O Espaço III se abre só para ele"
 lines = {
+&"dedos": ["...a gaveta... me obedece."],
+&"ultimo": ["...de novo... não. Está frio lá embaixo."],
 &"entrada": ["...quem... me acordou?", "...uma gaveta... fica comigo."],
 &"perdeu": ["...vai pra terra.", "...lá embaixo... tem espaço.", "...eu guardo."],
 &"nitida": ["...eu também... lembrava.", "...não adianta."],

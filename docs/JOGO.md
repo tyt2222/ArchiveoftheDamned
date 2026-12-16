@@ -10,14 +10,17 @@ A história além disso ainda será escrita.
 
 ## Combate
 - Três gavetas por lado. A gaveta só diz onde a carta fica: quem ataca escolhe o alvo.
-- **O duelo acaba quando um lado fica sem monte e sem nenhuma lembrança na mão ou na mesa:** só husks sobrando não bastam. Sem monte, uma lembrança da mão ou da mesa (ao acaso) vira husk no começo de cada turno do lado. Ataque direto e o dano que sobra de uma carta derrubada apagam cartas do monte. O esquecimento é sorteado e prefere as Lacunas (peso 4 contra 1 das lembranças), então o dano gasta Husks antes de lembranças. Se os dois lados ficam só com husks ao mesmo tempo, vence quem atacou. Depois do 20º turno de um lado, o cansaço apaga uma carta dele por turno do monte, para nenhum duelo durar para sempre.
+- **A vida é a mão.** Cada lado tem cinco dedos, e cada dedo aguenta 3 de dano (15 no total). Ataque direto, o dano que sobra de uma carta destruída e habilidades como Susto e Garoa ferem a mão. Os dedos se fecham do indicador ao mínimo e, por último, o polegar; com os cinco fechados, aquele lado perde. Cinco lacres ao lado de cada mão contam quanto falta e somem enquanto ela se mexe. Depois do 15º turno de um lado, a mão dele leva 1 de dano por turno, para nenhum duelo durar para sempre.
+- **Fechar um dedo:** uma vez por turno, clicando na própria mão, o jogador perde um dedo e, em troca, acende as velas ou compra 2 cartas. O último dedo não se oferece.
+- **Baralho vazio não é derrota:** as cartas que já saíram de jogo (`BattleManager.used`) voltam embaralhadas. O que o rival furtou ou levou fica com ele.
+- **Com três dedos ou menos, o rival muda** (`rage` em `data/enemies/*.tres`); ver a tabela dos rivais.
 - **Turno:** compra, fase principal (baixar, virar, mudar posição), batalha e fim. O primeiro ataque encerra a fase principal.
 - **Baixar:** em **ataque** (aberta, as habilidades de entrada disparam) ou **virada** (de costas, em defesa, nada dispara).
 - **Virar:** a partir do turno seguinte. A carta fica em ataque e as habilidades de entrada disparam.
 - **Mudar posição** (ataque ou defesa): uma vez por turno, nunca no turno em que entrou nem depois de atacar.
 - **Controles:** segure a sua carta e arraste até o alvo para atacar; clique nela para **Pôr em defesa**, **Pôr em ataque** ou **Revelar**.
 - **Atacar:** cada criatura em ataque, uma vez por turno.
-  - Alvo em ataque: os dois se ferem. O dano que passa ao derrubar apaga cartas do dono.
+  - Alvo em ataque: os dois se ferem. O dano que sobra ao destruir fere a mão do dono.
   - Alvo em defesa: sem revide e nada passa.
   - Alvo virado: é revelado (habilidades disparam) e depois apanha como em defesa.
   - Ataque direto: só quando o rival não tem nenhuma carta na mesa.
@@ -48,12 +51,22 @@ vencer uma sala, ao comprar na loja e quando a carta do Quill rasga. Fechar no m
 | O Gatuno | As lembranças que ele derruba vão para o fundo do monte dele. De vez em quando a mão tenta furtar uma carta sua da mesa: clique nela para dar um tapa. | Rápida; rola os dedos em onda e escorrega para o seu lado. |
 | O Faminto | nenhuma | Treme, fecha em garra, avança depressa e demora para soltar. |
 | O Desenterrado | A Gaveta III fica trancada para os dois. | Anda aos trancos, um dedo pende, outros se contraem; tapa pesado. |
-| A Mercenária (rara: 12% das salas de duelo da terceira fileira em diante) | A cada 2 turnos dela, um tiro de 1 na sua carta aberta de maior ataque. Baralho de ataque: Fang, Jolt, Gnash, Spite. Inspirada na Little Red Riding Hooded Mercenary. | Parada, de luva escura e faixas cinza com a barra do casaco vermelha; o indicador aperta um gatilho de vez em quando. No tiro, a mão sai da tela, volta segurando um revólver, atira (clarão, fumaça, cápsula, coice) e leva a arma embora. |
 | A Nobre (última) | No primeiro turno ela abre a Sala do Tesouro, um terreno que não pode ser trocado. A cada 5 turnos dela, uma carta sua vira ouro: mantém a aparência e a vida, mas não ataca nem usa a habilidade. Vencida, ela oferece duas gemas e você fica com uma (por enquanto só enfeita a mesa). | Lenta e precisa, mínimo erguido, pousa a carta sem bater. |
 
-A mão de cada rival também baixa as cartas do seu jeito (`_hand_places` e `_settle_card` em `scenes/battle/battle.gd`, pelo `style` da mão): o Menino finge duas vezes e a carta quica; o Gatuno passa rente à mesa sem parar; o Faminto arranca para o alto e bate forte; o Desenterrado desce em dois trancos e a carta raspa e assenta torta; a Nobre ergue a carta, mostra e a deixa pousar; a Mercenária baixa em linha reta, seca.
+Com três dedos ou menos, cada um muda:
 
-Esquecer é um evento: a carta apagada sai do monte, a tinta borra e some até sobrar papel em branco (`forget` em `scenes/card/card.gdshader`) e o papel queima. A música acompanha o monte: quanto menos cartas, mais abafada e lenta (`scripts/audio/ambience.gd`), e um limitador no canal principal impede que muitos efeitos juntos estourem.
+| Rival | O que muda |
+|---|---|
+| Menino | birra: 1 de dano numa carta sua, sorteada, por turno |
+| Gatuno | compra 1 carta a mais por turno e tenta furtar mais vezes |
+| Faminto | cada carta que ele destrói devolve 1 de vida à mão dele |
+| Desenterrado | a Gaveta III se abre, só para ele |
+| Nobre | uma carta sua vira ouro a cada 3 turnos, e não a cada 5 |
+| Marionetista | o fio desce a cada 3 turnos, e não a cada 4 |
+
+A mão de cada rival também baixa as cartas do seu jeito (`_hand_places` e `_settle_card` em `scenes/battle/battle.gd`, pelo `style` da mão): o Menino finge duas vezes e a carta quica; o Gatuno passa rente à mesa sem parar; o Faminto arranca para o alto e bate forte; o Desenterrado desce em dois trancos e a carta raspa e assenta torta; a Nobre ergue a carta, mostra e a deixa pousar.
+
+A música acompanha a mão do jogador: quanto menos dedos abertos, mais tensa (`scripts/audio/ambience.gd`), e um limitador no canal principal impede que muitos efeitos juntos estourem. As duas mãos como vida ficam em `scenes/battle/parts/life_hands.gd`, os lacres em `scenes/battle/ui/finger_marks.gd` e o fechar dos dedos em `scenes/hand/finger_hand_3d.gd`.
 
 Cada rival tem falas e voz próprias (`data/enemies/<id>.tres`) e uma mão (`data/hands/<id>.tres`: arte, juntas e
 movimento). Para uma mão nova: JPEG em fundo preto em `art/maos/fonte/`, rodar `python tools/maos/recortar_maos.py`.
@@ -63,12 +76,11 @@ A IA de `scripts/battle/enemy_ai.gd` tem uma base e um estilo por rival (`ai` em
 
 | Rival | Estilo | Na prática |
 |---|---|---|
-| Menino | impulsivo | baixa tudo aberto, às vezes esquece de atacar e às vezes ataca sem pensar; vai muito no monte |
+| Menino | impulsivo | baixa tudo aberto, às vezes esquece de atacar e às vezes ataca sem pensar; vai muito na mão |
 | Gatuno | oportunista | esconde metade das cartas e persegue as lembranças mais caras, que viram dele |
-| Faminto | voraz | baixa tudo aberto, aceita qualquer troca e vai direto no monte |
+| Faminto | voraz | baixa tudo aberto, aceita qualquer troca e vai direto na mão |
 | Desenterrado | muralha | fica em defesa, esconde cartas e só se levanta para um ataque que compensa, no máximo 3 por turno |
 | Nobre | dona do jogo | guarda as cartas baratas até a mão encher, abre com o terreno e só ataca sem pagar nada |
-| Mercenária | caçadora | baixa aberto e foca sempre a carta mais forte do adversário |
 
 ### Cartas e baralho de cada rival
 Cada rival tem um baralho próprio (`data/enemies/*.tres`) com cartas exclusivas (`data/cards/`), e a IA as joga pelo `ai_value` de cada efeito (`Effect.ai_value`, usado em `EnemyAI._score` e `_spell_score`):
@@ -77,26 +89,30 @@ Cada rival tem um baralho próprio (`data/enemies/*.tres`) com cartas exclusivas
 |---|---|---|
 | Menino | Caixa-surpresa, Pião, Bola | Caixa: emboscada de 2 e volta à mão ao cair; Pião troca de gaveta sozinho; Bola volta ao topo do monte ao cair |
 | Gatuno | Gazua, Mão-leve, Sombra Alta | Gazua vira todas as cartas viradas; Mão-leve e Sombra Alta (ao bater direto) levam uma carta da mão rival para o fundo do monte dele |
-| Faminto | Fartura, Banquete, Osso | Fartura ganha +1 de ataque a cada carta que derruba; Banquete sacrifica a mais fraca e compra 2 (a IA só o usa com uma Lacuna ou carta fraca na mesa); Osso apaga 2 cartas de quem o derruba |
+| Faminto | Fartura, Banquete, Osso | Fartura ganha +1 de ataque a cada carta que derruba; Banquete sacrifica a mais fraca e compra 2 (a IA só o usa com uma Lacuna ou carta fraca na mesa); Osso fere em 2 a mão de quem o derruba |
 | Desenterrado | Cova, Raiz, Lápide | Cova enterra quem ataca por um turno; Raiz cura as vizinhas; Lápide é parede |
-| Mercenária | Contrato, Munição, Cano Curto | Contrato marca a carta mais forte (+1 de dano recebido); Munição reforça o próximo tiro; Cano Curto fura a defesa |
 | Nobre | Súdito, Herdeiro, Estátua | Súdito, ao cair, dá +1 de ataque e de vida à aliada mais forte; Herdeiro evolui no turno seguinte (em Soberano); Estátua vira ouro uma carta do adversário |
 | Marionetista | Marionete, Carretel | Carretel prende um fio assim que entra |
 
 Depois de vencer um rival pela primeira vez, as cartas dele passam a aparecer nas recompensas e no mercador (`RunState.UNLOCKS`).
 
 Metas de vitória do jogador (simulador, `tests/sim_balance.gd`, que aceita nomes de rivais depois de `--`):
-Menino 80%, Gatuno 70%, Faminto 60%, Desenterrado 55%, Mercenária 50%, Nobre 45%, Marionetista 50%.
+Menino 80% (hoje passa de 90%), Gatuno 70%, Faminto 60%, Desenterrado 55%, Nobre 45%, Marionetista 50%.
 
-Cada rival tem a sua trilha (`music` em `data/enemies/*.tres`, `audio/musica_*.ogg`, geradas por `tools/gerar_musicas.py`); sem `music`, toca a de batalha comum. Uma trilha com `_tensao.ogg` ao lado (todas menos a da Mercenária) ganha essa camada conforme o monte do jogador acaba; sem ela, a música fica abafada. O menu e o tutorial têm as suas (`musica_menu.ogg` e `musica_quill.ogg`).
+Para testar um duelo sem mexer no progresso: `godot --path magnum_opus -s res://tools/duelo_dedos.gd` (F5 recomeça, 1 a 6 trocam o rival, 7 abre o tutorial, 8 abre o mapa).
+
+Cada rival tem a sua trilha (`music` em `data/enemies/*.tres`, `audio/musica_*.ogg`, geradas por `tools/gerar_musicas.py`); sem `music`, toca a de batalha comum. Uma trilha com `_tensao.ogg` ao lado ganha essa camada conforme a mão do jogador se fecha; sem ela, a música fica abafada. O menu e o tutorial têm as suas (`musica_menu.ogg` e `musica_quill.ogg`).
 
 ## Mapa
-O tutorial leva ao mapa, que desce do alto: 6 fileiras de salas e o último rival. Três caminhos que se cruzam, sempre os mesmos
+O tutorial leva ao mapa: uma folha de papel comprida aberta na mesa, à luz de velas, em 3D. O jogador começa embaixo e sobe até o último rival (roda do mouse, setas ou arrastar). Todas as salas aparecem desde o começo, para dar para planejar: cada combate é a marca de uma mão (a de um estranho, vista de longe; a do rival, ao alcance; em vermelho, se for difícil), e as outras salas são o baú, a balança e o olho. O caminho feito é um fio vermelho preso com lacres (`RunState.trail`).
+`scenes/map/map.gd` cuida das escolhas, `map_sheet.gd` da tinta e do fio, `map_table.gd` da mesa, das velas e da câmera. A arte fica em `art/mapa/` e sai de `tools/mapa/`.
+
+São 6 fileiras de salas e o último rival. Três caminhos que se cruzam, sempre os mesmos
 para a mesma semente. Salas: **Combate**, **Combate difícil** (rival mais forte), **Lembrança** (escolha 1 de 3 cartas; a
 escolhida substitui um Husk), **Mercador** e **Último rival**. Vencer um combate também oferece 3 cartas. Derrota permite tentar a mesma
 sala de novo ou recomeçar com um mapa novo.
 
-**Estranhos:** 65% das salas de combate comum (menos a rara da Mercenária) trazem o Estranho, o NPC genérico com mão e tom de pele sorteados. Ele ganha força com a fileira (`tier`, em `RunState.empowered`). O sorteio usa outra semente: os mapas antigos não mudam.
+**Estranhos:** 65% das salas de combate comum trazem o Estranho, o NPC genérico com mão e tom de pele sorteados. Ele ganha força com a fileira (`tier`, em `RunState.empowered`). O sorteio usa outra semente: os mapas antigos não mudam.
 
 **Mercador:** vende 3 cartas por fragmentos; a comprada substitui um Husk. Você começa com 3 fragmentos e ganha 2 por
 combate (4 no difícil). Cartas fortes custam mais; um terreno custa 2.
@@ -121,8 +137,8 @@ Cada monstro carrega uma emoção, mostrada na cor da carta. Os nomes são em in
 | Maw (inicial) | maw | raiva | 2 | 3/2, sharp 4/4 | Estrondo: 1 de dano à frente |
 | Creak (inicial) | creak | ansiedade | 2 | 2/3 | Eco: compra 1 carta |
 | Lurk | lurk | medo | 1 | 2/2, sharp 3/3 | Vulto: +1 no ataque direto. Emboscada: se atacado virado, 1 de dano em quem atacou (sharp 2) |
-| Shriek | shriek | desespero | 1 | 2/1 | Susto: o rival esquece 1 |
-| Drip | drip | melancolia | 2 | 1/3 | Garoa: apaga 1 por turno |
+| Shriek | shriek | desespero | 1 | 2/1 | Susto: 1 de dano na mão do rival |
+| Drip | drip | melancolia | 2 | 1/3 | Garoa: 1 de dano na mão do rival por turno |
 | Knot | knot | culpa | 1 | 1/4 | Emboscada: se atacado virado, 2 de dano em quem atacou |
 | Chime | chime | alívio | 1 | 2/2 | Despedida: ao cair, o dono compra 1 |
 | Gnash | gnash | inveja | 2 | 3/2 | Perfurar: o dano que sobra passa mesmo contra defesa |
@@ -149,20 +165,20 @@ Custo 1. Há um só em jogo, e o efeito vale para os dois lados.
 | Fogueira | fogueira | todas as cartas causam 1 de dano a mais. A mesa fica em brasa e o fogo sobe a cada golpe |
 | Porão | porao | todo golpe entre cartas causa 1 de dano a menos (ataque direto e habilidades não mudam). A mesa vira um porão de pedra com um lampião, que balança a cada golpe |
 | Jardim | jardim | no começo de cada turno, cura 2 nas cartas de quem vai jogar. A mesa se cobre de musgo, folhas e flores |
-| Goteira | goteira | a cada 3 turnos, os dois lados perdem 1 carta do monte. A mesa vira um rio |
+| Goteira | goteira | a cada 3 turnos, 1 de dano nas duas mãos. A mesa vira um rio |
 
 ## Tutorial
 1. O jogador acorda confuso; uma mão misteriosa dá um tapa na mesa: "Ei! Acorda!"
 2. Ele escolhe entre "O que aconteceu?" e "Onde eu estou?".
 3. "Quer respostas? Então jogue comigo." O tabuleiro aparece e vêm três desafios curtos, com a mesa já montada
    (`scenes/tutorial/lesson.gd`) e o objetivo escrito no alto. Errou: a mesa volta ao começo; na segunda falha vem uma dica.
-   - **Esvazie o baralho do rival** (guiado): jogar, atacar, o dano que sobra e o golpe direto no baralho.
+   - **Feche a mão do rival** (guiado): jogar, atacar, o dano que sobra e o golpe direto na mão.
    - **Sobreviva a este turno:** descartar o Husk acende a vela que falta, e o Mope de costas segura os dois ataques.
-   - **Vença neste turno:** o Rust abre a defesa e o Loom acerta o baralho; na ordem trocada não dá.
+   - **Vença neste turno:** o Rust abre a defesa e o Loom acerta a mão; na ordem trocada não dá.
 4. O Quill limpa a mesa, entrega a carta dele e explica o trabalho.
 
 O resto aparece nos duelos como aviso de uma vez só (`scenes/battle/ui/first_time.gd`, visto em `user://dicas.cfg`):
-comprar, carta de costas do rival, terreno, magia, armadilha, evolução, mão cheia, baralho acabando e encerrar.
+comprar, carta de costas do rival, terreno, magia, armadilha, evolução, mão cheia, a mão como vida, fechar um dedo, mão se fechando e encerrar.
 "Rever dicas", em Ajustes > Acessibilidade, mostra todos de novo.
 
 ## Palavras do português

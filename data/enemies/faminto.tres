@@ -20,11 +20,15 @@ backgrounds = [ExtResource("bg0"), ExtResource("bg1")]
 table_shadow = Color(0.08, 0.065, 0.03, 1)
 table_mid = Color(0.36, 0.28, 0.14, 1)
 table_high = Color(0.74, 0.64, 0.42, 1)
-cards = [ExtResource("fartura"), ExtResource("fartura"), ExtResource("fartura"), ExtResource("banquete"), ExtResource("osso"), ExtResource("osso"), ExtResource("dentada"), ExtResource("dentada"), ExtResource("dentada"), ExtResource("barriga"), ExtResource("barriga"), ExtResource("sobra"), ExtResource("sobra"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
+cards = [ExtResource("fartura"), ExtResource("fartura"), ExtResource("banquete"), ExtResource("osso"), ExtResource("osso"), ExtResource("dentada"), ExtResource("dentada"), ExtResource("dentada"), ExtResource("barriga"), ExtResource("barriga"), ExtResource("sobra"), ExtResource("sobra"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
 hand = ExtResource("hand")
 music = "res://audio/musica_faminto.ogg"
 voice = 3
+rage = &"fome"
+rage_text = "Fome: cada carta que ele destrói cura a mão dele"
 lines = {
+&"dedos": ["Dói. Dói de fome."],
+&"ultimo": ["Não tira. Ainda estou comendo..."],
 &"entrada": ["Faz tanto tempo... que eu não como.", "Que cheiro é esse? É lembrança?"],
 &"perdeu": ["Mais. Mais uma.", "Essa tinha gosto de casa.", "Não alimentou. Nunca alimenta."],
 &"nitida": ["Essa está... gorda.", "Me dá essa. Por favor."],

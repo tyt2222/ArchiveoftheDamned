@@ -13,7 +13,7 @@ depois o corpo. Sobrou o gesto de jogar.
 ## O Guia (o jogador)
 Acorda sem nome. Só quem já perdeu tudo anda entre os esquecidos sem se perder, por isso a Mão o escolhe.
 O trabalho: ir buscar os esquecidos que chegam perdidos e trazê-los de volta antes que virem só mais um monstro.
-- O monte do Guia é a vida dele: cada carta perdida é uma lembrança que some de verdade.
+- A mão do Guia é a vida dele: cada dedo que se fecha é um pouco do que ele ainda segura. Fechada, não sobra nada para lembrar.
 - Husk é um buraco onde havia uma lembrança. O último buraco engole o Guia.
 - Vencer um rival devolve a ele uma lembrança, e o Guia fica com um pedaço dela.
 
@@ -35,7 +35,7 @@ Perder é esquecer, e esquecer dói mais do que morrer.
 O nome da Mão é **Quill** (pena de escrever), revelado no fim do tutorial. Ele entrega ao Guia a carta "Quill":
 "Se ela ainda estiver com você no fim, vamos nos encontrar."
 - A carta fica solta na mesa (e as velas também): o jogador pode arrastá-las.
-- Quando o monte do Guia acaba, a carta vai ao meio da tela e rasga, devolvendo 8 memórias. Só acontece uma vez. O jogo nunca explica isso: o jogador descobre.
+- Quando a mão do Guia se fecha, a carta vai ao meio da tela e rasga, e dois dedos se abrem de novo. Só acontece uma vez. O jogo nunca explica isso: o jogador descobre.
 - Rasgada, ela não volta nunca (`RunState.quill_torn`). Finais futuros devem checar esse marcador:
   quem rasgou a carta perde a chance de reencontrar o Quill.
 - Pular o tutorial vai direto à despedida: a carta é entregue do mesmo jeito.

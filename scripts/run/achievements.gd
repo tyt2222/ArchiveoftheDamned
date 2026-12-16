@@ -13,7 +13,6 @@ const LIST := [
 	["gatuno", "Mãos Leves", "Derrote o Gatuno.", "gatuno"],
 	["faminto", "Fome Saciada", "Derrote o Faminto.", "faminto"],
 	["desenterrado", "De Volta à Terra", "Derrote o Desenterrado.", "desenterrado"],
-	["mercenaria", "Contrato Cumprido", "Derrote a Mercenária.", "mercenaria"],
 	["marionetista", "Sem Fios", "Derrote o Marionetista.", "marionetista"],
 	["nobre", "Fim do Arquivo", "Derrote a Nobre e termine uma run.", "nobre"],
 	["estranho", "Um Estranho a Menos", "Derrote um Estranho no caminho.", "generico"],
@@ -22,6 +21,7 @@ const LIST := [
 ]
 const SHOWN := 3.6
 
+var path := FILE # os testes trocam, para não abrir conquistas do jogador
 var _done := {} # id -> true
 var _queue: Array = []
 var _busy := false
@@ -88,7 +88,7 @@ func _save() -> void:
 	var file := ConfigFile.new()
 	for id in _done:
 		file.set_value("abertas", id, true)
-	file.save(FILE)
+	file.save(path)
 
 
 # Ponto de ligação com a loja: Steam (GodotSteam) se estiver presente. A nuvem do Steam leva o arquivo user:// junto,

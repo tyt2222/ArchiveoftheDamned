@@ -22,11 +22,15 @@ backgrounds = [ExtResource("bg0"), ExtResource("bg1")]
 table_shadow = Color(0.1, 0.035, 0.045, 1)
 table_mid = Color(0.45, 0.15, 0.15, 1)
 table_high = Color(0.8, 0.57, 0.4, 1)
-cards = [ExtResource("gazua"), ExtResource("maoleve"), ExtResource("maoleve"), ExtResource("maoleve"), ExtResource("sombra"), ExtResource("sombra"), ExtResource("sombra"), ExtResource("ratoeira"), ExtResource("gato"), ExtResource("gato"), ExtResource("gato"), ExtResource("gato"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
+cards = [ExtResource("gazua"), ExtResource("maoleve"), ExtResource("maoleve"), ExtResource("maoleve"), ExtResource("maoleve"), ExtResource("sombra"), ExtResource("sombra"), ExtResource("sombra"), ExtResource("ratoeira"), ExtResource("gato"), ExtResource("gato"), ExtResource("gato"), ExtResource("gato"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
 hand = ExtResource("hand")
 music = "res://audio/musica_gatuno.ogg"
 voice = 2
+rage = &"ligeiro"
+rage_text = "Mãos rápidas: compra 1 carta a mais por turno"
 lines = {
+&"dedos": ["Ai! Agora eu vou mais rápido."],
+&"ultimo": ["Espera. A gente pode conversar..."],
 &"entrada": ["Senta. Guarda bem os bolsos.", "Cartas bonitas. Seria uma pena sumirem."],
 &"perdeu": ["Essa agora é minha.", "Você nem ia usar mesmo.", "Achado não é roubado."],
 &"nitida": ["Opa. Essa vale mais agora.", "Cuida bem dela pra mim."],

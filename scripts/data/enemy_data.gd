@@ -7,6 +7,9 @@ extends Resource
 @export var rule: StringName # regra própria do duelo; ver BattleManager
 @export var ai: StringName # jeito de jogar; ver EnemyAI.STYLES
 @export var rule_text: String
+@export var resist := 3 # quanto de dano cada dedo dele aguenta
+@export var rage: StringName # como ele muda com três dedos ou menos; ver BattleManager.enraged
+@export var rage_text: String
 @export var vault: CardData # terreno só dele, que ninguém consegue trocar
 @export var steals := false # a mão tenta furtar uma carta da mesa; um tapa impede
 @export var backgrounds: Array[Texture2D] = [] # fundos de mesa deste rival, um por duelo

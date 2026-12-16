@@ -6,6 +6,7 @@ enum Position { ATAQUE, DEFESA }
 const TURNS_TO_EVOLVE := 2
 
 var data: CardData
+var origin: CardData # a carta como saiu da mão: é ela que volta ao baralho
 var hp: int
 var turns_alive := 0
 var can_attack := false
@@ -18,7 +19,6 @@ var gilded := false # virou ouro: enfeite que não age
 var face: CardData # a carta que ela era antes do ouro: é o que a mesa continua mostrando
 var bond: Creature # a aliada que esta protege com o Elo
 var wandered_at := -1 # o turno em que o Pião rodou, para rodar só uma vez por turno
-var marked := false # Contrato: leva 1 de dano a mais de qualquer fonte
 var buried := 0 # Cova: turnos em que não ataca
 var stuck := false # coberta de terra: do golpe que caiu na Cova até poder atacar de novo
 var tied := false # já é do Marionetista para sempre: o fio continua nela
@@ -27,6 +27,7 @@ var strung := -1 # preso por um fio do Marionetista: -1 livre, depois os turnos 
 
 func _init(card: CardData) -> void:
 	data = card
+	origin = card
 	hp = card.hp
 
 

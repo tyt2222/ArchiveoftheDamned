@@ -28,10 +28,9 @@ func _init(battle_scene: BattleScene) -> void:
 # A Goteira pingou: um respingo grande em cada monte.
 func _on_drip(amount: int) -> void:
 	for side in 2:
-		var pile := Vector2(b.PILE_X, b.PILE_Y[side])
-		b._river.splash(pile, 1.9)
-		b.effect_player._float_text(pile, Idioma.t("-%d goteira") % amount, Color("7fb4d9"))
-	b._sfx.play(&"apagar")
+		var spot := b._life_spot(side)
+		b._river.splash(spot, 1.9)
+		b.effect_player._float_text(spot - Vector2(0, 40), Idioma.t("-%d goteira") % amount, Color("7fb4d9"))
 
 
 # O Jardim curou: brotam flores em volta da carta.

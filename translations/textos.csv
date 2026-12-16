@@ -66,14 +66,14 @@ está em defesa,it's defending,está en defensa,она в защите,处于防
 ela não ataca,it can't attack,no ataca,она не атакует,它不会攻击,
 não pode atacar agora,can't attack now,no puede atacar ahora,сейчас не может атаковать,现在无法攻击,
 Escolha o alvo,Choose a target,Elige el objetivo,Выберите цель,选择目标,
-Solte sobre o monte rival.,Drop it on the rival's pile.,Suéltala sobre el mazo rival.,Отпустите над колодой соперника.,拖到对手的牌堆上。,Solte sobre o baralho do rival.
+Solte sobre a mão do rival.,Drop it on the rival's hand.,Suéltala sobre la mano del rival.,Отпустите над рукой соперника.,拖到对手的手上。,
 Solte sobre uma carta rival.,Drop it on a rival card.,Suéltala sobre una carta rival.,Отпустите над картой соперника.,拖到对手的卡牌上。,Solte sobre uma carta do rival.
 Se atacar aqui,If you attack here,Si atacas aquí,Если атаковать здесь,若攻击这里,
 Se preparar o terreno,If you set the terrain,Si preparas el terreno,Если сыграть местность,若布置场地,Se usar este terreno
 Se jogar aberta,If played face up,Si la juegas boca arriba,Если сыграть в открытую,若正面打出,Se jogar em ataque
 Um buraco na memória. Não ataca: serve de escudo ou para arquivar e ganhar foco.,A hole in your memory. It can't attack: use it as a shield or archive it for focus.,Un hueco en la memoria. No ataca: sirve de escudo o para archivarla y ganar foco.,Дыра в памяти. Не атакует: служит щитом или уходит в архив за фокус.,记忆里的空洞。不会攻击：可以当盾牌，或归档换取专注。,"Um vazio na memória. Não ataca: serve de escudo, ou você descarta e ganha uma vela."
 Virada: o rival não sabe o que é. As habilidades disparam quando ela virar.,Face down: your rival doesn't know what it is. Abilities trigger when it flips.,Boca abajo: el rival no sabe qué es. Las habilidades se activan al girarla.,"Рубашкой вверх: соперник не знает, что это. Способности сработают при перевороте.",盖放：对手不知道它是什么。翻开时能力才会发动。,De costas: o rival não sabe o que é. A habilidade de entrada só ativa quando ela for revelada.
-"Em defesa: não revida, e o dano não passa para o monte.","Defending: no counterattack, and damage doesn't carry over to the pile.",En defensa: no contraataca y el daño no pasa al mazo.,"В защите: не даёт сдачи, и урон не проходит в колоду.",防御中：不会反击，伤害也不会传到牌堆。,"Em defesa: não causa dano a quem ataca, mas protege o seu baralho."
+"Em defesa: não causa dano a quem ataca, mas protege a sua mão.","Defending: no counterattack, but it protects your hand.","En defensa: no contraataca, pero protege tu mano.","В защите: не даёт сдачи, но защищает вашу руку.",防御中：不会反击，但会保护你的手。,
 Em ataque,Attack,En ataque,В атаке,攻击姿态,
 Virada,Face down,Boca abajo,Рубашкой вверх,盖放,De costas
 Foco no máximo,Focus is full,Foco al máximo,Фокус полон,专注已满,Velas no máximo
@@ -87,7 +87,6 @@ estrondo!,slam!,¡estruendo!,грохот!,轰鸣！,
 emboscada!,ambush!,¡emboscada!,засада!,伏击！,
 susto!,fright!,¡susto!,испуг!,惊吓！,
 garoa!,drizzle!,¡llovizna!,морось!,细雨！,
--%d memória(s),-%d memories,-%d recuerdo(s),-%d восп.,-%d 记忆,-%d carta(s)
  memória(s), memories, recuerdo(s), восп., 记忆, carta(s)
 +%d carta,+%d card,+%d carta,+%d карта,+%d 张牌,
 mão cheia,hand is full,mano llena,рука полна,手牌已满,
@@ -104,16 +103,16 @@ Diamante,Diamond,Diamante,Алмаз,钻石,
 Estrondo: %d na carta virada,Slam: %d to the face-down card,Estruendo: %d a la carta boca abajo,Грохот: %d по скрытой карте,轰鸣：对盖放的牌造成 %d,Estrondo: %d de dano na carta de costas
 Estrondo derruba %s,Slam takes down %s,Estruendo derriba a %s,Грохот сбивает %s,轰鸣击倒 %s,Estrondo destrói %s
 Estrondo: %d em %s,Slam: %d to %s,Estruendo: %d a %s,Грохот: %d по %s,轰鸣：%d 点伤害给 %s,Estrondo: %d de dano em %s
-O rival esquece %d,Your rival forgets %d,El rival olvida %d,Соперник забывает %d,对手遗忘 %d,O rival perde %d do baralho
+%d de dano na mão do rival,%d damage to the rival's hand,%d de daño a la mano del rival,%d урона руке соперника,对手的手受到 %d 点伤害,
 Você compra %d,You draw %d,Robas %d,Вы берёте %d,你抽 %d 张,
 Cura as suas outras em %d,Heals your others by %d,Cura %d a tus otras cartas,Лечит ваши другие карты на %d,治疗你的其他牌 %d 点,Cura %d nas suas outras cartas
-Todo turno o rival esquece %d,Every turn your rival forgets %d,Cada turno el rival olvida %d,Каждый ход соперник забывает %d,对手每回合遗忘 %d,Todo turno o rival perde %d do baralho
+"Todo turno, %d de dano na mão do rival","Every turn, %d damage to the rival's hand","Cada turno, %d de daño a la mano del rival",Каждый ход %d урона руке соперника,每回合对手的手受到 %d 点伤害,
 Ela não ataca,It doesn't attack,No ataca,Она не атакует,它不会攻击,
 Já pode atacar,Can attack right away,Ya puede atacar,Может атаковать сразу,可以立刻攻击,
 Ataca a partir do próximo turno,Attacks from next turn,Ataca a partir del próximo turno,Атакует со следующего хода,下回合才能攻击,
 "Em ataque, cai para %s","Attacking, it falls to %s","En ataque, cae ante %s",В атаке падёт от %s,攻击姿态下会被 %s 击倒,"Se entrar em ataque, perde para %s"
 Toma o lugar de %s,Replaces %s,Reemplaza a %s,Заменит: %s,替换 %s,Entra no lugar de %s
-Apaga %d do monte rival,Erases %d from the rival pile,Borra %d del mazo rival,Стирает %d из колоды соперника,从对手牌堆抹去 %d 张,O rival perde %d do baralho
+Fere a mão do rival: %d de dano,Wounds the rival's hand: %d damage,Hiere la mano del rival: %d de daño,Ранит руку соперника: %d урона,击伤对手的手：%d 点伤害,
 Carta virada: desconhecida,Face-down card: unknown,Carta boca abajo: desconocida,Скрытая карта: неизвестно,盖放的牌：未知,Carta de costas: desconhecida
 Derruba %s,Takes down %s,Derriba a %s,Сбивает %s,击倒 %s,Destrói %s
 Causa %d em %s (fica com %d),Deals %d to %s (%d left),Causa %d a %s (le quedan %d),Наносит %d по %s (останется %d),造成 %d 点伤害给 %s（剩 %d）,Causa %d de dano em %s (fica com %d)
@@ -124,8 +123,8 @@ Emboscada: %d de dano em quem atacar,Ambush: %d damage to attackers,Emboscada: %
 "Emboscada: se for atacada enquanto está virada, causa %d de dano em quem atacou.","Ambush: if attacked while face down, deals %d damage to the attacker.","Emboscada: si la atacan boca abajo, causa %d de daño al atacante.","Засада: если атакуют, пока она скрыта, наносит %d урона нападающему.",伏击: 盖放时被攻击，对攻击者造成 %d 点伤害。,"Emboscada: quando é atacada de costas, causa %d de dano em quem atacou."
 Canteiro: cura em %d quem começa o turno,Flowerbed: heals %d at turn start,Parterre: cura %d al empezar el turno,Клумба: лечит %d в начале хода,花圃: 回合开始治疗 %d,Canteiro: cura %d nas cartas de quem começa o turno
 "Canteiro: no começo de cada turno, cura %d nas cartas de quem vai jogar.","Flowerbed: at the start of each turn, heals %d on the cards of whoever is playing.","Parterre: al empezar cada turno, cura %d a las cartas de quien juega.","Клумба: в начале каждого хода лечит на %d карты того, кто ходит.",花圃: 每回合开始时，为行动方的牌回复 %d 点生命。,
-Susto: o rival esquece %d,Fright: rival forgets %d,Susto: el rival olvida %d,Испуг: соперник забывает %d,惊吓: 对手遗忘 %d,Susto: o rival perde %d do baralho
-"Susto: quando entra aberta ou é revelada, o adversário perde %d carta do monte.","Fright: when played face up or revealed, your opponent loses %d card from their pile.","Susto: al entrar boca arriba o revelarse, el rival pierde %d carta del mazo.","Испуг: когда выходит в открытую или раскрывается, противник теряет %d карту из колоды.",惊吓: 正面登场或被翻开时，对手从牌堆失去 %d 张牌。,"Susto: ao entrar ou ser revelada, o rival perde %d carta do baralho."
+Susto: %d de dano na mão do rival,Fright: %d damage to the rival's hand,Susto: %d de daño a la mano rival,Испуг: %d урона руке соперника,惊吓: 对手的手受 %d 点伤害,
+"Susto: ao entrar ou ser revelada, causa %d de dano na mão do rival.","Fright: when played face up or revealed, deals %d damage to the rival's hand.","Susto: al entrar boca arriba o revelarse, causa %d de daño a la mano del rival.","Испуг: когда выходит в открытую или раскрывается, наносит %d урона руке соперника.",惊吓: 正面登场或被翻开时，对对手的手造成 %d 点伤害。,
 Calor: cura os outros em %d,Warmth: heals others by %d,Calor: cura %d a las demás,Тепло: лечит других на %d,温暖: 治疗其他牌 %d,Calor: cura %d nas suas outras cartas
 "Calor: quando entra aberta ou é revelada, cura em %d as outras cartas do mesmo lado.","Warmth: when played face up or revealed, heals your other cards by %d.","Calor: al entrar boca arriba o revelarse, cura %d a las otras cartas del mismo lado.","Тепло: когда выходит в открытую или раскрывается, лечит другие ваши карты на %d.",温暖: 正面登场或被翻开时，为同侧其他牌回复 %d 点生命。,"Calor: ao entrar ou ser revelada, cura %d nas suas outras cartas."
 Eco: compra %d carta,Echo: draw %d card,Eco: roba %d carta,Эхо: возьмите %d карту,回响: 抽 %d 张牌,
@@ -138,18 +137,18 @@ Peso: sofre %d de dano a menos,Weight: takes %d less damage,Peso: recibe %d de d
 Peso: todo golpe que ela recebe causa %d de dano a menos.,Weight: every hit on it deals %d less damage.,Peso: cada golpe que recibe causa %d de daño menos.,Тяжесть: каждый удар по ней наносит на %d меньше урона.,沉重: 它受到的每次攻击伤害减少 %d。,Peso: todo ataque contra ela causa %d de dano a menos.
 Embalo: ataca na hora,Rush: attacks at once,Impulso: ataca al instante,Разгон: атакует сразу,冲劲: 立即攻击,Embalo: ataca no turno em que entra
 "Embalo: se entrar aberta, já pode atacar no mesmo turno.","Rush: if played face up, it can attack the same turn.","Impulso: si entra boca arriba, puede atacar ese mismo turno.","Разгон: выйдя в открытую, может атаковать в тот же ход.",冲劲: 正面登场的当回合就能攻击。,"Embalo: se entrar em ataque, já pode atacar no mesmo turno."
-Pinga: os dois perdem %d a cada 3 turnos,Drip: both lose %d every 3 turns,Goteo: ambos pierden %d cada 3 turnos,Капель: оба теряют %d раз в 3 хода,滴漏: 每3回合双方失去 %d,Pinga: os dois perdem %d do baralho a cada 3 turnos
-"Pinga: a cada 3 turnos, os dois lados perdem %d carta do monte.","Drip: every 3 turns, both sides lose %d card from their pile.","Goteo: cada 3 turnos, ambos lados pierden %d carta del mazo.",Капель: каждые 3 хода обе стороны теряют %d карту из колоды.,滴漏: 每 3 回合，双方从牌堆失去 %d 张牌。,"Pinga: a cada 3 turnos, os dois jogadores perdem %d carta do baralho."
+Pinga: %d de dano nas duas mãos a cada 3 turnos,Drip: %d damage to both hands every 3 turns,Goteo: %d de daño a ambas manos cada 3 turnos,Капель: %d урона обеим рукам раз в 3 хода,滴漏: 每3回合双方的手受 %d 点伤害,
+"Pinga: a cada 3 turnos, causa %d de dano na mão dos dois jogadores.","Drip: every 3 turns, deals %d damage to both players' hands.","Goteo: cada 3 turnos, causa %d de daño a la mano de ambos jugadores.",Капель: каждые 3 хода наносит %d урона рукам обоих игроков.,滴漏: 每 3 回合，对双方的手造成 %d 点伤害。,
 Brasa: todos atacam com +%d,Ember: all attack with +%d,Brasa: todos atacan con +%d,Жар: все атакуют с +%d,余烬: 全体攻击 +%d,Brasa: todas as cartas causam +%d de dano
 "Brasa: todas as cartas, dos dois lados, causam %d de dano a mais.",Ember: every card on both sides deals %d more damage.,"Brasa: todas las cartas, de ambos lados, causan %d de daño más.",Жар: все карты обеих сторон наносят на %d больше урона.,余烬: 双方所有牌造成的伤害增加 %d。,
 Perfurar: atravessa a defesa,Pierce: goes through defense,Perforar: atraviesa la defensa,Пробой: проходит сквозь защиту,穿透: 贯穿防御,Perfurar: o dano passa mesmo contra defesa
-"Perfurar: ao derrubar uma carta em defesa, o dano que sobra apaga memórias.","Pierce: when it takes down a defending card, the leftover damage erases memories.","Perforar: al derribar una carta en defensa, el daño sobrante borra recuerdos.","Пробой: сбив карту в защите, лишним уроном стирает воспоминания.",穿透: 击倒防御中的牌时，多余伤害会抹去记忆。,"Perfurar: ao destruir uma carta em defesa, o dano que sobra tira cartas do baralho."
-Garoa: apaga %d por turno,Drizzle: erases %d per turn,Llovizna: borra %d por turno,Морось: стирает %d за ход,细雨: 每回合抹去 %d,Garoa: o rival perde %d do baralho por turno
-"Garoa: no começo de cada turno do dono, o adversário perde %d carta do monte.","Drizzle: at the start of its owner's turn, the opponent loses %d card from their pile.","Llovizna: al empezar el turno de su dueño, el rival pierde %d carta del mazo.",Морось: в начале хода владельца противник теряет %d карту из колоды.,细雨: 持有者回合开始时，对手从牌堆失去 %d 张牌。,"Garoa: no começo de cada turno seu, o rival perde %d carta do baralho."
-Vulto: +%d no ataque direto,Shade: +%d on direct attack,Sombra: +%d en ataque directo,Тень: +%d к прямой атаке,暗影: 直接攻击 +%d,Vulto: +%d ao atacar o baralho
-"Vulto: no ataque direto, apaga %d carta a mais.","Shade: on a direct attack, erases %d more card.","Sombra: en ataque directo, borra %d carta más.",Тень: при прямой атаке стирает ещё %d карту.,暗影: 直接攻击时多抹去 %d 张牌。,"Vulto: ao atacar o baralho, o rival perde %d carta a mais."
+"Perfurar: ao destruir uma carta em defesa, o dano que sobra fere a mão do rival.","Pierce: when it destroys a defending card, the leftover damage wounds the rival's hand.","Perforar: al destruir una carta en defensa, el daño sobrante hiere la mano del rival.","Пробой: уничтожив карту в защите, лишним уроном ранит руку соперника.",穿透: 击倒防御中的牌时，多余伤害会击伤对手的手。,
+Garoa: %d de dano na mão do rival por turno,Drizzle: %d damage to the rival's hand per turn,Llovizna: %d de daño a la mano rival por turno,Морось: %d урона руке соперника за ход,细雨: 每回合对手的手受 %d 点伤害,
+"Garoa: no começo de cada turno seu, causa %d de dano na mão do rival.","Drizzle: at the start of each of your turns, deals %d damage to the rival's hand.","Llovizna: al empezar cada turno tuyo, causa %d de daño a la mano del rival.",Морось: в начале каждого вашего хода наносит %d урона руке соперника.,细雨: 你的每个回合开始时，对对手的手造成 %d 点伤害。,
+Vulto: +%d no ataque direto,Shade: +%d on direct attack,Sombra: +%d en ataque directo,Тень: +%d к прямой атаке,暗影: 直接攻击 +%d,Vulto: +%d ao atacar a mão do rival
+"Vulto: ao atacar a mão do rival, causa %d de dano a mais.",Shade: deals %d more damage when it attacks the rival's hand.,"Sombra: al atacar la mano del rival, causa %d de daño más.","Тень: атакуя руку соперника, наносит на %d урона больше.",暗影: 攻击对手的手时，多造成 %d 点伤害。,
 Abrigo: todos sofrem %d a menos,Shelter: all take %d less,Refugio: todos reciben %d menos,Укрытие: всем на %d меньше,庇护: 全体受伤 -%d,Abrigo: todas as cartas sofrem %d a menos
-"Abrigo: todo golpe entre cartas, dos dois lados, causa %d de dano a menos. Ataque direto e habilidades não mudam.","Shelter: every hit between cards, on both sides, deals %d less damage. Direct attacks and abilities are unaffected.","Refugio: todo golpe entre cartas, de ambos lados, causa %d de daño menos. Ataques directos y habilidades no cambian.",Укрытие: каждый удар между картами с обеих сторон наносит на %d меньше. Прямые атаки и способности не меняются.,庇护: 双方卡牌之间的攻击伤害减少 %d。直接攻击和能力不受影响。,"Abrigo: todo ataque entre cartas causa %d de dano a menos, dos dois lados. Ataques ao baralho e habilidades não mudam."
+"Abrigo: todo golpe entre cartas, dos dois lados, causa %d de dano a menos. Ataque direto e habilidades não mudam.","Shelter: every hit between cards, on both sides, deals %d less damage. Direct attacks and abilities are unaffected.","Refugio: todo golpe entre cartas, de ambos lados, causa %d de daño menos. Ataques directos y habilidades no cambian.",Укрытие: каждый удар между картами с обеих сторон наносит на %d меньше. Прямые атаки и способности не меняются.,庇护: 双方卡牌之间的攻击伤害减少 %d。直接攻击和能力不受影响。,"Abrigo: todo ataque entre cartas causa %d de dano a menos, dos dois lados. Ataques à mão e habilidades não mudam."
 Estrondo: %d de dano à frente,Slam: %d damage ahead,Estruendo: %d de daño al frente,Грохот: %d урона напротив,轰鸣: 对前方造成 %d,Estrondo: %d de dano na carta da frente
 "Estrondo: quando entra aberta ou é revelada, causa %d de dano na carta da frente.","Slam: when played face up or revealed, deals %d damage to the card across.","Estruendo: al entrar boca arriba o revelarse, causa %d de daño a la carta de enfrente.","Грохот: когда выходит в открытую или раскрывается, наносит %d урона карте напротив.",轰鸣: 正面登场或被翻开时，对正前方的牌造成 %d 点伤害。,"Estrondo: ao entrar ou ser revelada, causa %d de dano na carta da frente."
 Cobiça: as suas cartas viram ouro,Greed: your cards turn to gold,Codicia: tus cartas se vuelven oro,Алчность: ваши карты станут золотом,贪婪: 你的牌会变成金子,
@@ -169,7 +168,7 @@ Vitória,Victory,Victoria,Победа,胜利,
 Voltar ao mapa,Back to the map,Volver al mapa,К карте,返回地图,
 vencido,beaten,vencido,побеждён,已击败,
 Derrota,Defeat,Derrota,Поражение,失败,
-Você esqueceu tudo. %s venceu.,You forgot everything. %s won.,Lo olvidaste todo. %s ganó.,Вы забыли всё. Победитель: %s.,你忘记了一切。%s 赢了。,O seu baralho acabou. %s venceu.
+A sua mão se fechou. %s venceu.,Your hand has closed. %s won.,Tu mano se cerró. %s ganó.,Ваша рука сжалась. Победитель: %s.,你的手合上了。%s 赢了。,
 esquecido,forgotten,olvidado,забыт,已遗忘,
 Tentar de novo,Try again,Intentar de nuevo,Ещё раз,再试一次,
 Fim do caminho,End of the path,Fin del camino,Конец пути,路的尽头,
@@ -186,7 +185,7 @@ Clique numa lembrança ou use as setas,Click a memory or use the arrow keys,Haz 
 Uma lembrança,A memory,Un recuerdo,Воспоминание,一段回忆,Carta nova
 Escolha uma para recuperar. Ela toma o lugar de um Husk.,Choose one to recover. It replaces a Husk.,Elige uno para recuperar. Reemplaza a un Husk.,"Выберите, что вернуть. Оно заменит Husk.",选一段找回来，它会取代一张 Husk。,Escolha uma carta. Ela entra no lugar de um Vazio.
 Semente %d,Seed %d,Semilla %d,Сид %d,种子 %d,Código %d
-Escolha a próxima carta,Choose your next card,Elige la siguiente carta,Выберите следующую карту,选择下一张牌,
+Escolha o caminho,Choose your path,Elige el camino,Выберите путь,选择道路,
 Combate,Fight,Combate,Бой,战斗,
 Combate difícil,Hard fight,Combate difícil,Трудный бой,艰难战斗,
 Lembrança,Memory,Recuerdo,Память,回忆,Carta nova
@@ -242,8 +241,8 @@ Essa doeu. Ou já esqueceu?,That one hurt. Or did you forget already?,Esa dolió
 Olha só. Está ficando nítido.,Look at that. It's getting clearer.,Mira eso. Se está volviendo nítido.,Смотри-ка. Проясняется.,瞧瞧。变清晰了。,
 "Lembrou de um detalhe, foi?","Remembered a detail, did you?",¿Recordaste un detalle?,"Вспомнил подробность, да?",想起什么细节了？,
 Mais forte. Não se acostume.,Stronger. Don't get used to it.,Más fuerte. No te acostumbres.,Сильнее. Не привыкай.,变强了。别太得意。,
-Sobrou pouco aí dentro.,Not much left in there.,Queda poco ahí dentro.,Мало что там осталось.,里面没剩多少了。,
-Cuidado. Você está quase vazio.,Careful. You're almost empty.,Cuidado. Estás casi vacío.,Осторожно. Ты почти пуст.,当心。你快空了。,
+Sobrou pouco para segurar.,Not much left to hold on with.,Queda poco con qué agarrarse.,Держаться почти нечем.,你快抓不住了。,
+Cuidado. Sua mão está quase fechada.,Careful. Your hand is almost closed.,Cuidado. Tu mano está casi cerrada.,Осторожно. Твоя рука почти сжата.,小心。你的手快合上了。,
 O Menino,The Boy,El Niño,Мальчик,男孩,
 "Oba, alguém pra brincar!","Yay, someone to play with!","¡Bien, alguien para jugar!","Ура, есть с кем играть!",太好了，有人陪我玩了！,
 "Você demorou! Vem, vem!","You took forever! Come on, come on!","¡Cuánto tardaste! ¡Ven, ven!","Ну ты и долго! Давай, давай!",你怎么才来！快来快来！,
@@ -351,26 +350,10 @@ Seu turno começa puxando uma carta: clique no seu monte.,Your turn starts by dr
 "Sua carta pode atacar: segure-a e arraste até uma carta do rival. Em ataque os dois se ferem, então compare ataque e vida antes.","Your card can attack: hold it and drag it to one of the rival's cards. In attack both are hurt, so compare attack and life first.","Tu carta puede atacar: mantenla pulsada y arrástrala hasta una carta del rival. En ataque los dos se hieren, así que compara ataque y vida antes.","Твоя карта может атаковать: зажми её и перетащи на карту соперника. В атаке ранены обе, так что сначала сравни атаку и жизнь.",你的牌可以攻击：按住它，拖到对手的牌上。攻击时双方都会受伤，所以先比较攻击和生命。,"Sua carta pode atacar: segure-a e arraste até uma carta do rival. As duas levam dano, então compare ataque e vida antes de atacar."
 "Uma carta virada do rival: ninguém sabe o que é. Atacá-la a revela, e ela apanha como se estivesse em defesa.","A face-down card of the rival's: nobody knows what it is. Attacking it reveals it, and it takes the hit as if defending.","Una carta bocabajo del rival: nadie sabe qué es. Atacarla la revela, y recibe el golpe como si estuviera en defensa.","Закрытая карта соперника: никто не знает, что это. Атака открывает её, и она получает удар как в защите.",对手扣着的一张牌：没人知道是什么。攻击它会让它翻开，并且像防守姿态一样挨打。,"Carta de costas do rival: ninguém sabe o que é. Ao ser atacada ela é revelada, e o dano não passa dela."
 Mão cheia. Arquive um Husk para abrir espaço e ainda acender uma vela.,Hand full. Archive a Husk to make room and light a candle too.,Mano llena. Archiva un Husk para hacer sitio y encender una vela.,"Рука полна. Отправь Husk в архив, чтобы освободить место и зажечь свечу.",手牌满了。归档一张 Husk 腾出位置，还能再点亮一根蜡烛。,Mão cheia: você não compra. Jogue uma carta ou descarte um Vazio (a carta cinza) para ganhar uma vela.
-Seu monte está acabando. Ponha cartas em defesa e derrube quem ataca antes que ele chegue ao fim.,Your pile is running out. Put cards on defense and take down whoever attacks before it reaches the end.,Tu mazo se acaba. Pon cartas en defensa y derriba a quien ataca antes de que llegue al final.,"Твоя колода заканчивается. Поставь карты в защиту и сбей атакующего, пока она не кончилась.",你的牌堆快没了。让牌进入防守，趁它没见底之前击倒进攻的人。,Seu baralho está acabando. Ponha cartas em defesa para protegê-lo.
+Sua mão está se fechando. Ponha cartas em defesa para protegê-la.,Your hand is closing. Put cards on defense to protect it.,Tu mano se está cerrando. Pon cartas en defensa para protegerla.,"Твоя рука сжимается. Поставь карты в защиту, чтобы прикрыть её.",你的手正在合上。让牌进入防守来保护它。,
 "Sem mais jogadas? Aperte Encerrar turno, embaixo à direita.","Nothing left to do? Press End turn, at the bottom right.","¿Sin más jugadas? Pulsa Terminar turno, abajo a la derecha.",Больше нечего делать? Нажми «Конец хода» внизу справа.,没有可做的了？按右下角的“结束回合”。,Não tem mais o que fazer? Aperte Encerrar turno.
 "Ali fica o terreno: só cabe um, e vale para os dois lados.","That is the terrain: only one fits, and it counts for both sides.","Ahí va el terreno: solo cabe uno, y vale para los dos lados.",Здесь лежит местность: она одна и действует для обоих.,那里是地形：只能放一张，对双方都有效。,"Isto é um terreno: só cabe um na mesa, e ele vale para os dois lados."
 Sobreviver 2 turnos ou derrubar alguém evolui a carta: ela fica mais forte.,Surviving 2 turns or taking someone down evolves the card: it grows stronger.,Resistir 2 turnos o derribar a alguien hace evolucionar la carta: se vuelve más fuerte.,Продержаться 2 хода или сбить кого-то — карта эволюционирует и крепнет.,撑过 2 个回合或击倒对手，这张牌就会进化并变得更强。,Uma carta evolui quando fica 2 turnos na mesa ou destrói outra. Ela fica mais forte.
-A Mercenária,The Mercenary,La Mercenaria,Наёмница,女佣兵,
-"A cada 2 turnos dela, um tiro na sua carta aberta mais forte.","Every 2 of her turns, she shoots your strongest face-up card.","Cada 2 turnos suyos, dispara a tu carta abierta más fuerte.",Каждые 2 её хода она стреляет в вашу самую сильную открытую карту.,每过她的两个回合，就会向你最强的明牌开一枪。,
-tiro!,Shot!,¡Disparo!,Выстрел!,一枪！,
-Um tiro na sua carta mais forte,A shot at your strongest card,Un disparo a tu carta más fuerte,Выстрел в вашу самую сильную карту,向你最强的牌开了一枪,
-O contrato é simples. Eu não perco o alvo.,The contract is simple. I never lose the target.,El contrato es simple. Yo no pierdo el objetivo.,Контракт простой. Я не упускаю цель.,合同很简单。我从不丢目标。,
-"Não é nada pessoal. Sente. Se vir um lobo, me avise.","Nothing personal. Sit. If you see a wolf, tell me.","Nada personal. Siéntate. Si ves un lobo, avísame.",Ничего личного. Садись. Увидишь волка — скажи мне.,没什么私人恩怨。坐下。要是看见狼，告诉我。,
-Um a menos.,One down.,Uno menos.,Одним меньше.,少一个。,
-Próxima.,Next.,La siguiente.,Следующая.,下一张。,
-Já está pago.,Already paid for.,Ya está pagado.,Уже оплачено.,已经付过钱了。,
-Hm. Essa eu respeito.,Hm. That one I respect.,Hm. A esa la respeto.,Хм. Эту я уважаю.,嗯。这张我佩服。,
-Essa vale uma cabeça.,That one is worth a head.,Esa vale una cabeza.,Эта стоит головы.,这张值一颗人头。,
-Segura essa.,Hold this.,Aguanta esto.,Держи.,接着。,
-Mirei no que mais importa.,I aimed at what matters most.,Apunté a lo que más importa.,Я целилась в самое важное.,我瞄准了最要紧的那张。,
-Sem pressa. Eu acerto.,No rush. I don't miss.,Sin prisa. Yo acierto.,Не спешу. Я не промахиваюсь.,不急。我不会失手。,
-Vou terminar isso antes do amanhecer.,I'll finish this before dawn.,Voy a terminar esto antes del amanecer.,Закончу это до рассвета.,天亮之前我会收工。,
-"O seu monte acaba. O meu contrato, não.",Your pile runs out. My contract doesn't.,"Tu mazo se acaba. Mi contrato, no.",Ваша колода кончится. Мой контракт — нет.,你的牌堆会用完，我的合同不会。,"O seu baralho acaba. O meu contrato, não."
 Rascunho,Draft,Borrador,Черновик,草稿,
 Pregos,Nails,Clavos,Гвозди,钉子,
 MAGIA,SPELL,MAGIA,МАГИЯ,法术,
@@ -386,10 +369,8 @@ Pregos: o ataque falha e quem atacou leva %d,Nails: the attack fails and the att
 Pregos: fica virada até uma carta do rival atacar. O ataque falha e quem atacou leva %d de dano.,Nails: stays face down until one of the rival's cards attacks. The attack fails and the attacker takes %d damage.,Clavos: queda boca abajo hasta que una carta rival ataque. El ataque falla y quien atacó recibe %d de daño.,"Гвозди: лежит рубашкой вверх, пока карта соперника не атакует. Атака проваливается, атаковавший получает %d урона.",钉子：保持盖放，直到对手的牌发动攻击。攻击失败，攻击者受到%d点伤害。,"Pregos: armadilha. Quando uma carta do rival atacar, o ataque falha e ela sofre %d de dano."
 Ativar,Spring it,Activar,Сработать,发动,
 Deixar passar,Let it pass,Dejar pasar,Пропустить,放过,Não usar
-"Em defesa ela não revida, e nenhum dano chega ao seu monte.","Defending, it won't strike back, and no damage reaches your pile.","En defensa no contraataca, y ningún daño llega a tu mazo.","В защите она не даёт сдачи, и урон не дойдёт до колоды.",防御时它不会反击，但伤害也到不了你的牌堆。,
 Você também pode revelá-la no seu turno.,You can also flip it on your turn.,También puedes girarla en tu turno.,Перевернуть её можно и в свой ход.,你也可以在自己的回合翻开它。,
 Ele dura até alguém baixar outro por cima.,It lasts until someone plays another over it.,Dura hasta que alguien baje otro encima.,"Она держится, пока кто-нибудь не положит другую сверху.",直到有人在上面再放一张，它才会被替换。,
-"Se sobrar dano, ele apaga cartas do monte do dono da carta derrubada.",Leftover damage erases cards from the pile of whoever lost the card.,El daño sobrante borra cartas del mazo de quien perdió la carta.,"Оставшийся урон стирает карты из колоды того, кто потерял карту.",多出来的伤害会抹掉失去那张牌的一方牌堆里的牌。,
 "Você ganha cartas, terrenos e pedras. Leia tudo o que aparecer.","You gain cards, terrains and stones. Read everything that shows up.","Ganas cartas, terrenos y piedras. Lee todo lo que aparezca.","Ты получаешь карты, местности и камни. Читай всё, что появляется.",你会得到卡牌、地形和宝石。出现的文字都要读一读。,
 Acessibilidade,Accessibility,Accesibilidad,Доступность,无障碍,
 Controles,Controls,Controles,Управление,操作,
@@ -417,8 +398,6 @@ Fome Saciada,Hunger Sated,Hambre Saciada,Утолённый голод,饥饿已
 Derrote o Faminto.,Defeat the Starved.,Derrota al Hambriento.,Победите Голодного.,击败饥饿者。,
 De Volta à Terra,Back to the Earth,De Vuelta a la Tierra,Назад в землю,重归大地,
 Derrote o Desenterrado.,Defeat the Unearthed.,Derrota al Desenterrado.,Победите Выкопанного.,击败掘出者。,
-Contrato Cumprido,Contract Fulfilled,Contrato Cumplido,Контракт выполнен,契约完成,
-Derrote a Mercenária.,Defeat the Mercenary.,Derrota a la Mercenaria.,Победите Наёмницу.,击败女佣兵。,
 Fim do Arquivo,End of the Archive,Fin del Archivo,Конец Архива,档案的尽头,
 Derrote a Nobre e termine uma run.,Defeat the Noble and finish a run.,Derrota a la Noble y termina una partida.,Победите Знатную и завершите забег.,击败贵妇并通关一次。,Derrote a Nobre e termine uma partida.
 Um Estranho a Menos,One Stranger Fewer,Un Extraño Menos,Одним незнакомцем меньше,少了一个陌生人,
@@ -474,7 +453,7 @@ fio!,string!,¡hilo!,нить!,提线！,
 "Um fio prende sua carta mais forte; se não cortar, ela é dele.","A string ties your strongest card; if you don't cut it, it's his.","Un hilo ata tu carta más fuerte; si no lo cortas, es suyo.",Нить связывает вашу сильнейшую карту; не перережете — она его.,一根线缠住你最强的牌；不剪断，它就归他了。,"Um fio prende a sua carta mais forte. No turno seguinte, ela passa para ele."
 Um fio prende %s,A string ties %s,Un hilo ata a %s,Нить связывает: %s,一根线缠住了%s,
 %s ataca por ele,%s attacks for him,%s ataca por él,%s атакует за него,%s替他攻击,
-%s puxa o seu monte,%s pulls your deck,%s tira de tu mazo,%s тянет вашу колоду,%s拉扯你的牌堆,%s ataca o seu baralho
+%s ataca a sua mão,%s attacks your hand,%s ataca tu mano,%s атакует вашу руку,%s攻击你的手,
 é dele agora!,it's his now!,¡ahora es suya!,теперь она его!,现在归他了！,
 %s passa para o lado dele,%s goes over to his side,%s pasa a su lado,%s переходит на его сторону,%s归到了他那边,
 Marionete,Puppet,Marioneta,Марионетка,提线木偶,
@@ -492,9 +471,6 @@ Osso,Bone,Hueso,Кость,骨头,
 Cova,Pit,Fosa,Яма,土坑,
 Raiz,Root,Raíz,Корень,树根,
 Lápide,Gravestone,Lápida,Надгробие,墓碑,
-Contrato,Contract,Contrato,Контракт,契约,
-Munição,Ammo,Munición,Патроны,弹药,
-Cano Curto,Short Barrel,Cañón corto,Обрез,短枪管,
 Súdito,Subject,Súbdito,Подданный,臣民,
 Herdeiro,Heir,Heredero,Наследник,继承人,
 Soberano,Sovereign,Soberano,Властелин,君主,
@@ -504,8 +480,6 @@ Ansiosa: evolui em 1 turno,Eager: evolves in 1 turn,Ansiosa: evoluciona en 1 tur
 "Ansiosa: evolui no turno seguinte, em vez de esperar dois.",Eager: evolves next turn instead of waiting two.,"Ansiosa: evoluciona el turno siguiente, en vez de esperar dos.","Нетерпеливая: эволюционирует на следующем ходу, а не через два.","急切:下回合就进化,不必等两回合。","Ansiosa: evolui depois de 1 turno na mesa, em vez de 2."
 Carretel: prende já um fio,Spool: hangs a string at once,Carrete: cuelga un hilo al instante,Катушка: сразу вешает нить,线轴:立刻挂上一根线,Carretel: prende um fio ao entrar
 "Carretel: quando entra, desce um fio na carta mais forte do jogador, que passa para o lado dele no turno seguinte.","Spool: when it enters, a string drops on the player's strongest card, which goes over to his side next turn.","Carrete: al entrar, baja un hilo sobre la carta más fuerte del jugador, que pasa a su lado el turno siguiente.","Катушка: при входе нить опускается на сильнейшую карту игрока, и она переходит на его сторону в следующий ход.","线轴:登场时在玩家最强的牌上垂下一根线,下回合那张牌就归他。","Carretel: ao entrar, prende um fio na sua carta mais forte. No turno seguinte, ela passa para o lado dele."
-Contrato: a carta rival mais forte leva +1 de dano,Contract: the strongest rival card takes +1 damage,Contrato: la carta rival más fuerte recibe +1 de daño,Контракт: сильнейшая карта соперника получает +1 урона,契约:对手最强的牌多受 1 点伤害,Contrato: a carta mais forte do rival sofre +1 de dano
-Contrato: magia. A carta de maior ataque do adversário fica marcada e leva 1 de dano a mais de qualquer fonte.,Contract: spell. The opponent's highest-attack card is marked and takes 1 extra damage from any source.,Contrato: hechizo. La carta de mayor ataque del rival queda marcada y recibe 1 de daño extra de cualquier fuente.,Контракт: заклинание. Карта соперника с наибольшей атакой помечается и получает на 1 урона больше из любого источника.,"契约:法术。对手攻击最高的牌被标记,受到任何来源的伤害都多 1 点。","Contrato: magia. A carta do rival com maior ataque fica marcada e sofre 1 de dano a mais, sempre."
 Cova: armadilha. Quem atacar fica enterrado e não pode atacar no próximo turno.,Pit: trap. Whoever attacks is buried and cannot attack next turn.,Fosa: trampa. Quien ataque queda enterrado y no puede atacar el próximo turno.,Яма: ловушка. Атаковавший закапывается и не может атаковать в следующий ход.,"土坑:陷阱。攻击者被埋住,下回合不能攻击。",Cova: armadilha. Quem atacar fica enterrado e não ataca no turno seguinte.
 Cova: quem atacar não ataca no turno seguinte,Pit: the attacker can't attack next turn,Fosa: quien ataque no ataca el turno siguiente,Яма: атаковавший не атакует в следующий ход,土坑:攻击者下回合不能攻击,
 "Estátua: magia. Uma carta do adversário, ao acaso, vira ouro: mantém a vida, mas não ataca nem usa a habilidade.","Statue: spell. One of the opponent's cards, at random, turns to gold: it keeps its life, but can't attack or use its ability.","Estatua: hechizo. Una carta del adversario, al azar, se vuelve de oro: conserva la vida, pero no ataca ni usa su habilidad.","Статуя: заклинание. Случайная карта противника становится золотой: сохраняет здоровье, но не атакует и не использует способность.","雕像:法术。对手的一张牌随机变成金子:保留生命,但不能攻击或使用能力。","Estátua: magia. Uma carta do rival, sorteada, vira ouro: mantém a vida, mas não ataca nem usa a habilidade."
@@ -514,20 +488,18 @@ Fartura: +%d de ataque ao derrubar,Plenty: +%d attack on a kill,Hartazgo: +%d de
 "Fartura: cada carta que derruba deixa esta com +%d de ataque, para sempre.","Plenty: every card it knocks down leaves it with +%d attack, forever.","Hartazgo: cada carta que derriba le deja +%d de ataque, para siempre.",Изобилие: каждая сбитая карта навсегда даёт ей +%d к атаке.,"饱足:每击倒一张牌,这张牌永久攻击 +%d。","Fartura: cada carta que ela destrói lhe dá +%d de ataque, para sempre."
 "Gazua: magia. Todas as cartas viradas da mesa, dos dois lados, são reveladas sem ativar o efeito delas.","Lockpick: spell. Every face-down card on the table, on both sides, is revealed without triggering its effect.","Ganzúa: hechizo. Todas las cartas boca abajo de la mesa, de ambos lados, se revelan sin activar su efecto.","Отмычка: заклинание. Все закрытые карты на столе с обеих сторон раскрываются, не срабатывая.","撬锁器:法术。桌上双方所有背面朝下的牌都会翻开,但不触发其效果。","Gazua: magia. Revela todas as cartas de costas da mesa, dos dois lados, sem ativar a habilidade delas."
 Gazua: vira todas as cartas,Lockpick: flips every card,Ganzúa: voltea todas las cartas,Отмычка: открывает все карты,撬锁器:翻开所有牌,Gazua: revela todas as cartas
-Munição: magia. O próximo tiro da Mercenária causa %d de dano a mais.,Ammo: spell. The Mercenary's next shot deals %d more damage.,Munición: hechizo. El próximo disparo de la Mercenaria causa %d de daño más.,Патроны: заклинание. Следующий выстрел Наёмницы наносит на %d урона больше.,弹药:法术。女佣兵的下一枪多造成 %d 点伤害。,
-Munição: o próximo tiro vale +%d,Ammo: the next shot is worth +%d,Munición: el próximo disparo vale +%d,Патроны: следующий выстрел сильнее на %d,弹药:下一枪 +%d,Munição: o próximo tiro causa +%d
-"Mão-leve: ao bater direto no monte, leva uma carta ao acaso da mão do adversário para o fundo do monte do dono.","Light Fingers: when it hits the deck directly, takes a random card from the opponent's hand to the bottom of its owner's deck.","Manos largas: al golpear directo al mazo, lleva una carta al azar de la mano del rival al fondo del mazo de su dueño.",Ловкие руки: при прямом ударе по колоде забирает случайную карту из руки соперника на дно колоды владельца.,"妙手:直接击中牌堆时,把对手手牌中随机一张放到自己牌堆底。","Mão-leve: ao atacar o baralho, tira uma carta sorteada da mão do rival e põe no fundo do seu baralho."
-"Mão-leve: ao entrar, leva uma carta ao acaso da mão do adversário para o fundo do monte do dono.","Light Fingers: when it enters, takes a random card from the opponent's hand to the bottom of its owner's deck.","Manos largas: al entrar, lleva una carta al azar de la mano del rival al fondo del mazo de su dueño.",Ловкие руки: при входе забирает случайную карту из руки соперника на дно колоды владельца.,"妙手:登场时,把对手手牌中随机一张放到自己牌堆底。","Mão-leve: ao entrar, tira uma carta sorteada da mão do rival e põe no fundo do seu baralho."
+"Mão-leve: ao ferir a mão do rival, rouba uma das cartas que ele segura e põe no fundo do seu baralho.","Light Fingers: when it wounds the rival's hand, steals one of the cards they hold and puts it at the bottom of your deck.","Manos largas: al herir la mano del rival, roba una de las cartas que sostiene y la pone al fondo de tu mazo.","Ловкие руки: ранив руку соперника, крадёт одну из его карт и кладёт на дно вашей колоды.","妙手:击伤对手的手时,偷走他手里的一张牌,放到你的牌堆底。",
+"Mão-leve: ao entrar, rouba uma das cartas que o rival segura e põe no fundo do seu baralho.","Light Fingers: when it enters, steals one of the cards the rival holds and puts it at the bottom of your deck.","Manos largas: al entrar, roba una de las cartas que sostiene el rival y la pone al fondo de tu mazo.",Ловкие руки: при входе крадёт одну из карт соперника и кладёт на дно вашей колоды.,"妙手:登场时,偷走对手手里的一张牌,放到你的牌堆底。",
 Mão-leve: leva uma carta da mão rival,Light Fingers: takes a card from the rival's hand,Manos largas: toma una carta de la mano rival,Ловкие руки: забирает карту из руки соперника,妙手:拿走对手一张手牌,Mão-leve: rouba uma carta da mão do rival
-Mão-leve: leva uma carta da mão rival ao bater direto,Light Fingers: takes a card from the rival's hand on a direct hit,Manos largas: toma una carta de la mano rival al golpear directo,Ловкие руки: забирает карту из руки соперника при прямом ударе,妙手:直接命中时拿走对手一张手牌,Mão-leve: rouba uma carta da mão ao atacar o baralho
+Mão-leve: rouba uma carta ao ferir a mão do rival,Light Fingers: steals a card when it wounds the rival's hand,Manos largas: roba una carta al herir la mano rival,"Ловкие руки: ранив руку соперника, крадёт карту",妙手:击伤对手的手时偷一张牌,
 Raízes: cura %d nas vizinhas,Roots: heals %d in neighbours,Raíces: cura %d a las vecinas,Корни: лечат соседей на %d,树根:治疗相邻的牌 %d 点,Raízes: cura %d nas cartas ao lado
 "Raízes: no começo do turno do dono, as cartas ao lado ganham %d de vida, até o máximo.","Roots: at the start of its owner's turn, neighbouring cards gain %d life, up to the maximum.","Raíces: al inicio del turno de su dueño, las cartas vecinas ganan %d de vida, hasta el máximo.","Корни: в начале хода владельца соседние карты получают %d здоровья, не выше максимума.","树根:在其主人回合开始时,相邻的牌恢复 %d 点生命,不超过上限。","Raízes: no começo de cada turno seu, cura %d nas cartas ao lado."
 Roda: muda de gaveta sozinha,Spin: changes drawer by itself,Gira: cambia de cajón sola,Вращение: сама меняет ящик,旋转:自己换抽屉,Roda: muda de espaço sozinha
 "Roda: no começo do turno do dono, vai para uma gaveta livre ao acaso.","Spin: at the start of its owner's turn, moves to a random free drawer.","Gira: al inicio del turno de su dueño, pasa a un cajón libre al azar.",Вращение: в начале хода владельца переходит в случайный свободный ящик.,"旋转:在其主人回合开始时,随机移到一个空抽屉。","Roda: no começo de cada turno seu, vai para um espaço livre sorteado."
 "Tributo: ao cair, a aliada mais forte ganha +%d de ataque e vida","Tribute: when it falls, the strongest ally gains +%d attack and life","Tributo: al caer, la aliada más fuerte gana +%d de ataque y vida",Дань: при падении сильнейший союзник получает +%d к атаке и здоровью,"贡品:倒下时,最强的盟友获得 +%d 攻击和生命","Tributo: ao ser destruída, dá +%d de ataque e vida à sua mais forte"
 "Tributo: quando é derrubada, a carta aberta de maior ataque do dono ganha +%d de ataque e de vida.","Tribute: when it is knocked down, its owner's face-up card with the highest attack gains +%d attack and life.","Tributo: cuando la derriban, la carta boca arriba de mayor ataque de su dueño gana +%d de ataque y de vida.","Дань: когда её сбивают, открытая карта владельца с наибольшей атакой получает +%d к атаке и здоровью.","贡品:被击倒时,其主人攻击最高的正面牌获得 +%d 攻击和生命。","Tributo: ao ser destruída, a sua carta de maior ataque ganha +%d de ataque e de vida."
-"Tutano: ao cair, o rival esquece %d","Marrow: when it falls, the rival forgets %d","Tuétano: al caer, el rival olvida %d",Костный мозг: при падении соперник забывает %d,"骨髓:倒下时,对手遗忘 %d","Tutano: ao ser destruída, o rival perde %d do baralho"
-"Tutano: quando é derrubada, o adversário perde %d cartas do monte.","Marrow: when it is knocked down, the opponent loses %d cards from the deck.","Tuétano: cuando la derriban, el rival pierde %d cartas del mazo.","Костный мозг: когда её сбивают, соперник теряет %d карты из колоды.","骨髓:被击倒时,对手牌堆失去 %d 张牌。","Tutano: ao ser destruída, o rival perde %d cartas do baralho."
+"Tutano: ao ser destruída, %d de dano na mão do rival","Marrow: when destroyed, %d damage to the rival's hand","Tuétano: al ser destruida, %d de daño a la mano rival","Костный мозг: погибая, наносит %d урона руке соперника","骨髓:被击倒时,对手的手受 %d 点伤害",
+"Tutano: ao ser destruída, causa %d de dano na mão do rival.","Marrow: when destroyed, deals %d damage to the rival's hand.","Tuétano: al ser destruida, causa %d de daño a la mano del rival.","Костный мозг: погибая, наносит %d урона руке соперника.","骨髓:被击倒时,对对手的手造成 %d 点伤害。",
 "Volta: ao cair, volta ao topo do monte","Return: when it falls, goes back to the top of the deck","Vuelve: al caer, regresa a lo alto del mazo",Возврат: при падении возвращается на верх колоды,回归:倒下时回到牌堆顶,"Volta: ao ser destruída, volta ao topo do baralho"
 "Volta: ao cair, volta para a mão","Return: when it falls, goes back to the hand","Vuelve: al caer, regresa a la mano",Возврат: при падении возвращается в руку,回归:倒下时回到手牌,"Volta: ao ser destruída, volta para a mão"
 "Volta: quando é derrubada, a carta volta ao topo do monte do dono.","Return: when it is knocked down, the card goes back to the top of its owner's deck.","Vuelve: cuando la derriban, la carta regresa a lo alto del mazo de su dueño.","Возврат: когда её сбивают, карта возвращается на верх колоды владельца.","回归:被击倒时,这张牌回到主人牌堆顶。","Volta: ao ser destruída, volta ao topo do seu baralho."
@@ -535,7 +507,6 @@ Roda: muda de gaveta sozinha,Spin: changes drawer by itself,Gira: cambia de caj�
 %s cresce,%s grows,%s crece,%s растёт,%s变强了,
 %s volta,%s comes back,%s vuelve,%s возвращается,%s回来了,
 %s muda de gaveta,%s changes drawer,%s cambia de cajón,%s меняет ящик,%s换了抽屉,%s muda de espaço
-%s está marcada,%s is marked,%s queda marcada,%s помечена,%s被标记了,
 %s se cura,%s heals,%s se cura,%s лечится,%s恢复了生命,
 O tributo foi pago,The tribute is paid,El tributo está pagado,Дань уплачена,贡品已付,
 %s leva %s da mão,%s takes %s from the hand,%s se lleva %s de la mano,%s забирает %s из руки,%s从手牌中拿走%s,%s rouba %s da mão
@@ -552,9 +523,6 @@ Sobra,Scrap,Sobra,Объедки,残渣,
 Pá,Shovel,Pala,Лопата,铁铲,
 Muralha,Rampart,Muralla,Стена,城墙,
 Coveiro,Gravedigger,Sepulturero,Могильщик,掘墓人,
-Gatilho,Trigger,Gatillo,Курок,扳机,
-Atirador,Marksman,Tirador,Стрелок,射手,
-Escudo de Aluguel,Hired Shield,Escudo de alquiler,Наёмный щит,雇佣之盾,
 Cetro,Sceptre,Cetro,Скипетр,权杖,
 Brinde,Toast,Brindis,Тост,祝酒,
 Armadura Real,Royal Armour,Armadura real,Королевские доспехи,皇家铠甲,
@@ -618,26 +586,26 @@ Tether,,,,,Corda
 Thorn,,,,,Espinho
 Wail,,,,,Lamento
 Dusk,,,,,Anoitecer
-Esvazie o baralho do rival,Empty the rival's pile,Vacía el mazo del rival,Опустоши колоду соперника,清空对手的牌堆,
+Feche a mão do rival,Close the rival's hand,Cierra la mano del rival,Сожми руку соперника,让对手的手合上,
 Sobreviva a este turno,Survive this turn,Sobrevive este turno,Переживи этот ход,撑过这一回合,
 Vença neste turno,Win this turn,Gana en este turno,Победи за этот ход,在本回合获胜,
-Quem ficar sem baralho perde. Vamos esvaziar o meu.,Whoever runs out of cards loses. Let's empty my pile.,Quien se quede sin mazo pierde. Vaciemos el mío.,"Кто останется без колоды, проиграет. Опустошим мою.",谁的牌堆先空，谁就输。来清空我的吧。,
+"A vida é a mão. Com os cinco dedos fechados, acabou.","Your hand is your life. Five fingers closed, and it's over.","La mano es la vida. Con los cinco dedos cerrados, se acabó.",Рука — это жизнь. Пять пальцев сжаты — конец.,手就是命。五根手指都合上，就结束了。,
 A pena é o ataque da carta. O lacre vermelho é a vida.,The quill is the card's attack. The red seal is its health.,La pluma es el ataque de la carta. El sello rojo es la vida.,Перо — атака карты. Красная печать — здоровье.,羽毛笔是卡牌的攻击，红色封蜡是生命。,
 Arraste a Mariposa até a mesa e ponha em ataque.,Drag Moth to the table and set it to attack.,Arrastra a Moth a la mesa y ponla en ataque.,Перетащи Moth на стол и поставь в атаку.,把 Moth 拖到桌上，选择进攻。,
 Agora ataque: segure uma carta sua e arraste até a minha.,Now attack: hold one of your cards and drag it onto mine.,Ahora ataca: mantén una carta tuya y arrástrala hasta la mía.,Теперь атакуй: удерживай свою карту и тяни к моей.,现在进攻：按住你的牌，拖到我的牌上。,
 Dica: segure o botão sobre a sua carta e solte em cima da carta do rival.,Hint: hold the button on your card and release over the rival's card.,Pista: mantén el botón sobre tu carta y suéltalo sobre la del rival.,Подсказка: зажми кнопку на своей карте и отпусти над картой соперника.,提示：在你的牌上按住，拖到对手的牌上松开。,
-O dano que sobrou acertou o meu baralho.,The leftover damage hit my pile.,El daño sobrante golpeó mi mazo.,Лишний урон попал по моей колоде.,多余的伤害打到了我的牌堆。,
-"Sem cartas na frente, ataque direto o baralho.",No cards in the way: attack the pile directly.,"Sin cartas delante, ataca directo al mazo.",Карт на пути нет: бейте прямо по колоде.,没有牌挡着了，直接攻击牌堆。,
-Dica: arraste a outra carta até o baralho do rival.,Hint: drag your other card onto the rival's pile.,Pista: arrastra la otra carta hasta el mazo del rival.,Подсказка: перетащи другую карту на колоду соперника.,提示：把另一张牌拖到对手的牌堆上。,
+O dano que sobrou feriu a minha mão.,The leftover damage wounded my hand.,El daño sobrante hirió mi mano.,Лишний урон ранил мою руку.,多余的伤害打伤了我的手。,
+"Sem cartas na minha mesa, ataque direto a minha mão.",No cards on my side: attack my hand directly.,"Sin cartas en mi lado, ataca directo mi mano.",На моей стороне пусто: бей прямо по руке.,我这边没有牌了，直接攻击我的手。,
+Dica: arraste a outra carta até a mão do rival.,Hint: drag your other card onto the rival's hand.,Pista: arrastra la otra carta hasta la mano del rival.,Подсказка: перетащи другую карту на руку соперника.,提示：把另一张牌拖到对手的手上。,
 Assim mesmo. Agora eu ataco.,Just like that. Now I attack.,Así mismo. Ahora ataco yo.,Вот так. Теперь атакую я.,就是这样。现在轮到我进攻。,
-"São dois ataques, e o seu baralho só tem uma carta.","Two attacks are coming, and your pile has one card left.","Son dos ataques, y a tu mazo le queda una carta.","Будет две атаки, а в твоей колоде одна карта.",我要攻击两次，而你的牌堆只剩一张牌。,
+"São dois ataques, e você só tem um dedo aberto.","Two attacks are coming, and you have one finger left.","Son dos ataques, y te queda un solo dedo abierto.","Будет две атаки, а у тебя один открытый палец.",我要攻击两次，而你只剩一根手指。,
 Jogar cartas gasta velas. Falta uma? Descarte a carta cinza.,Cards cost candles. One short? Archive the gray card.,Jugar cartas gasta velas. ¿Falta una? Archiva la carta gris.,Карты стоят свечей. Не хватает одной? Убери серую карту в архив.,出牌要消耗蜡烛。差一根？归档那张灰色的牌。,
-Proteja o seu baralho e encerre o turno.,"Protect your pile, then end the turn.",Protege tu mazo y termina el turno.,Защити свою колоду и заверши ход.,保护好你的牌堆，然后结束回合。,
-O dano passou e acertou o seu baralho. De novo.,The damage got through to your pile. Again.,El daño pasó y golpeó tu mazo. Otra vez.,Урон прошёл в твою колоду. Ещё раз.,伤害打到了你的牌堆。再来。,
+Proteja a sua mão e encerre o turno.,"Protect your hand, then end the turn.",Protege tu mano y termina el turno.,Защити свою руку и заверши ход.,保护好你的手，然后结束回合。,
+O dano passou e fechou a sua mão. De novo.,The damage got through and closed your hand. Again.,El daño pasó y cerró tu mano. Otra vez.,Урон прошёл и сжал твою руку. Ещё раз.,伤害打中了你，你的手合上了。再来。,
 Dica: descarte a carta cinza e jogue o Chorão de costas.,Hint: archive the gray card and play Mope face down.,Pista: archiva la carta gris y juega a Mope boca abajo.,Подсказка: убери серую карту в архив и сыграй Mope рубашкой вверх.,提示：归档灰色的牌，把 Mope 盖放打出。,
 "De costas, a carta segura todo o dano. Aprendeu rápido.","Face down, a card holds all the damage. You learn fast.","Boca abajo, la carta detiene todo el daño. Aprendes rápido.",Карта рубашкой вверх держит весь урон. Быстро учишься.,盖放的牌会挡下全部伤害。学得真快。,
 "Última. Minha carta está em defesa: dela, o dano não passa.",Last one. My card is defending: no damage gets past it.,Última. Mi carta está en defensa: el daño no la atraviesa.,Последнее. Моя карта в защите: урон сквозь неё не проходит.,最后一局。我的牌在防守，伤害穿不过它。,
-Você tem um turno. Esvazie o meu baralho.,You have one turn. Empty my pile.,Tienes un turno. Vacía mi mazo.,У тебя один ход. Опустоши мою колоду.,你只有一个回合。清空我的牌堆。,
+Você tem um turno. Feche a minha mão.,You have one turn. Close my hand.,Tienes un turno. Cierra mi mano.,У тебя один ход. Сожми мою руку.,你只有一个回合。让我的手合上。,
 Quase. Pense em quem ataca primeiro.,Almost. Think about who attacks first.,Casi. Piensa quién ataca primero.,"Почти. Подумай, кто атакует первым.",差一点。想想谁该先攻击。,
 Ainda não. De novo.,Not yet. Again.,Todavía no. Otra vez.,Ещё нет. Снова.,还不行。再来。,
 "Dica: descarte a carta cinza, jogue a Ferrugem e ataque com ela primeiro.","Hint: archive the gray card, play Rust and attack with it first.","Pista: archiva la carta gris, juega a Rust y ataca primero con ella.","Подсказка: убери серую карту в архив, сыграй Rust и атакуй ею первой.",提示：归档灰色的牌，打出 Rust，并先用它攻击。,
@@ -666,3 +634,36 @@ Encerrar,End turn,Terminar,Завершить,结束回合,
 Magia: solte a carta no lugar aceso. Ela age na hora e some.,Drop the card on the lit spot. It acts at once and is gone.,Suelta la carta en el lugar iluminado. Actúa al instante y desaparece.,Брось карту на подсвеченное место. Она сработает сразу и исчезнет.,把牌放到亮起的位置。它会立刻生效，然后消失。,Solte a carta no lugar aceso. Ela age na hora e some.
 Armadilha: fica escondida atrás do seu baralho até uma carta do rival atacar.,It stays hidden behind your pile until a rival card attacks.,Queda oculta tras tu mazo hasta que ataque una carta rival.,"Она скрыта за твоей колодой, пока карта соперника не атакует.",它会藏在你的牌堆后面，直到对手的牌进攻。,Ela fica escondida atrás do seu baralho até uma carta do rival atacar.
 Rever dicas,Show hints again,Ver pistas otra vez,Показать подсказки снова,重新显示提示,
+A mão,The hand,La mano,Рука,手,
+"A mão é a sua vida. Cada dedo aguenta 3 de dano, e com os cinco fechados você perde.","Your hand is your life. Each finger takes 3 damage, and with all five closed you lose.","La mano es tu vida. Cada dedo aguanta 3 de daño, y con los cinco cerrados pierdes.",Рука — твоя жизнь. Каждый палец выдержит 3 урона; сожмутся все пять — ты проиграл.,手就是你的命。每根手指能承受 3 点伤害，五根都合上你就输了。,
+Fechar um dedo,Close a finger,Cerrar un dedo,Сжать палец,合上一根手指,
+"Faltou vela? Uma vez por turno, clique na sua mão: você perde um dedo e acende as velas ou compra 2 cartas.","Short on candles? Once per turn, click your hand: lose a finger to light the candles or draw 2 cards.","¿Faltan velas? Una vez por turno, haz clic en tu mano: pierdes un dedo y enciendes las velas o robas 2 cartas.","Не хватает свечей? Раз за ход щёлкни по своей руке: потеряешь палец, но зажжёшь свечи или возьмёшь 2 карты.",蜡烛不够？每回合一次，点击你的手：失去一根手指，点亮蜡烛或抽 2 张牌。,
+"Clique na mão para perder um dedo. Em troca, acenda as velas ou compre 2 cartas.","Click your hand to lose a finger. In return, light the candles or draw 2 cards.","Haz clic en la mano para perder un dedo. A cambio, enciende las velas o roba 2 cartas.","Щёлкните по руке, чтобы потерять палец. Взамен зажгите свечи или возьмите 2 карты.",点击手会失去一根手指。作为交换，点亮蜡烛或抽 2 张牌。,
+Acender as velas,Light the candles,Encender las velas,Зажечь свечи,点亮蜡烛,
+Comprar 2 cartas,Draw 2 cards,Robar 2 cartas,Взять 2 карты,抽 2 张牌,
+só um dedo por turno,only one finger per turn,solo un dedo por turno,только один палец за ход,每回合只能一根,
+é o seu último dedo,it's your last finger,es tu último dedo,это твой последний палец,这是你最后一根手指,
+embaralhado!,reshuffled!,¡barajado!,перемешано!,重新洗牌！,
+birra!,tantrum!,¡berrinche!,истерика!,发脾气！,
+Birra: fere uma carta sua por turno,Tantrum: wounds one of your cards each turn,Berrinche: hiere una carta tuya por turno,Истерика: каждый ход ранит вашу карту,发脾气：每回合伤害你的一张牌,
+Mãos rápidas: compra 1 carta a mais por turno,Quick hands: draws 1 extra card per turn,Manos rápidas: roba 1 carta más por turno,Быстрые руки: берёт на 1 карту больше за ход,手快：每回合多抽 1 张牌,
+Fome: cada carta que ele destrói cura a mão dele,Hunger: each card he destroys heals his hand,Hambre: cada carta que destruye cura su mano,Голод: каждая уничтоженная карта лечит его руку,饥饿：每击倒一张牌，他的手就恢复一点,
+O Espaço III se abre só para ele,Space III opens for him alone,El Espacio III se abre solo para él,Место III открывается только для него,第三格只为他打开,
+Suas cartas viram ouro mais rápido,Your cards turn to gold faster,Tus cartas se vuelven oro más rápido,Ваши карты быстрее обращаются в золото,你的牌变成黄金的速度加快,
+Os fios descem mais rápido,The strings come down faster,Los hilos bajan más rápido,Нити спускаются быстрее,丝线落得更快了,
+Você fez isso de propósito?,Did you do that on purpose?,¿Hiciste eso a propósito?,Ты это нарочно?,你是故意的吗？,
+Corajoso. Ou burro.,Brave. Or stupid.,Valiente. O tonto.,Смело. Или глупо.,勇敢。或者愚蠢。,
+Não vale! Não vale!,No fair! No fair!,¡No vale! ¡No vale!,Нечестно! Нечестно!,不算！不算！,
+Eu não quero parar de brincar...,I don't want to stop playing...,No quiero dejar de jugar...,Я не хочу заканчивать игру...,我不想停下来……,
+Ai! Agora eu vou mais rápido.,Ow! Now I'll go faster.,¡Ay! Ahora iré más rápido.,Ай! Теперь я буду быстрее.,哎哟！现在我要更快了。,
+Espera. A gente pode conversar...,Wait. We can talk about this...,Espera. Podemos hablarlo...,Погоди. Мы можем договориться...,等等，我们可以商量……,
+Dói. Dói de fome.,It hurts. It hurts like hunger.,Duele. Duele de hambre.,Больно. Больно от голода.,好痛。饿得好痛。,
+Não tira. Ainda estou comendo...,Don't take it. I'm still eating...,No me lo quites. Aún estoy comiendo...,Не забирай. Я ещё ем...,别拿走。我还在吃……,
+...a gaveta... me obedece.,...the drawer... obeys me.,...el cajón... me obedece.,...ящик... слушается меня.,……抽屉……听我的。,
+...de novo... não. Está frio lá embaixo.,...not... again. It's cold down there.,...otra vez... no. Hace frío allá abajo.,...только не... снова. Там внизу холодно.,……不要……再一次。下面好冷。,
+Você me machucou. Vai custar caro.,You hurt me. That will cost you.,Me has hecho daño. Te saldrá caro.,Вы меня ранили. Это дорого обойдётся.,你弄伤了我。这会让你付出很大代价。,
+Impossível. Ninguém me vence na minha mesa.,Impossible. No one beats me at my own table.,Imposible. Nadie me gana en mi mesa.,Невозможно. За моим столом меня не побеждают.,不可能。没人能在我的桌上赢我。,
+Você cortou alguns. Eu tenho mais.,You cut a few. I have more.,Cortaste algunos. Tengo más.,Ты обрезал несколько. У меня есть ещё.,你剪断了几根。我还有更多。,
+Quem está puxando a minha mão?,Who is pulling my hand?,¿Quién tira de mi mano?,Кто тянет мою руку?,是谁在拉我的手？,
+Nada mal.,Not bad.,Nada mal.,Неплохо.,不错嘛。,
+Então é assim que acaba.,So this is how it ends.,Así que así termina.,"Значит, вот как это кончается.",原来就是这样结束的。,

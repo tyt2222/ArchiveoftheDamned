@@ -67,7 +67,7 @@ func show_reward(title: String, subtitle: String, stamp: String, rewards: Array,
 
 func show_defeat(rival: String) -> void:
 	_title = "Derrota"
-	_subtitle = Idioma.t("Você esqueceu tudo. %s venceu.") % Idioma.t(rival)
+	_subtitle = Idioma.t("A sua mão se fechou. %s venceu.") % Idioma.t(rival)
 	_stamp = "esquecido"
 	_ledger = _summary()
 	_add_button("Tentar de novo", Color("c08a3c"), 458, func() -> void: retry.emit())

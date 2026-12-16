@@ -23,6 +23,8 @@ hand = ExtResource("hand")
 music = "res://audio/musica_estranho.ogg"
 voice = 4
 lines = {
+&"dedos": ["Nada mal."],
+&"ultimo": ["Então é assim que acaba."],
 &"entrada": ["...", "Senta. Vamos ver."],
 &"perdeu": ["Era isso.", "Já esperava."],
 &"nitida": ["Hm."],

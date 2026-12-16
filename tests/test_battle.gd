@@ -5,11 +5,12 @@ var _failures := 0
 
 
 func _init() -> void:
-	_test_empty_lane_burns_deck()
+	_test_empty_lane_hits_hand()
 	_test_abilities()
 	_test_starting_memories()
 	_test_evolves_after_two_turns()
-	_test_empty_deck_loses()
+	_test_hand_life()
+	_test_rage()
 	_test_attack_report()
 	_test_face_down()
 	_test_combat_positions()
@@ -65,14 +66,14 @@ func _test_lessons() -> void:
 		battle.attack(order[0], 1)
 		_check(Lesson.verdict(battle, 0, false) == 0, "lição 1: um golpe só não basta")
 		battle.attack(order[1], BattleManager.DIRECT)
-		_check(Lesson.verdict(battle, 0, false) == 1, "lição 1: os dois golpes esvaziam o baralho")
+		_check(Lesson.verdict(battle, 0, false) == 1, "lição 1: os dois golpes fecham a mão")
 	for hidden in [true, false]:
 		Lesson.deal(battle, 1)
 		_check(not battle.can_play(me, 0, 1), "lição 2: falta uma vela")
 		battle.discard(me, 1)
 		battle.play_card(me, 0, 1, hidden)
 		_survive(battle)
-		_check(Lesson.verdict(battle, 1, true) == (1 if hidden else -1), "lição 2: só de costas o baralho sobrevive")
+		_check(Lesson.verdict(battle, 1, true) == (1 if hidden else -1), "lição 2: só de costas a mão sobrevive")
 	Lesson.deal(battle, 1)
 	battle.play_card(me, 1, 1, true)
 	_survive(battle)
@@ -99,12 +100,12 @@ func _survive(battle: BattleManager) -> void:
 		battle.end_turn()
 
 
-func _test_empty_lane_burns_deck() -> void:
+func _test_empty_lane_hits_hand() -> void:
 	var battle := _new_battle()
 	_put(battle, BattleManager.PLAYER, 0, "maw")
-	var before: int = battle.decks[BattleManager.ENEMY].size()
+	var before: int = battle.life[BattleManager.ENEMY]
 	var report := battle.attack(0, BattleManager.DIRECT)
-	_check(report["direct"] and battle.decks[BattleManager.ENEMY].size() == before - 3, "ataque direto apaga memórias")
+	_check(report["direct"] and battle.life[BattleManager.ENEMY] == before - 3, "ataque direto fere a mão")
 
 
 func _test_abilities() -> void:
@@ -142,23 +143,87 @@ func _test_evolves_after_two_turns() -> void:
 	_check(creature.data.id == &"slump_sharp", "evolução após 2 turnos")
 
 
-func _test_empty_deck_loses() -> void:
+func _test_hand_life() -> void:
+	var me := BattleManager.PLAYER
+	var rival := BattleManager.ENEMY
 	var battle := _new_battle()
-	battle.board.place(BattleManager.ENEMY, 0, Creature.new(load("res://data/cards/wick.tres")))
-	battle.burn(BattleManager.ENEMY, 99)
-	_check(not battle.is_over(), "monte vazio, mas com carta na mesa, não perde")
-	battle.board.remove(BattleManager.ENEMY, 0)
-	battle.hands[BattleManager.ENEMY] = [_card("husk")]
-	battle.burn(BattleManager.ENEMY, 99)
-	_check(battle.winner == BattleManager.PLAYER, "sem monte e só com husks, perde")
-	# O esquecimento prefere as Lacunas.
-	var lost := 0
-	for trial in 300:
-		var pile := Deck.new([_card("husk"), _card("husk"), _card("husk"), _card("husk"), _card("husk"), _card("husk"), _card("husk"), _card("husk"), _card("wick"), _card("rust")])
-		for card in pile.burn(3):
-			if not card.is_gap:
-				lost += 1
-	_check(lost < 110, "as Lacunas são esquecidas primeiro (%d lembranças perdidas)" % lost)
+	_check(battle.life == [15, 15] and battle.fingers(rival) == 5, "cinco dedos de 3 por lado")
+	battle.wound(rival, 1)
+	_check(battle.fingers(rival) == 5, "dedo ferido ainda conta")
+	battle.wound(rival, 2)
+	_check(battle.fingers(rival) == 4, "3 de dano fecham um dedo")
+	battle.wound(rival, 99)
+	_check(battle.life[rival] == 0 and battle.winner == me, "com a mão fechada, perde")
+	# Fechar um dedo por vontade própria.
+	var deal := _new_battle()
+	deal.essence[me] = 0
+	_check(deal.offer(true) and deal.essence[me] == BattleManager.MAX_ESSENCE and deal.life[me] == 12, "um dedo acende as velas")
+	_check(not deal.offer(false), "só um dedo por turno")
+	deal.end_turn()
+	deal.end_turn()
+	var held: int = deal.hands[me].size()
+	_check(deal.offer(false) and deal.hands[me].size() == held + 2, "um dedo compra 2 cartas")
+	deal.end_turn()
+	deal.end_turn()
+	deal.life[me] = 3
+	_check(not deal.can_offer(), "o último dedo não se oferece")
+	# O baralho acaba, e o que saiu de jogo volta.
+	var dry := _new_battle()
+	dry.decks[me] = Deck.new([])
+	dry.hands[me] = [_card("wick"), _card("rust")]
+	dry.discard(me, 0)
+	_put(dry, me, 0, "moth")
+	dry.damage_creature(me, 0, 99)
+	dry.draw_cards(me, 1)
+	_check(dry.hands[me].size() == 2 and dry.decks[me].size() == 1 and dry.used[me].is_empty(), "sem baralho, as cartas usadas voltam")
+	var none := _new_battle()
+	none.decks[me] = Deck.new([])
+	none.hands[me] = []
+	none.end_turn()
+	none.end_turn()
+	_check(not none.is_over(), "ficar sem cartas não é perder")
+	# Quem volta sozinho não volta em dobro.
+	var ball := _new_battle()
+	_put(ball, rival, 0, "bola")
+	ball.damage_creature(rival, 0, 99)
+	_check(ball.used[rival].is_empty() and ball.claimed.is_empty(), "a Bola volta uma vez só")
+
+
+# Com três dedos ou menos, cada rival muda.
+func _test_rage() -> void:
+	var me := BattleManager.PLAYER
+	var rival := BattleManager.ENEMY
+	for file in DirAccess.get_files_at("res://data/enemies"):
+		var enemy: EnemyData = load("res://data/enemies/" + file)
+		_check(enemy.generic or (enemy.rage != &"" and enemy.rage_text != ""), "%s muda com três dedos" % file)
+	var cases := {&"ligeiro": 1, &"birra": 1}
+	for kind: StringName in cases:
+		for angry in [false, true]:
+			var battle := _new_battle()
+			battle.rage = kind
+			battle.life[rival] = 9 if angry else 10
+			battle.hands[rival] = []
+			var target := _put(battle, me, 0, "loom")
+			var hp := target.hp
+			battle.end_turn()
+			if kind == &"birra":
+				_check(hp - target.hp == (1 if angry else 0), "a birra fere uma carta só com três dedos")
+			else:
+				_check(battle.hands[rival].size() == (2 if angry else 1), "o Gatuno compra mais só com três dedos")
+	var hungry := _new_battle()
+	hungry.rage = &"fome"
+	hungry.life[rival] = 5
+	hungry.end_turn()
+	_put(hungry, rival, 0, "maw")
+	_put(hungry, me, 0, "shriek").position = Creature.Position.DEFESA
+	hungry.attack(0, 0)
+	_check(hungry.life[rival] == 6, "o Faminto se cura ao destruir")
+	var grave := _new_battle()
+	grave.rule = &"trancada"
+	grave.rage = &"cova"
+	_check(not grave.is_open(rival, 2), "a gaveta começa trancada para ele também")
+	grave.life[rival] = 9
+	_check(grave.is_open(rival, 2) and not grave.is_open(me, 2), "com três dedos, ela abre só para ele")
 
 
 func _test_attack_report() -> void:
@@ -167,10 +232,10 @@ func _test_attack_report() -> void:
 	attacker.hp = 5 # aguenta o revide
 	var foe := _put(battle, BattleManager.ENEMY, 2, "shriek")
 	var hp := foe.hp
-	var before: int = battle.decks[BattleManager.ENEMY].size()
+	var before: int = battle.life[BattleManager.ENEMY]
 	var report := battle.attack(1, 2)
 	_check(report["damage"] == 3 and report["killed"], "relatório do ataque em outra gaveta")
-	_check(report["overflow"] == 3 - hp and battle.decks[BattleManager.ENEMY].size() == before - (3 - hp), "o dano que passa apaga memórias")
+	_check(report["overflow"] == 3 - hp and battle.life[BattleManager.ENEMY] == before - (3 - hp), "o dano que passa fere a mão")
 	_check(attacker.data.id == &"maw_sharp", "evolui ao derrubar")
 
 
@@ -194,17 +259,17 @@ func _test_face_down() -> void:
 	var battle := _new_battle()
 	battle.essence[player] = 10
 	battle.hands[player] = [_card("shriek")]
-	var before: int = battle.decks[rival].size()
+	var before: int = battle.life[rival]
 	_check(battle.play_card(player, 0, 0, true), "baixar virada")
 	var hidden := battle.board.get_creature(player, 0)
 	_check(hidden.face_down and hidden.position == Creature.Position.DEFESA, "virada fica em defesa")
-	_check(battle.decks[rival].size() == before, "virada não dispara a habilidade")
+	_check(battle.life[rival] == before, "virada não dispara a habilidade")
 	_check(not battle.can_flip(player, 0), "não vira no turno em que entrou")
 	battle.end_turn()
 	battle.end_turn()
-	before = battle.decks[rival].size()
+	before = battle.life[rival]
 	_check(battle.flip(player, 0), "vira no turno seguinte")
-	_check(battle.decks[rival].size() == before - 1, "revelar dispara a habilidade")
+	_check(battle.life[rival] == before - 1, "revelar dispara a habilidade")
 	_check(hidden.position == Creature.Position.ATAQUE and not battle.can_change_position(player, 0), "vira em ataque e não muda de novo")
 
 	# Atacar uma carta virada revela antes do golpe, e a Emboscada fere quem atacou.
@@ -239,9 +304,9 @@ func _test_combat_positions() -> void:
 	var guard := _new_battle()
 	var striker := _put(guard, player, 0, "maw")
 	_put(guard, rival, 0, "shriek").position = Creature.Position.DEFESA
-	var before: int = guard.decks[rival].size()
+	var before: int = guard.life[rival]
 	report = guard.attack(0, 0)
-	_check(report["killed"] and report["counter"] == 0 and guard.decks[rival].size() == before, "defesa não revida nem deixa dano passar")
+	_check(report["killed"] and report["counter"] == 0 and guard.life[rival] == before, "defesa não revida nem deixa dano passar")
 	_check(striker.hp == striker.data.hp, "atacar defesa não fere")
 
 
@@ -301,12 +366,11 @@ func _test_terrains() -> void:
 	var leak := _new_battle()
 	leak.terrain = _card("goteira")
 	leak.hands = [[], []]
-	var mine: int = leak.decks[player].size()
-	var theirs: int = leak.decks[rival].size()
+	var mine: int = leak.life[player]
+	var theirs: int = leak.life[rival]
 	for i in 3:
 		leak.end_turn()
-	# No terceiro turno pinga nos dois; fora isso o rival comprou 2 e o jogador 1.
-	_check(leak.decks[player].size() == mine - 2 and leak.decks[rival].size() == theirs - 3, "Goteira apaga dos dois a cada 3 turnos")
+	_check(leak.life[player] == mine - 1 and leak.life[rival] == theirs - 1, "Goteira fere os dois a cada 3 turnos")
 
 	var smart := _new_battle()
 	smart.end_turn()
@@ -345,7 +409,7 @@ func _test_vault() -> void:
 	_check(not statue.can_strike() and not statue.can_change_position(), "o ouro não faz nada")
 	battle.damage_creature(player, 1, life)
 	_check(battle.board.get_creature(player, 1) == null, "o ouro cai quando a vida acaba")
-	_check(battle.decks[rival].size() > 0, "o duelo segue")
+	_check(not battle.is_over(), "o duelo segue")
 	_check(load("res://data/enemies/nobre.tres").vault != null, "a Nobre tem a sala")
 
 
@@ -368,9 +432,9 @@ func _test_new_abilities() -> void:
 	var battle := _new_battle()
 	_put(battle, player, 0, "gnash")
 	_put(battle, rival, 0, "shriek").position = Creature.Position.DEFESA
-	var before: int = battle.decks[rival].size()
+	var before: int = battle.life[rival]
 	var report := battle.attack(0, 0)
-	_check(report["overflow"] == 2 and battle.decks[rival].size() == before - 2, "Perfurar atravessa a defesa")
+	_check(report["overflow"] == 2 and battle.life[rival] == before - 2, "Perfurar atravessa a defesa")
 
 	var bye := _new_battle()
 	_put(bye, player, 0, "maw")
@@ -458,77 +522,22 @@ func _test_bond() -> void:
 
 
 func _test_revive() -> void:
-	# Sem a carta, o monte vazio é derrota.
-	var plain := _new_battle()
-	plain.hands[BattleManager.PLAYER] = []
-	plain.burn(BattleManager.PLAYER, 99)
-	_check(plain.winner == BattleManager.ENEMY, "sem segunda vida, o monte vazio perde")
-	# Sem monte, mas com lembranças na mão: o duelo segue; elas viram husks, uma por turno, e então perde.
-	var last := _new_battle()
-	var side := last.active
-	last.decks[side] = Deck.new([])
-	last.hands[side] = [_card("wick"), _card("rust")]
-	last.end_turn()
-	_check(not last.is_over(), "sem monte, mas com lembranças na mão, o duelo segue")
-	last.end_turn()
-	_check(not last.is_over() and last.hands[side].filter(func(card: CardData) -> bool: return card.is_gap).size() == 1, "sem monte, uma lembrança vira husk por turno")
-	last.end_turn()
-	last.end_turn()
-	_check(last.winner == 1 - side, "só husks sobrando e sem monte, perde")
-	var empty := _new_battle()
-	var broke := empty.active
-	empty.decks[broke] = Deck.new([])
-	empty.hands[broke] = [_card("husk")]
-	empty.end_turn()
-	_check(empty.winner == 1 - broke, "sem monte e só com husks, perde")
-	# Uma carta na mesa também se apaga em husk.
-	var field := _new_battle()
-	var holder := field.active
-	field.board.place(holder, 0, Creature.new(load("res://data/cards/wick.tres")))
-	field.decks[holder] = Deck.new([])
-	field.hands[holder] = []
-	field.end_turn()
-	_check(not field.is_over(), "com lembrança na mesa, terminar o turno sem monte não perde")
-	field.end_turn()
-	_check(field.winner == 1 - holder and field.board.get_creature(holder, 0).data.is_gap, "a lembrança da mesa vira husk e o lado perde")
-	field = _new_battle()
-	holder = field.active
-	field.board.place(holder, 0, Creature.new(load("res://data/cards/wick.tres")))
-	field.decks[holder] = Deck.new([])
-	field.hands[holder] = []
-	field.burn(holder, 1)
-	_check(not field.is_over(), "um golpe no monte vazio não decide: ainda há lembrança na mesa")
-	# Quem derruba a última carta do outro lado vence.
-	var last_card := _new_battle()
-	var hunter := last_card.active
-	var prey := 1 - hunter
-	last_card.decks[prey] = Deck.new([])
-	last_card.hands[prey] = []
-	last_card.board.place(prey, 0, Creature.new(_card("husk")))
-	_put(last_card, hunter, 1, "maw")
-	last_card.attack(1, 0)
-	_check(last_card.winner == hunter, "derrubar a última carta da mesa, sem monte, vence o duelo")
-	# Um duelo parado não dura para sempre: o cansaço apaga uma carta por turno.
+	# Um duelo parado não dura para sempre: o cansaço fere a mão.
 	var tired := _new_battle()
 	for i in 120:
 		if tired.is_over():
 			break
 		tired.end_turn()
 	_check(tired.is_over(), "o cansaço acaba um duelo em que ninguém faz nada")
-	# Com a carta, rasga uma vez e o jogo continua com monte novo.
+	# Com a carta do Quill, dois dedos se abrem de novo, uma vez.
 	var saved := _new_battle()
-	var pool: Array = []
-	for i in 12:
-		pool.append(_card("wick"))
-	saved.revive_pool = pool
-	saved.hands[BattleManager.PLAYER] = []
+	saved.second_life = true
 	var tears := [0]
 	saved.revived.connect(func(_side: int) -> void: tears[0] += 1)
-	saved.burn(BattleManager.PLAYER, 99)
-	_check(not saved.is_over(), "a carta rasgada dá mais uma vida")
+	saved.wound(BattleManager.PLAYER, 99)
+	_check(not saved.is_over() and saved.fingers(BattleManager.PLAYER) == BattleManager.REVIVE_FINGERS, "a carta rasgada abre dois dedos")
 	_check(tears[0] == 1, "o rasgo avisa a interface")
-	_check(saved.decks[BattleManager.PLAYER].size() == BattleManager.REVIVE_AMOUNT, "o monte novo tem %d cartas" % BattleManager.REVIVE_AMOUNT)
-	saved.burn(BattleManager.PLAYER, 99)
+	saved.wound(BattleManager.PLAYER, 99)
 	_check(saved.winner == BattleManager.ENEMY, "a segunda vida só vale uma vez")
 	_check(tears[0] == 1, "a carta não rasga duas vezes")
 
@@ -590,9 +599,9 @@ func _test_rival_rules() -> void:
 	puppeteer.rule = &"fios"
 	var heavy := _put(puppeteer, BattleManager.PLAYER, 0, "maw")
 	var light := _put(puppeteer, BattleManager.PLAYER, 1, "creak")
-	for i in 6:
+	for i in 8:
 		puppeteer.end_turn()
-	_check(heavy.strung == 0 and light.strung < 0, "o fio prende a carta aberta de maior ataque no 3º turno dele")
+	_check(heavy.strung == 0 and light.strung < 0, "o fio prende a carta aberta de maior ataque no 4º turno dele")
 
 	var strings := _new_battle()
 	strings.rule = &"fios"
@@ -642,17 +651,6 @@ func _test_rival_rules() -> void:
 	patient.hold_trap = true
 	var passed := patient.attack(0, 0)
 	_check(not passed["negated"] and patient.traps[owner] != null and passed["damage"] > 0, "deixar passar mantém a armadilha armada")
-
-	var hunter := _new_battle()
-	hunter.rule = &"cacada"
-	var weak := _put(hunter, BattleManager.PLAYER, 0, "wick")
-	var strong := _put(hunter, BattleManager.PLAYER, 1, "loom")
-	var hidden := _put(hunter, BattleManager.PLAYER, 2, "spite")
-	hidden.face_down = true
-	for i in 4:
-		hunter.end_turn()
-	_check(strong.hp == strong.data.hp - 1, "a Mercenária atira na carta aberta mais forte a cada 2 turnos")
-	_check(weak.hp == weak.data.hp and hidden.hp == hidden.data.hp, "as outras cartas não levam tiro")
 
 
 func _test_forecast() -> void:
@@ -709,6 +707,7 @@ func _test_exclusive_cards() -> void:
 	_check(eater3.data.atk == 4, "Fartura ganha ao derrubar carta em defesa")
 	# Fartura escala sem limite: cada abate soma de novo.
 	for kills in 12:
+		battle.life[rival] = 15 # o que sobra dos golpes não pode acabar o duelo
 		var prey := _put(battle, rival, 1, "shriek")
 		eater.can_attack = true
 		eater.attacked = false
@@ -726,9 +725,9 @@ func _test_exclusive_cards() -> void:
 	battle = _new_battle()
 	_put(battle, player, 0, "loom")
 	_put(battle, rival, 0, "osso")
-	var deck_before: int = battle.decks[player].size()
+	var life_before: int = battle.life[player]
 	battle.attack(0, 0)
-	_check(battle.board.get_creature(rival, 0) == null and battle.decks[player].size() == deck_before - 2, "Osso apaga 2 do monte de quem o derruba")
+	_check(battle.board.get_creature(rival, 0) == null and battle.life[player] == life_before - 2, "Osso fere em 2 a mão de quem o derruba")
 	# Bola volta ao topo do monte; Caixa-surpresa volta à mão.
 	battle = _new_battle()
 	_put(battle, player, 0, "loom")
@@ -741,16 +740,6 @@ func _test_exclusive_cards() -> void:
 	var hand_before: int = battle.hands[rival].size()
 	battle.attack(0, 0)
 	_check(battle.hands[rival].size() == hand_before + 1, "Caixa-surpresa volta à mão ao cair")
-	# Contrato: a carta marcada leva 1 a mais.
-	battle = _new_battle()
-	battle.hands[player].append(_card("contrato"))
-	battle.essence[player] = 3
-	_put(battle, rival, 0, "creak")
-	_check(battle.cast(player, battle.hands[player].size() - 1), "Contrato é lançado")
-	_check(battle.board.get_creature(rival, 0).marked, "Contrato marca a carta mais forte")
-	_put(battle, player, 0, "fang")
-	battle.attack(0, 0)
-	_check(battle.board.get_creature(rival, 0) == null, "carta marcada leva 1 a mais e cai")
 	# Cova: quem ataca fica enterrado no turno seguinte.
 	battle = _new_battle()
 	battle.traps[rival] = _card("cova")
@@ -936,6 +925,14 @@ func _test_save() -> void:
 	_check(loaded.load_run() and loaded.has_run(), "a run salva carrega")
 	_check(loaded.deck == run.deck and loaded.map == run.map, "baralho e mapa voltam iguais")
 	_check(loaded.cleared == run.cleared and loaded.fragments == 7 and loaded.quill and loaded.sold == run.sold, "o progresso volta igual")
+	_check(loaded.trail == run.trail, "o caminho feito no mapa volta igual")
+	# Uma run antiga, sem o caminho: o refeito começa na primeira fileira e chega à sala vencida, uma sala por fileira.
+	var last: Dictionary = loaded.map.filter(func(room: Dictionary) -> bool: return room["row"] == 3)[0]
+	loaded.trail = []
+	loaded.cleared = last["id"]
+	loaded._complete_trail()
+	var rows: Array = loaded.trail.map(func(id: int) -> int: return loaded.map[id]["row"])
+	_check(rows == [0, 1, 2, 3] and loaded.map[loaded.trail[2]]["next"].has(last["id"]), "o caminho de uma run antiga é refeito")
 	loaded.finish_run()
 	loaded.save_run()
 	_check(loaded.has_save() and not loaded.has_run(), "run vencida não aparece em Continuar")

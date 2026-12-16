@@ -1,11 +1,11 @@
 class_name CardFx
 extends RefCounted
 
-# O brilho desenhado por cima da carta: o vento do Pião e as magias da Mercenária.
+# O brilho desenhado por cima da carta: o vento do Pião.
 # As outras habilidades mudam a própria carta (osso, sangue e as matérias em card.gdshader).
 const SHADER := preload("res://scenes/battle/vfx/card_fx.gdshader")
-const MODES := {&"giro": 0, &"marca": 1, &"municao": 2}
-const SECONDS := {&"giro": 0.8, &"marca": 1.1, &"municao": 0.7}
+const MODES := {&"giro": 0}
+const SECONDS := {&"giro": 0.8}
 const AREA := Vector2(520, 700)
 
 
@@ -30,13 +30,3 @@ static func play(host: Node, center: Vector2, kind: StringName, card_scale := 1.
 	tween.tween_method(func(value: float) -> void: material.set_shader_parameter("t", value), 0.0, 1.0, seconds)
 	await tween.finished
 	rect.queue_free()
-
-
-# Qual brilho uma magia usa, pelo que ela faz.
-static func kind_of(card: CardData) -> StringName:
-	for effect in card.effects:
-		if effect is EffectMark:
-			return &"marca"
-		if effect is EffectAmmo:
-			return &"municao"
-	return &""

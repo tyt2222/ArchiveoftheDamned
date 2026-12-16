@@ -145,7 +145,7 @@ func _show_tip() -> void:
 	if b._tip_card.has_meta("front"):
 		lines.append(["Virada: o rival não sabe o que é. As habilidades disparam quando ela virar.", UiStyle.INK])
 	elif b._tip_card.get_meta("defending", false):
-		lines.append(["Em defesa: não revida, e o dano não passa para o monte.", UiStyle.INK])
+		lines.append(["Em defesa: não causa dano a quem ataca, mas protege a sua mão.", UiStyle.INK])
 	if lines.is_empty():
 		return
 	b._tip.present(data.title, lines)

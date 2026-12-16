@@ -105,15 +105,15 @@ func _play_effect(event: Dictionary, handled: Array) -> void:
 			await b.get_tree().create_timer(0.6, false).timeout
 			b.card_strings.release_spot(to)
 			b._refresh()
-		&"estrondo", &"emboscada", &"tiro", &"armadilha", &"fio":
+		&"estrondo", &"emboscada", &"armadilha", &"fio", &"birra":
 			var trap: SpellShow = null
-			if event["kind"] == &"tiro":
-				b._react(&"tiro")
-				start = await b.rival_hand._draw_gun(goal)
-			elif event["kind"] == &"armadilha":
+			if event["kind"] == &"armadilha":
 				trap = await _spring_trap(from.x)
 				start = SpellShow.ACT_AT
 			else:
+				if event["kind"] == &"birra":
+					start = b._life_spot(from.x)
+					b._enemy_hand.slap()
 				_float_text(start, Idioma.t("%s!" % event["kind"]), Color("ffd35a"))
 				b._sfx.play(&"ataque", 0.1)
 			await b._send(start, goal, event["kind"])
@@ -135,8 +135,6 @@ func _play_effect(event: Dictionary, handled: Array) -> void:
 			await b.get_tree().create_timer(0.7 if event["killed"] else 0.45, false).timeout
 			if trap != null:
 				await trap.close()
-			if event["kind"] == &"tiro":
-				await b.rival_hand._holster_gun()
 		&"susto", &"garoa":
 			# O Osso já mostra o osso endurecendo; só o que o rival perdeu precisa de texto.
 			var marrow: bool = event.get("card") != null and event["card"].effects.any(func(effect: Effect) -> bool: return effect is EffectMarrow)
@@ -144,12 +142,7 @@ func _play_effect(event: Dictionary, handled: Array) -> void:
 				_float_text(start, Idioma.t("%s!" % event["kind"]), Color("9fd0f0"))
 			b._sfx.play(&"ataque", 0.1)
 			await b._send(start, goal, event["kind"])
-			_float_text(goal, b._life_text(amount), Color("9fd0f0"))
-			b._sfx.play(&"apagar")
-			# Só agora as cartas apagadas saem do monte.
-			if event.has("burned"):
-				b._pile_counts[to.x].count = b._pile_left(to.x)
-				b._show_milled(to.x, event["burned"])
+			b.life_hands.show() # só agora a mão sente
 			await b.get_tree().create_timer(0.45, false).timeout
 		&"cura":
 			await b._send(start, goal, event["kind"])
@@ -662,7 +655,7 @@ func _break_bond(from: Vector2i, to: Vector2i) -> void:
 	await b.get_tree().create_timer(0.8, false).timeout
 
 
-# O golpe da carta na gaveta `lane` contra `target` (gaveta rival ou o monte).
+# O golpe da carta na gaveta `lane` contra `target` (gaveta rival ou a mão).
 func _animate_attack(lane: int, target: int) -> void:
 	var side := b.battle.active
 	var other := 1 - side
@@ -704,7 +697,7 @@ func _animate_attack(lane: int, target: int) -> void:
 	var windup := b.create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	windup.tween_property(card, "position", home - along * 26.0, 0.17)
 	windup.tween_property(card, "scale", Vector2.ONE * b.CARD_SCALE * 1.14, 0.17)
-	if direct: # vira de frente para o monte que vai atingir
+	if direct: # vira de frente para a mão que vai atingir
 		windup.tween_property(card, "rotation", b._pile_angle(side, lane), 0.17)
 	await windup.finished
 	if hardens:
@@ -716,13 +709,14 @@ func _animate_attack(lane: int, target: int) -> void:
 	lunge.tween_property(card, "scale", Vector2.ONE * b.CARD_SCALE, 0.1)
 	await lunge.finished
 
-	b._holding_mills = true
+	b.life_hands.holding = true
 	var report := b.battle.attack(lane, target)
 	# A emboscada pode derrubar quem atacou antes de o golpe chegar.
 	var stopped: bool = (report["flipped"] and report["attacker_killed"] and report["damage"] == 0) or report["negated"]
 	# Quem atacou e quem apanhou caem junto com o golpe, mais abaixo.
 	await _play_effects([Vector2i(side, lane), Vector2i(other, target)])
-	b._release_mills()
+	b.life_hands.holding = false
+	b.life_hands.show()
 	if not stopped:
 		b._hearth.flare(goal)
 		if b._hearth.burning:
@@ -730,18 +724,11 @@ func _animate_attack(lane: int, target: int) -> void:
 		b._cellar.jolt(goal)
 		if b._cellar.closing:
 			b._sfx.play(&"abrigo")
-		var text := "-%d" % report["damage"]
-		if direct:
-			text = b._life_text(report["damage"])
-		_float_text(goal, text, Color("ff6b5a"))
-		b._sfx.play(&"derrubar" if report["killed"] else &"golpe")
-		if direct:
-			b._sfx.play(&"apagar")
+		if not direct: # o da mão ela mesma mostra
+			_float_text(goal, "-%d" % report["damage"], Color("ff6b5a"))
+			b._sfx.play(&"derrubar" if report["killed"] else &"golpe")
 		if report["counter"] > 0:
 			_float_text(from, "-%d" % report["counter"], Color("ff6b5a"))
-		if report["overflow"] > 0:
-			_float_text(b._life_spot(other), b._life_text(report["overflow"]), Color("ff6b5a"))
-			b._sfx.play(&"apagar")
 		if victim:
 			_paper_scraps(goal)
 			if not report["killed"]:

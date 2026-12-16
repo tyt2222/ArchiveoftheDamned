@@ -284,8 +284,6 @@ func _run_style(delta: float) -> void:
 			_tic_nobre(delta)
 		&"quill":
 			_tic_quill(delta)
-		&"mercenaria":
-			_tic_mercenaria(delta)
 
 
 # Avanço (0 a 1) de um gesto que se repete de tempos em tempos; -1 entre um e outro.
@@ -351,16 +349,6 @@ func _tic_faminto() -> void:
 		_turn[f] = (2 - f) * 0.13 * claw + sin(_time * 38.0 + f * 2.0) * 0.012
 		_bend[f] = claw * 0.14
 	_offset.y = -claw * 35.0
-
-
-# Parada como quem espera a presa; de vez em quando o indicador aperta um gatilho que não está lá.
-func _tic_mercenaria(delta: float) -> void:
-	var squeeze := _episode(delta, 2.5, 5.0, 0.55)
-	if squeeze >= 0.0:
-		var pull := minf(squeeze / 0.12, 1.0 - squeeze)
-		_bend[1] = pull * 0.3
-		_turn[1] = -pull * 0.05
-		_offset.y = pull * 9.0
 
 
 # Um dedo se contrai de repente e relaxa devagar.

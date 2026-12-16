@@ -10,12 +10,13 @@ func on_death(battle: BattleManager, side: int, lane: int) -> void:
 		return
 	# Por efeito de carta a mão pode passar do limite: quem volta para a mão volta sempre, mesmo com ela cheia.
 	var to_hand: bool = amount == 1
+	battle.claimed.append([side, card])
 	battle.announce(&"fx_retorno", Vector2i(side, lane), Vector2i(side, -1), 1 if to_hand else 2, false, card)
 	if to_hand:
 		# Não avisa como compra do monte: a carta já estava fora dele, e a mão do rival não vai buscá-la lá.
 		battle.hands[side].append(card)
 	else:
-		# Só depois do dano que sobra ter apagado o monte, para o golpe não apagar justo a carta que voltou.
+		# Só quando o golpe termina, para a carta chegar por último ao topo.
 		battle.late_returns.append([side, card])
 	battle.logged.emit("%s volta" % card.title, side)
 

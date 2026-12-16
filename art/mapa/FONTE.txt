@@ -1,0 +1,3 @@
+fonte/papel_amassado.jpg e fonte/papel_fibra.jpg: "Paper003" e "Paper006", ambientCG (CC0) — https://ambientcg.com
+Todo o resto desta pasta sai de tools/mapa/gerar_mapa.py, a partir dessas texturas, dos modelos das mãos e do baú,
+da balança (art/loja) e do olho do logo (art/logo).

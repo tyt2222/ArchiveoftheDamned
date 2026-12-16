@@ -10,11 +10,9 @@ const ROWS := 6 # fileiras de salas; o chefe fica numa fileira a mais
 const PATHS := 3
 const KIND_NAMES := ["Combate", "Combate difícil", "Lembrança", "Último rival", "Mercador", "Tesouro"]
 const TREASURES := 2 # salas do tesouro por mapa
-const RARE_ENEMY := 5 # a Mercenária
-const RARE_CHANCE := 0.0 # desligada por enquanto (era 0.12): a Mercenária não aparece nos mapas
-const GENERIC_ENEMY := 6 # o Estranho: a mão sem nome das salas comuns
+const GENERIC_ENEMY := 5 # o Estranho: a mão sem nome das salas comuns
 const GENERIC_CHANCE := 0.65 # chance de um combate comum ser com um Estranho; os rivais com nome ficam com o resto e com os combates difíceis
-const PUPPETEER_ENEMY := 7 # o Marionetista: raro, aparece no máximo uma vez por mapa
+const PUPPETEER_ENEMY := 6 # o Marionetista: raro, aparece no máximo uma vez por mapa
 const PUPPETEER_CHANCE := 0.3 # chance de o mapa ter um; vira uma sala de duelo, da quarta fileira em diante
 const GENERIC_TIER_ROWS := 3 # a cada tantas fileiras o Estranho fica um nível mais forte
 
@@ -76,7 +74,7 @@ static func _place_generics(nodes: Array, seed_value: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value + 31337
 	for node in nodes:
-		if node["kind"] != Kind.FIGHT or node["enemy"] == RARE_ENEMY:
+		if node["kind"] != Kind.FIGHT:
 			continue
 		if rng.randf() < GENERIC_CHANCE:
 			node["enemy"] = GENERIC_ENEMY
@@ -90,7 +88,7 @@ static func _place_puppeteer(nodes: Array, seed_value: int) -> void:
 	if rng.randf() >= PUPPETEER_CHANCE:
 		return
 	var candidates: Array = nodes.filter(func(n: Dictionary) -> bool:
-		return n["row"] >= 3 and (n["kind"] == Kind.HARD or n["kind"] == Kind.FIGHT) and n["enemy"] != RARE_ENEMY and n["enemy"] != GENERIC_ENEMY and n["kind"] != Kind.BOSS)
+		return n["row"] >= 3 and (n["kind"] == Kind.HARD or n["kind"] == Kind.FIGHT) and n["enemy"] != GENERIC_ENEMY and n["kind"] != Kind.BOSS)
 	if candidates.is_empty():
 		return
 	candidates[rng.randi_range(0, candidates.size() - 1)]["enemy"] = PUPPETEER_ENEMY
@@ -147,6 +145,6 @@ static func _decide(node: Dictionary, rng: RandomNumberGenerator) -> void:
 	if node["kind"] == Kind.HARD:
 		pool = [2, 3]
 	node["enemy"] = pool[rng.randi_range(0, pool.size() - 1)]
-	if row >= 2 and rng.randf() < RARE_CHANCE and node["kind"] != Kind.MEMORY and node["kind"] != Kind.SHOP:
-		node["enemy"] = RARE_ENEMY # a Mercenária: rara, só do meio do mapa em diante
+	if row >= 2:
+		rng.randf() # mantém os mapas das runs já gravadas
 	rng.randi() # idem

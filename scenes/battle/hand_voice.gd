@@ -11,7 +11,8 @@ const SECONDS := 2.8
 const LINES := {
 	&"perdeu": ["Lá se vai mais um.", "Você gostava desse, não gostava?", "Cinzas. Acontece com as melhores.", "Essa doeu. Ou já esqueceu?"],
 	&"nitida": ["Olha só. Está ficando nítido.", "Lembrou de um detalhe, foi?", "Mais forte. Não se acostume."],
-	&"monte": ["Sobrou pouco aí dentro.", "Cuidado. Você está quase vazio."],
+	&"monte": ["Sobrou pouco para segurar.", "Cuidado. Sua mão está quase fechada."],
+	&"oferta": ["Você fez isso de propósito?", "Corajoso. Ou burro."],
 }
 
 var lines: Dictionary = {} # falas do rival; o que faltar sai de LINES

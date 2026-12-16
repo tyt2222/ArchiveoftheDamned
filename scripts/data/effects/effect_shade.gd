@@ -11,4 +11,4 @@ func describe() -> String:
 
 
 func explain() -> String:
-	return Idioma.t("Vulto: no ataque direto, apaga %d carta a mais.") % amount
+	return Idioma.t("Vulto: ao atacar a mão do rival, causa %d de dano a mais.") % amount
