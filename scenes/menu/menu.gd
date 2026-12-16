@@ -320,7 +320,7 @@ func _draw_art() -> void:
 	var glow := 0.5 + sin(_time * 1.7) * 0.12 + sin(_time * 5.3) * 0.04
 	for ring in 6:
 		_art.draw_circle(Vector2(LEFT, 330), 250.0 - ring * 32.0, Color(1.0, 0.7, 0.3, 0.012 * glow))
-	for line in [["The Archive", 396.0, 92]]:
+	for line in [["Mnemo", 396.0, 120]]:
 		_art.draw_string_outline(font, Vector2(0, line[1]), line[0], HORIZONTAL_ALIGNMENT_CENTER, LEFT * 2, line[2], 12, Color("140c07"))
 		_art.draw_string(font, Vector2(0, line[1]), line[0], HORIZONTAL_ALIGNMENT_CENTER, LEFT * 2, line[2], UiStyle.CHALK.lerp(Color("ffe3a8"), glow * 0.35))
 	_art.draw_string(UiStyle.text_font(), Vector2(0, 700), _hint(), HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color(UiStyle.CHALK, 0.4))

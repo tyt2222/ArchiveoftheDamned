@@ -10,8 +10,8 @@ config_version=5
 
 [application]
 
-config/name="The Archive"
-config/version="0.1.0"
+config/name="Mnemo"
+config/version="0.1.1"
 run/main_scene="res://scenes/menu/menu.tscn"
 config/features=PackedStringArray("4.7")
 config/icon="res://art/logo/icone.png"

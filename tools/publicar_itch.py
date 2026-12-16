@@ -1,8 +1,8 @@
 """Gera os executáveis do jogo e envia cada um ao itch.io com o butler.
 
 Uso (de qualquer pasta):
-    python tools/publicar_itch.py --target USUARIO/the-archive
-    python tools/publicar_itch.py --target USUARIO/the-archive --so-linux
+    python tools/publicar_itch.py --target USUARIO/mnemo
+    python tools/publicar_itch.py --target USUARIO/mnemo --so-linux
     python tools/publicar_itch.py --sem-enviar        # só gera, para conferir os pacotes
 
 O alvo também pode vir da variável ITCH_TARGET, para não ficar escrito no repositório.
@@ -23,8 +23,8 @@ PROJETO = Path(__file__).resolve().parent.parent
 SAIDA = PROJETO / "build" / "itch"
 PLATAFORMAS = {
 	# canal: (preset do Godot, arquivo gerado)
-	"windows": ("Windows", "TheArchive.exe"),
-	"linux": ("Linux", "TheArchive.x86_64"),
+	"windows": ("Windows", "Mnemo.exe"),
+	"linux": ("Linux", "Mnemo.x86_64"),
 	"web": ("Web", "index.html"), # só o tutorial roda no navegador
 }
 

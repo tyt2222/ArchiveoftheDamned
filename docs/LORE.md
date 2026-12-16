@@ -1,4 +1,4 @@
-# Lore — The Archive (rascunho)
+# Lore — Mnemo (rascunho)
 
 ## O lugar
 O Arquivo fica embaixo do mundo, numa mesa sem fim. Tudo o que alguém esquece vem parar aqui.

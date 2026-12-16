@@ -1,4 +1,4 @@
-# The Archive
+# Mnemo
 
 Roguelike deckbuilder em Godot 4, 2D ilustrado visto de cima, com cartas que se comportam como objetos 3D. Referências de ritmo: Slay the Spire, Balatro e Inscryption.
 
