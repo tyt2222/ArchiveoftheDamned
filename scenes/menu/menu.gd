@@ -39,7 +39,10 @@ var _dealt := false
 var _credits: Control
 var _credits_card: Control
 var _book: CardBook
-var _panel: Control # a loja ou a escolha de nível, quando aberta
+var _book_button: Button # o livro que está na mesa
+var _panel: TableCorner # a loja ou a escolha de nível, quando aberta
+var _shop: AshShop
+var _levels: LevelCards
 
 
 func _ready() -> void:
@@ -60,8 +63,14 @@ func _ready() -> void:
 	_art.draw.connect(_draw_art)
 	add_child(_art)
 	_build_cards(entries)
-	if not OS.has_feature("web"): # lá não há livro
+	if not OS.has_feature("web"):
+		_build_book_button()
+	if not OS.has_feature("web"): # lá não há livro, loja nem partida
 		Collection.warm()
+		_shop = AshShop.new(_sfx, _table)
+		_levels = LevelCards.new(_sfx, _table, "Começar outra run apaga o caminho que está salvo." if RunState.has_run() else "")
+		add_child(_shop)
+		add_child(_levels)
 	Settings.show_seal(false) # aqui os ajustes já estão na folha
 	_sfx.play(&"pegar")
 	await get_tree().create_timer(0.5).timeout
@@ -96,41 +105,66 @@ func _entries() -> Array:
 	if RunState.has_run():
 		entries.append(["Continuar", _run_note(), _continue, true])
 		entries.append(["Nova run", "", _new_run, false])
-		entries.append(["Tutorial", "", func() -> void:
-			_confirm_loss("Terminar o tutorial começa outra run e apaga a atual.", _tutorial), false])
+		if OS.is_debug_build(): # no jogo final ele só vem no começo, sozinho
+			entries.append(["Tutorial", "", func() -> void:
+				_confirm_loss("Terminar o tutorial começa outra run e apaga a atual.", _tutorial), false])
 	elif RunState.has_save():
 		entries.append(["Nova run", "Um mapa novo, do começo.", _new_run, true])
-		entries.append(["Tutorial", "", _tutorial, false])
+		if OS.is_debug_build():
+			entries.append(["Tutorial", "", _tutorial, false])
 	else:
 		entries.append(["Começar", "O jogo começa pelo tutorial.", _tutorial, true])
-	entries.append(["Livro", Idioma.t("Suas cartas"), _open_book, false])
 	entries.append(["Loja", Idioma.t("%d cinzas") % AshBank.held(), _open_shop, false])
 	entries.append(["Conquistas", Idioma.t("%d de %d abertas") % [Achievements.count(), Achievements.LIST.size()], func() -> void: Settings.open_page("conquistas"), false])
 	entries.append(["Ajustes", "", func() -> void: Settings.open(), false])
 	entries.append(["Sair", "", func() -> void: get_tree().quit(), false])
 	if OS.has_feature("web"): # na página do jogo, só o tutorial é jogável
-		entries = [["Jogar o tutorial", "Uma amostra do jogo.", _tutorial, true], entries[-2]]
+		entries = [["Começar", "Uma amostra do jogo.", _tutorial, true], entries[-2]]
 
 	entries.insert(entries.size() - (0 if OS.has_feature("web") else 1), ["Créditos", "", _open_credits, false])
 	return entries.map(func(entry: Array) -> Dictionary:
 		return {"title": entry[0], "note": entry[1], "action": entry[2], "main": entry[3], "small": entry[0] == "Créditos"})
 
 
+func _invisible_button() -> Button:
+	var button := Button.new()
+	button.focus_mode = Control.FOCUS_ALL
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.tooltip_text = ""
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	button.mouse_entered.connect(func() -> void:
+		if not button.has_focus():
+			button.grab_focus())
+	return button
+
+
+# O livro se abre clicando nele. Pelas setas, ele fica à direita das opções.
+func _build_book_button() -> void:
+	_book_button = _invisible_button()
+	_book_button.pressed.connect(_open_book)
+	_book_button.focus_entered.connect(func() -> void:
+		_table.lift_book(true)
+		_art.queue_redraw()
+		if _dealt:
+			_sfx.play(&"passar", 0.15))
+	_book_button.focus_exited.connect(func() -> void:
+		_table.lift_book(false)
+		_art.queue_redraw())
+	add_child(_book_button)
+	for button: Button in _cards:
+		button.focus_neighbor_right = button.get_path_to(_book_button)
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		_book_button.set_focus_neighbor(side, _book_button.get_path_to(_cards[0]))
+
+
 func _build_cards(entries: Array) -> void:
 	for i in entries.size():
-		var button := Button.new()
-		button.focus_mode = Control.FOCUS_ALL
-		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		button.tooltip_text = ""
-		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-			button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+		var button := _invisible_button()
 		var action: Callable = entries[i]["action"]
 		button.pressed.connect(func() -> void:
 			_sfx.play(&"carimbo")
 			action.call())
-		button.mouse_entered.connect(func() -> void:
-			if not button.has_focus():
-				button.grab_focus())
 		button.focus_entered.connect(func() -> void:
 			_sheet.marked = i
 			if _dealt:
@@ -164,6 +198,11 @@ func _place_cards() -> void:
 			box = box.expand(_table.to_screen(corner))
 		_cards[i].position = box.position
 		_cards[i].size = box.size
+	if _book_button != null:
+		var box := _table.book_box()
+		_book_button.position = box.position
+		_book_button.size = box.size
+		_art.queue_redraw()
 
 
 func _open_book() -> void:
@@ -191,13 +230,10 @@ func _continue() -> void:
 	Transition.to(MAP_SCENE)
 
 
-# Primeiro o nível; o bilhete também avisa se há uma run salva que vai se perder.
+# Primeiro o nível; a mesa também avisa se há uma run salva que vai se perder.
 func _new_run() -> void:
-	var warning := "Começar outra run apaga o caminho que está salvo." if RunState.has_run() else ""
-	var note := LevelNote.new(_sfx, RunState.difficulty, warning)
-	_show_panel(note)
-	var level: int = await note.answered
-	_sfx.play(&"carimbo")
+	_show_panel(_levels)
+	var level: int = await _levels.answered
 	if level > 0:
 		RunState.start_run(level)
 		Transition.to(MAP_SCENE)
@@ -206,26 +242,26 @@ func _new_run() -> void:
 
 
 func _open_shop() -> void:
-	var shop := AshShop.new(_sfx)
-	_show_panel(shop)
-	await shop.closed
+	_show_panel(_shop)
+	await _shop.closed
 	_close_panel()
 
 
-# Com uma folha por cima, as opções da mesa não respondem às setas.
-func _show_panel(panel: Control) -> void:
+# Com a loja ou os níveis abertos, as opções da folha não respondem às setas.
+func _show_panel(panel: TableCorner) -> void:
 	_panel = panel
+	_art.visible = false
 	panel.set_meta("opener", get_viewport().gui_get_focus_owner())
-	for button: Button in _cards:
+	for button: Button in _cards + [_book_button]:
 		button.focus_mode = Control.FOCUS_NONE
-	add_child(panel)
+	panel.open()
 
 
 func _close_panel() -> void:
 	var opener: Control = _panel.get_meta("opener")
-	_panel.queue_free()
 	_panel = null
-	for button: Button in _cards:
+	_art.visible = true
+	for button: Button in _cards + [_book_button]:
 		button.focus_mode = Control.FOCUS_ALL
 	for i in _cards.size():
 		if _entries_shown[i]["title"] == "Loja":
@@ -255,10 +291,19 @@ func _confirm_loss(text: String, action: Callable) -> void:
 
 
 func _draw_art() -> void:
+	if _book_button != null:
+		_draw_book_name()
 	_art.draw_string(UiStyle.text_font(), Vector2(956, 700), _hint(), HORIZONTAL_ALIGNMENT_RIGHT, 300, 16, Color(UiStyle.CHALK, 0.4))
 	var version: String = ProjectSettings.get_setting("application/config/version", "")
 	if not version.is_empty():
 		_art.draw_string(UiStyle.text_font(), Vector2(24, 700), "v" + version, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(UiStyle.CHALK, 0.45))
+
+
+# O nome do livro, a giz na madeira, logo abaixo dele.
+func _draw_book_name() -> void:
+	var box := _book_button.get_rect()
+	var tone := Color(UiStyle.CHALK, 0.95 if _book_button.has_focus() else 0.5)
+	_art.draw_string(UiStyle.title_font(0.7), Vector2(box.position.x, box.end.y + 22), Idioma.t("Livro"), HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 24, tone)
 
 
 # Dica de teclas no rodapé; com controle ligado, mostra os botões dele.

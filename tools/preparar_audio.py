@@ -15,6 +15,10 @@ SOUNDS = {
     "baixar": (0.30, [CAS + "card-place-%d.ogg" % i for i in (1, 2, 3, 4)]),
     "comprar": (0.38, [CAS + "card-shove-%d.ogg" % i for i in (1, 2, 3, 4)]),
     "virar": (0.34, [RPG + "bookFlip2.ogg", RPG + "bookFlip3.ogg"]),
+    "livro_abre": (0.2, [RPG + "bookOpen.ogg"]),
+    "livro_folhas": (0.8, [RPG + "bookFlip1.ogg"]),
+    "livro_fecha": (0.3, [RPG + "bookClose.ogg"]),
+    "livro_pousa": (0.36, [RPG + "bookPlace%d.ogg" % i for i in (1, 2, 3)]),
     "negado": (0.35, [WOOD + "wood_close_01.ogg", WOOD + "wood_close_02.ogg"]),
     "carimbo": (0.34, [RPG + "bookPlace%d.ogg" % i for i in (1, 2, 3)]),
     # Cada arquivo de impacto é uma montagem de 5 golpes a cada 1 s; recorta um a um.

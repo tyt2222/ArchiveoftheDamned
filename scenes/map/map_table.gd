@@ -27,6 +27,7 @@ var _lights: Array = []
 var _homes: Array = []
 var _time := 0.0
 var _at := 0.0
+var side := 0.0 # quanto a câmera está para o lado; só a mesa do menu usa
 var _goal := 0.0
 var _pace := 7.0
 var _shadows := true
@@ -107,14 +108,19 @@ func _limit(at: float) -> float:
 
 # Onde um ponto da folha aparece na tela.
 func to_screen(spot: Vector2) -> Vector2:
-	var at := camera.unproject_position(Vector3(spot.x / UNIT - _half.x, 0.05, spot.y / UNIT - _half.y))
+	return point_to_screen(Vector3(spot.x / UNIT - _half.x, 0.05, spot.y / UNIT - _half.y))
+
+
+# Onde um ponto qualquer da mesa aparece na tela.
+func point_to_screen(point: Vector3) -> Vector2:
+	var at := camera.unproject_position(point)
 	return at * Vector2(1280, 720) / get_viewport().get_visible_rect().size # a mesa pode estar numa imagem menor
 
 
 func _process(delta: float) -> void:
 	_time += delta
 	_at = lerpf(_at, _goal, 1.0 - exp(-delta * _pace))
-	camera.look_at_from_position(_eye + Vector3(0, 0, _at), _aim + Vector3(0, 0, _at))
+	camera.look_at_from_position(_eye + Vector3(side, 0, _at), _aim + Vector3(side, 0, _at))
 	for i in _lights.size():
 		var beat := i * 17.3
 		_lights[i].light_energy = _power * _candles[i][2] * (1.0 + sin(_time * 7.3 + beat) * 0.05 + sin(_time * 12.7 + beat * 2.0) * 0.035 + sin(_time * 2.1 + beat) * 0.05)
@@ -130,12 +136,13 @@ func _build_wood() -> void:
 	var wood := StandardMaterial3D.new()
 	wood.albedo_texture = WOOD
 	wood.albedo_color = Color(1.25, 1.2, 1.15)
-	wood.uv1_scale = Vector3(4.11, 9.28, 1)
+	wood.uv1_scale = Vector3(4.11 * 130 / 90, 9.28, 1)
+	wood.uv1_offset = Vector3(4.11 * (1 - 130 / 90.0) / 2, 0, 0) # o meio da mesa mostra sempre o mesmo veio
 	wood.roughness = 0.55
 	wood.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	var top := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(90, 110)
+	plane.size = Vector2(130, 110)
 	top.mesh = plane
 	top.material_override = wood
 	add_child(top)

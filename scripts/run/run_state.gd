@@ -421,7 +421,7 @@ func treasure_reward() -> Dictionary:
 	# O resto dos achados se aperta no que sobra; sem Faro, a conta não muda.
 	roll = roll / odds * CHEST_RELIC if roll < odds else remap(roll, odds, 1.0, CHEST_RELIC, 1.0)
 	if roll < CHEST_RELIC:
-		var relic := Relics.roll(rng, relics, AshBank.relic_pool())
+		var relic := Relics.roll(rng, relics)
 		if relic != &"":
 			return {"kind": &"relic", "relic": relic}
 	if roll < 0.6:
@@ -470,7 +470,7 @@ func relic_drop() -> StringName:
 		return &""
 	var rng := RandomNumberGenerator.new()
 	rng.seed = map_seed + node * 613 + 71
-	return Relics.roll(rng, relics, AshBank.relic_pool()) if rng.randf() < RELIC_DROP else &""
+	return Relics.roll(rng, relics) if rng.randf() < RELIC_DROP else &""
 
 
 # Põe a relíquia na mão. `out` é a que sai para dar lugar; a nova fica no lugar dela.

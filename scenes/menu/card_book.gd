@@ -270,7 +270,6 @@ func _open() -> void:
 	_sfx.play(&"pegar", 0.0)
 	await enter.finished
 	_window.hold(true)
-	_sfx.play(&"tapa", 0.0)
 	await get_tree().create_timer(0.2).timeout
 	_model.position = _centered(POSE) * FAR
 	_model.rotation = POSE
@@ -294,8 +293,8 @@ func _open() -> void:
 		# A de cima sai primeiro.
 		var delay := 0.15 + (_leaves.size() - 1 - i) * 0.1
 		swing.tween_method(_turner(_leaves[i]), 0.0, 1.0, 0.45).set_delay(delay)
-	_sfx.play(&"comprar", 0.0)
-	get_tree().create_timer(0.3).timeout.connect(_sfx.play.bind(&"comprar", 0.15))
+	_sfx.play(&"livro_abre", 0.03)
+	get_tree().create_timer(0.15).timeout.connect(_sfx.play.bind(&"livro_folhas", 0.04))
 	# As folhas que viraram formam o maço da esquerda.
 	_left_pages.scale.y = 0.05
 	swing.tween_callback(_left_pages.show).set_delay(0.55)
@@ -338,9 +337,9 @@ func _close() -> void:
 	swing.tween_property(_shadow, "scale:x", 0.75, 0.6)
 	for i in _leaves.size():
 		swing.tween_method(_turner(_leaves[i]), 1.0, 0.0, 0.4).set_delay(i * 0.05)
-	_sfx.play(&"comprar", 0.0)
+	_sfx.play(&"livro_folhas", 0.04)
 	await swing.finished
-	_sfx.play(&"tapa", 0.1)
+	_sfx.play(&"livro_fecha", 0.03)
 	_window.hold(false)
 	var home := _on_table()
 	var leave := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
@@ -349,7 +348,7 @@ func _close() -> void:
 	leave.tween_property(_dark, "albedo_color:a", 0.0, 0.2)
 	leave.tween_property(_shade, "color:a", 0.0, 0.55)
 	await leave.finished
-	_sfx.play(&"baixar", 0.1)
+	_sfx.play(&"livro_pousa", 0.05)
 	_table.book.visible = true
 	await RenderingServer.frame_post_draw
 	closed.emit()

@@ -12,14 +12,13 @@ const UPGRADES := {
 	&"faro": ["Faro", "Os baús trazem artefatos mais vezes: 10% por nível.", [30, 60]],
 	&"heranca": ["Herança", "Você começa cada partida com um artefato comum sorteado.", [100]],
 }
-const RELIC_PRICES := [0, 0, 40, 70, 150] # por nível do artefato; os comuns já vêm liberados
 
 static var path := "user://cinzas.cfg"
 static var _loaded_from := ""
 static var _held := 0
 static var _bought := {} # melhoria -> nível
-static var _relics := {} # artefatos liberados
 static var _top := 1
+static var _shown := 1 # até que nível o jogador já viu a carta se virar
 
 
 static func held() -> int:
@@ -58,31 +57,6 @@ static func buy_upgrade(id: StringName) -> bool:
 	return true
 
 
-# ---- artefatos ----
-
-
-static func has_relic(id: StringName) -> bool:
-	_load()
-	return relic_price(id) == 0 or _relics.has(String(id))
-
-
-static func relic_price(id: StringName) -> int:
-	return RELIC_PRICES[Relics.tier(id)]
-
-
-static func buy_relic(id: StringName) -> bool:
-	if has_relic(id) or not _pay(relic_price(id)):
-		return false
-	_relics[String(id)] = true
-	_save()
-	return true
-
-
-# Os artefatos que podem aparecer nas runs.
-static func relic_pool() -> Array:
-	return Relics.ALL.keys().filter(has_relic)
-
-
 # ---- dificuldade ----
 
 
@@ -100,6 +74,16 @@ static func open_level(number: int) -> bool:
 	_top = number
 	_save()
 	return true
+
+
+# O nível que se abriu desde a última visita às cartas, ou 0. Só avisa uma vez.
+static func fresh_level() -> int:
+	_load()
+	if _shown >= _top:
+		return 0
+	_shown = _top
+	_save()
+	return _top
 
 
 # ---- arquivo ----
@@ -122,9 +106,7 @@ static func _load() -> void:
 	_held = file.get_value("cinzas", "guardadas", 0)
 	_bought = file.get_value("cinzas", "melhorias", {})
 	_top = clampi(file.get_value("cinzas", "nivel", 1), 1, Difficulty.COUNT)
-	_relics = {}
-	for id: String in file.get_value("cinzas", "artefatos", PackedStringArray()):
-		_relics[id] = true
+	_shown = file.get_value("cinzas", "nivel_visto", 1)
 
 
 static func _save() -> void:
@@ -132,5 +114,5 @@ static func _save() -> void:
 	file.set_value("cinzas", "guardadas", _held)
 	file.set_value("cinzas", "melhorias", _bought)
 	file.set_value("cinzas", "nivel", _top)
-	file.set_value("cinzas", "artefatos", PackedStringArray(_relics.keys()))
+	file.set_value("cinzas", "nivel_visto", _shown)
 	file.save(path)

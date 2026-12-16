@@ -49,7 +49,7 @@ static func on_wrist(id: StringName) -> bool:
 
 
 # Sorteia uma que o jogador ainda não usa: primeiro o nível, depois a peça. Vazio se ele já tem todas de todos os níveis.
-# `pool`: as que podem sair; as da run são as liberadas na loja do menu (AshBank.relic_pool).
+# `pool`: as que podem sair.
 static func roll(rng: RandomNumberGenerator, owned: Array, pool := ALL.keys()) -> StringName:
 	var by_tier := {}
 	var total := 0

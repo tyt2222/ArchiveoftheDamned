@@ -22,7 +22,7 @@ def ss(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 W,H=1800,3400
 # ---- papel
 crump=np.asarray(Image.open(R+"art/mapa/fonte/papel_amassado.jpg").convert("L").resize((H,H)),float)[:,:W]/255
-grain=np.asarray(Image.open(R+"art/mapa/fonte/papel_fibra.jpg").convert("L").resize((H//2,H//2)),float)/255; grain=np.tile(grain,(2,2))[:H,:W]
+grain=np.asarray(Image.open(R+"art/mapa/fonte/papel_fibra.jpg").convert("L").resize((H,H),Image.LANCZOS),float)/255; grain=grain[:,:W]
 tone=1+(crump-crump.mean())*1.5+(grain-grain.mean())*0.9
 stain=noise(H,W,120,3); spots=.35*ss(.60,.95,noise(H,W,30,4))*ss(.5,.7,noise(H,W,160,5))
 yy,xx=np.mgrid[0:H,0:W].astype(float)
@@ -33,13 +33,7 @@ paper=np.array([0.80,0.67,0.46])*tone[...,None]
 paper*= (1-0.09*ss(.45,.9,stain))[...,None]
 paper*= 1-np.array([.10,.2,.32])*spots[...,None]
 burn=1-ss(0,130,edge+wob(20,11)*60); paper*=1-np.array([.45,.58,.70])*(burn**1.6)[...,None]
-# dobras do papel: luz de um lado, sombra do outro, e o papel gasto na linha
-def fold(d):
-    return 1-0.16*np.exp(-np.clip(d,0,None)/34)*(d>0)+0.08*np.exp(np.clip(d,None,0)/30)*(d<=0), np.exp(-(d/2.2)**2)
 hgt=crump*1.2+grain*.12
-for pos,ax in ((W/2,0),(H/5,1),(2*H/5,1),(3*H/5,1),(4*H/5,1)):
-    d=(xx if ax==0 else yy)-pos+wob(90,int(pos))*10
-    hgt=hgt+np.exp(-np.abs(d)/16)*.10*(1 if int(pos)%2 else -1); m,l=fold(d); m=1+(m-1)*.5; paper*=m[...,None]; paper=paper*(1-.35*l[...,None]*noise(H,W,3,5)[...,None])+np.array([.93,.84,.66])*.35*(l*noise(H,W,3,5))[...,None]
 # ---- carimbos
 def stamp_from(img,seed,hand=False,contrast=1.0):
     a=np.asarray(img,float)/255; A=a[...,3]; L=a[...,:3].mean(-1)

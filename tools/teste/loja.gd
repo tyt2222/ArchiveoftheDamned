@@ -1,10 +1,11 @@
 extends SceneTree
 
-# Abre o menu com Cinzas para gastar e os 8 níveis abertos. F5 recomeça do zero.
+# Abre o menu com Cinzas para gastar e só o primeiro nível. F5 recomeça do zero; F6 abre mais um nível, como quem vence.
 # Rodar: godot --path magnum_opus -s res://tools/teste/loja.gd
 # Usa arquivos à parte: não mexe no progresso de verdade.
-# Com "-- foto", fotografa a loja, a escolha de nível e as fichas de fim em user:// e fecha.
+# Com "-- foto", fotografa a loja e a escolha de nível em user:// e fecha.
 var _held := false
+var _more := false
 
 
 func _initialize() -> void:
@@ -13,7 +14,8 @@ func _initialize() -> void:
 
 func _open() -> void:
 	root.get_node("RunState").save_path = "user://teste_loja.save"
-	root.get_node("Achievements").path = "user://teste_conquistas.cfg"
+	root.get_node("Achievements").path = "user://teste_loja_conquistas.cfg"
+	root.get_node("Achievements")._done = {} # quem já venceu a Nobre começaria com o nível 2 aberto
 	load("res://scripts/run/collection.gd").path = "user://teste_colecao.cfg"
 	load("res://scenes/battle/ui/first_time.gd").path = "user://teste_dicas.cfg"
 	var bank = load("res://scripts/run/ash_bank.gd")
@@ -22,8 +24,8 @@ func _open() -> void:
 	bank._loaded_from = ""
 	bank.earn(300)
 	var photo := "foto" in OS.get_cmdline_user_args()
-	bank.open_level(5 if photo else 8)
-	root.get_node("RunState").start_run(3 if photo else 1)
+	bank.open_level(5 if photo else 1)
+	root.get_node("RunState").start_run(1)
 	change_scene_to_file("res://scenes/menu/menu.tscn")
 	if photo:
 		_photos()
@@ -33,39 +35,40 @@ func _process(_delta: float) -> bool:
 	var down := Input.is_physical_key_pressed(KEY_F5)
 	if down and not _held:
 		_open.call_deferred()
+	var more := Input.is_physical_key_pressed(KEY_F6)
+	if more and not _more:
+		var bank = load("res://scripts/run/ash_bank.gd")
+		bank.open_level(bank.top_level() + 1)
+		change_scene_to_file("res://scenes/menu/menu.tscn")
+	_more = more
 	_held = down
 	return false
 
 
 func _photos() -> void:
 	await create_timer(2.5).timeout
-	await _shoot("menu")
 	var menu = current_scene
 	menu._open_shop()
 	await create_timer(0.5).timeout
-	menu._panel._offers[1]["button"].grab_focus()
-	await _shoot("loja_melhoria")
-	menu._panel._offers[-1]["button"].grab_focus()
-	await _shoot("loja_artefato")
-	menu._panel._buy(5)
-	await create_timer(0.2).timeout
-	await _shoot("loja_confirmar")
-	menu._panel.get_child(-1).answered.emit(true)
-	await create_timer(0.2).timeout
+	await _shoot("caminho")
+	await create_timer(2.0).timeout
+	await _shoot("loja")
+	menu._panel.choose(0)
+	menu._panel._purchase()
+	menu._panel.choose(1)
+	await create_timer(1.2).timeout
 	await _shoot("loja_comprado")
-	menu._panel.close()
-	await create_timer(0.3).timeout
+	menu._panel.leave()
+	await create_timer(1.5).timeout
 	await _shoot("menu_depois")
 	menu._new_run()
-	await create_timer(0.5).timeout
+	await create_timer(1.7).timeout
+	await _shoot("niveis_chegada")
+	await create_timer(2.5).timeout
 	await _shoot("niveis")
-	menu._panel.answered.emit(0)
-	await create_timer(0.2).timeout
-	var screen = load("res://scenes/battle/ui/result_screen.gd").new(menu._sfx)
-	menu.add_child(screen)
-	screen.show_run_won(4)
-	await create_timer(0.5).timeout
-	await _shoot("fim")
+	menu._panel.choose(1)
+	await create_timer(1.2).timeout
+	await _shoot("niveis_4")
 	quit()
 
 

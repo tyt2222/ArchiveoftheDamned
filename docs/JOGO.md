@@ -38,7 +38,7 @@ A história além disso ainda será escrita.
 - Mão de no máximo 5. A compra é um clique no monte e é obrigatória quando há espaço; com a mão cheia, a carta fica no baralho.
 
 ## Menu e salvamento
-O jogo abre na tela de título: uma folha na mesa 3D, à luz de velas, com as opções escritas a tinta (Continuar, Nova run, Tutorial, Livro, Conquistas, Ajustes, Créditos, Sair). Todos os menus
+O jogo abre na tela de título: uma folha na mesa 3D, à luz de velas, com as opções escritas a tinta (Continuar, Nova run, Loja, Conquistas, Ajustes, Créditos, Sair; o Tutorial só aparece rodando pelo editor, porque no jogo final ele é o começo da primeira partida). O livro de cartas se abre clicando nele, ao lado da folha. Todos os menus
 aceitam setas e Enter; Esc volta um passo. Durante o jogo, Esc abre a **Pausa** (voltar, ajustes, conquistas, abandonar, menu, sair; no meio de um duelo, sair pergunta antes). Os ajustes têm abas, cada uma com o seu "Restaurar padrão":
 **Som** (geral, música, sons, voz, silenciar em segundo plano), **Vídeo** (modo de tela, tamanho da janela, monitor, qualidade, limite de quadros, brilho, V-Sync, FPS),
 **Jogo** (idioma, velocidade do duelo, pausar ao trocar de janela, rever dicas), **Acessibilidade** (tamanho do texto, alto contraste, correção de cor para daltonismo, sinais além da cor, tremor) e **Teclas**.
@@ -219,7 +219,7 @@ Para mais tarde:
 Acessórios que o jogador usa na própria mão, até 3 por vez, e só uma no pulso. Valem até o fim da run (`RunState.relics`).
 - **Baús:** 40% dos baús trazem uma. **Combates difíceis:** 1 em cada 3; o rival vencido a entrega na mesa antes da ficha de vitória. A Nobre só dá a pedra.
 - Com a mão cheia (ou o pulso ocupado), a ficha pergunta qual sai: trocar ou recusar.
-- O nível (`Relics.TIER_WEIGHTS`) define a chance no sorteio: comum 60, forte 30, rara 10, lendária 3. Só entram no sorteio as comuns e as liberadas na loja do menu.
+- O nível (`Relics.TIER_WEIGHTS`) define a chance no sorteio: comum 60, forte 30, rara 10, lendária 3.
 - Passe o mouse na sua mão, no duelo, ou nas peças no canto do mapa, para ler o que fazem. Quando uma age, ela pula na mão e o nome aparece.
 - Nomes, efeitos e níveis ficam em `scripts/run/relics.gd`; o efeito, em `BattleManager` e `RunState`. Teste: `tools/teste/reliquias.gd`. Força de cada uma: `tests/sim_balance.gd -- reliquias`.
 
@@ -249,7 +249,7 @@ Acessórios que o jogador usa na própria mão, até 3 por vez, e só uma no pul
 ## Cinzas, loja e dificuldade
 **Cinzas** são a moeda que fica entre uma run e outra (`scripts/run/ash_bank.gd`, em `user://cinzas.cfg`). Cada sala vencida paga na hora: combate 3, difícil 6, último rival 15.
 
-**Loja** (no menu, `scenes/menu/ash_shop.gd`): melhorias permanentes, com efeito em `RunState`, e artefatos liberados para aparecer nas runs. Os comuns já vêm liberados; forte custa 40, raro 70 e lendário 150.
+**Loja** (no menu, `scenes/menu/ash_shop.gd`): a câmera desliza para um canto da mesa 3D (`table_corner.gd`), com uma carta para cada melhoria permanente. O efeito delas está em `RunState`.
 
 | Melhoria | Efeito | Preço |
 |---|---|---|
@@ -259,7 +259,7 @@ Acessórios que o jogador usa na própria mão, até 3 por vez, e só uma no pul
 | Faro | +10% de chance de artefato no baú, por nível | 30, 60 |
 | Herança | começa com um artefato comum sorteado | 100 |
 
-**Dificuldade** (`scripts/run/difficulty.gd`, escolhida em `scenes/menu/level_note.gd` ao começar uma run): 8 níveis, cada um com a sua regra e as dos anteriores. Vencer o último rival abre o seguinte. Cada nível acima do primeiro rende +25% de Cinzas. Vitórias por nível: `tests/sim_balance.gd -- niveis`.
+**Dificuldade** (`scripts/run/difficulty.gd`, escolhida em `scenes/menu/level_cards.gd` ao começar uma run: uma carta para cada nível já aberto sai do baralho do menu, e clicar nela começa; no começo, só a do primeiro): 8 níveis, cada um com a sua regra e as dos anteriores. Vencer o último rival abre o seguinte. Cada nível acima do primeiro rende +25% de Cinzas. Vitórias por nível: `tests/sim_balance.gd -- niveis`.
 
 1. O jogo como ele é.
 2. Metade das cartas dos Estranhos tem 1 de vida a mais.

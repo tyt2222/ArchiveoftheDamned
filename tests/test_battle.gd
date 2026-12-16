@@ -1057,17 +1057,14 @@ func _test_ashes() -> void:
 	run.new_run(7)
 	var plain: Array = run.deck.duplicate()
 	_check(AshBank.held() == 0 and not AshBank.buy_upgrade(&"bolso"), "sem cinzas não se compra")
-	_check(AshBank.has_relic(&"anel_ouro") and not AshBank.has_relic(&"anel_cobre_velho"), "só os artefatos comuns vêm liberados")
-	_check(Relics.tier(&"anel_cobre_velho") == 4 and AshBank.relic_price(&"anel_cobre_velho") == 150, "Anel azinhavrado é lendário")
+	_check(Relics.tier(&"anel_cobre_velho") == 4, "Anel azinhavrado é lendário")
 	for level: int in Relics.ALL.values().map(func(piece: Array) -> int: return piece[2]):
-		_check(level < Relics.TIER_NAMES.size() and level < Relics.TIER_WEIGHTS.size() and level < AshBank.RELIC_PRICES.size(), "nível sem nome, peso ou preço")
+		_check(level < Relics.TIER_NAMES.size() and level < Relics.TIER_WEIGHTS.size(), "nível sem nome ou peso")
 	AshBank.earn(1000)
 	_check(AshBank.buy_upgrade(&"bolso") and AshBank.held() == 985 and AshBank.level(&"bolso") == 1, "a melhoria custa o que diz")
 	for i in 5:
 		AshBank.buy_upgrade(&"bolso")
 	_check(AshBank.level(&"bolso") == 3 and AshBank.held() == 905, "a melhoria para no último nível")
-	_check(AshBank.buy_relic(&"anel_prego") and not AshBank.buy_relic(&"anel_prego") and AshBank.held() == 865, "o artefato se compra uma vez")
-	_check(AshBank.relic_pool().has(&"anel_prego") and not AshBank.relic_pool().has(&"anel_ferro"), "só o liberado aparece nas runs")
 	for id: StringName in [&"guardada", &"guardada", &"fregues", &"faro", &"heranca"]:
 		_check(AshBank.buy_upgrade(id), "comprar %s" % id)
 	run.enter(0)
@@ -1080,7 +1077,7 @@ func _test_ashes() -> void:
 	# O que foi comprado volta do arquivo.
 	var left := AshBank.held()
 	AshBank._loaded_from = ""
-	_check(AshBank.held() == left and AshBank.level(&"guardada") == 2 and AshBank.has_relic(&"anel_prego"), "a loja volta igual do arquivo")
+	_check(AshBank.held() == left and AshBank.level(&"guardada") == 2, "a loja volta igual do arquivo")
 	run.free()
 	DirAccess.remove_absolute(AshBank.path)
 	AshBank._loaded_from = ""

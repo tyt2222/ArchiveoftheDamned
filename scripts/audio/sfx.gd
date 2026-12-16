@@ -13,6 +13,7 @@ const VOLUME := { # em decibéis
 	&"queimar": -4.0, &"carimbo": -5.0, &"golpe": -2.0, &"derrubar": -6.0, &"apagar": -6.0,
 	&"nitida": -9.0, &"vitoria": -13.0, &"derrota": -6.0, &"tapa": 0.0,
 	&"coracao": -7.0, &"ataque": -12.0, &"virar": -14.0, &"caco": -14.0, &"recolher": -12.0, &"balanca": -16.0, &"mesa": -10.0,
+	&"livro_abre": -10.0, &"livro_folhas": -11.0, &"livro_fecha": -13.0, &"livro_pousa": -17.0,
 	&"agua": -22.0, &"pingo": -27.0, &"fogo": -15.0, &"labareda": -16.0,
 	&"jardim": -14.0, &"florescer": -18.0, &"porao": -12.0, &"abrigo": -14.0,
 }
