@@ -7,7 +7,7 @@ extends Node
 signal played(sound: StringName)
 
 const RATE := 22050
-const VOICES := 8
+const VOICES := 16 # um som longo não é cortado pelo seguinte
 const VOLUME := { # em decibéis
 	&"passar": -32.0, &"pegar": -23.0, &"baixar": -16.0, &"negado": -10.0, &"comprar": -9.0,
 	&"queimar": -4.0, &"carimbo": -5.0, &"golpe": -2.0, &"derrubar": -6.0, &"apagar": -6.0,
@@ -17,11 +17,15 @@ const VOLUME := { # em decibéis
 	&"jardim": -14.0, &"florescer": -18.0, &"porao": -12.0, &"abrigo": -14.0,
 }
 const MAX_VARIANTS := 8
+const HUSHES := {&"derrubar": 500} # por quantos milissegundos a música abaixa
+
+static var hushed_until := 0 # até quando a música fica baixa (ver Ambience)
 
 var _streams := {}
 var _players: Array = []
 var _next := 0
 var _last_hover := 0
+var _last_take := {} # som -> a variação que tocou por último
 var _random := RandomNumberGenerator.new()
 
 
@@ -42,11 +46,22 @@ func play(sound: StringName, variation := 0.08) -> void:
 	var player: AudioStreamPlayer = _players[_next]
 	_next = (_next + 1) % VOICES
 	var bank: Array = _bank(sound)
-	player.stream = bank[randi() % bank.size()]
+	var take := randi() % bank.size()
+	if take == _last_take.get(sound, -1): # a mesma variação nunca toca duas vezes seguidas
+		take = (take + 1) % bank.size()
+	_last_take[sound] = take
+	player.stream = bank[take]
 	player.volume_db = VOLUME.get(sound, -6.0)
 	player.pitch_scale = 1.0 + randf_range(-variation, variation)
 	player.play()
+	if HUSHES.has(sound):
+		hush(HUSHES[sound])
 	played.emit(sound)
+
+
+# A música abre espaço por `ms` milissegundos.
+static func hush(ms: int) -> void:
+	hushed_until = maxi(hushed_until, Time.get_ticks_msec() + ms)
 
 
 func stream(sound: StringName) -> AudioStream:

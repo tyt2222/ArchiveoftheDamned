@@ -10,12 +10,12 @@ A história além disso ainda será escrita.
 
 ## Combate
 - Três gavetas por lado. A gaveta só diz onde a carta fica: quem ataca escolhe o alvo.
-- **O duelo acaba quando um lado fica sem monte e sem carta na mesa,** mesmo que ainda segure cartas na mão. Ataque direto e o dano que sobra de uma carta derrubada apagam cartas do monte, mas monte vazio sozinho não derrota. O esquecimento é sorteado e prefere as Lacunas (peso 4 contra 1 das lembranças), então o dano gasta Husks antes de lembranças. Para o duelo não empacar (cartas na mesa que não se matam), quem começa três turnos seguidos sem monte e sem mão perde. Se os dois lados ficam sem nada ao mesmo tempo, vence quem atacou. Depois do 20º turno de um lado, o cansaço apaga uma carta dele por turno (do monte e, sem monte, da mão), para nenhum duelo durar para sempre.
+- **O duelo acaba quando um lado fica sem monte e sem nenhuma lembrança na mão ou na mesa:** só husks sobrando não bastam. Sem monte, uma lembrança da mão ou da mesa (ao acaso) vira husk no começo de cada turno do lado. Ataque direto e o dano que sobra de uma carta derrubada apagam cartas do monte. O esquecimento é sorteado e prefere as Lacunas (peso 4 contra 1 das lembranças), então o dano gasta Husks antes de lembranças. Se os dois lados ficam só com husks ao mesmo tempo, vence quem atacou. Depois do 20º turno de um lado, o cansaço apaga uma carta dele por turno do monte, para nenhum duelo durar para sempre.
 - **Turno:** compra, fase principal (baixar, virar, mudar posição), batalha e fim. O primeiro ataque encerra a fase principal.
 - **Baixar:** em **ataque** (aberta, as habilidades de entrada disparam) ou **virada** (de costas, em defesa, nada dispara).
 - **Virar:** a partir do turno seguinte. A carta fica em ataque e as habilidades de entrada disparam.
 - **Mudar posição** (ataque ou defesa): uma vez por turno, nunca no turno em que entrou nem depois de atacar.
-- **Controles:** segure a sua carta e arraste até o alvo para atacar; clique nela e aperte **Virar** para defender, voltar ao ataque ou revelar.
+- **Controles:** segure a sua carta e arraste até o alvo para atacar; clique nela para **Pôr em defesa**, **Pôr em ataque** ou **Revelar**.
 - **Atacar:** cada criatura em ataque, uma vez por turno.
   - Alvo em ataque: os dois se ferem. O dano que passa ao derrubar apaga cartas do dono.
   - Alvo em defesa: sem revide e nada passa.
@@ -49,7 +49,7 @@ vencer uma sala, ao comprar na loja e quando a carta do Quill rasga. Fechar no m
 | O Faminto | nenhuma | Treme, fecha em garra, avança depressa e demora para soltar. |
 | O Desenterrado | A Gaveta III fica trancada para os dois. | Anda aos trancos, um dedo pende, outros se contraem; tapa pesado. |
 | A Mercenária (rara: 12% das salas de duelo da terceira fileira em diante) | A cada 2 turnos dela, um tiro de 1 na sua carta aberta de maior ataque. Baralho de ataque: Fang, Jolt, Gnash, Spite. Inspirada na Little Red Riding Hooded Mercenary. | Parada, de luva escura e faixas cinza com a barra do casaco vermelha; o indicador aperta um gatilho de vez em quando. No tiro, a mão sai da tela, volta segurando um revólver, atira (clarão, fumaça, cápsula, coice) e leva a arma embora. |
-| A Nobre (última) | No primeiro turno ela abre a Sala do Tesouro, um terreno que não pode ser trocado. A cada 5 turnos dela, uma carta sua vira ouro: não faz nada e cai com um golpe. Vencida, ela oferece duas gemas e você fica com uma (por enquanto só enfeita a mesa). | Lenta e precisa, mínimo erguido, pousa a carta sem bater. |
+| A Nobre (última) | No primeiro turno ela abre a Sala do Tesouro, um terreno que não pode ser trocado. A cada 5 turnos dela, uma carta sua vira ouro: mantém a aparência e a vida, mas não ataca nem usa a habilidade. Vencida, ela oferece duas gemas e você fica com uma (por enquanto só enfeita a mesa). | Lenta e precisa, mínimo erguido, pousa a carta sem bater. |
 
 A mão de cada rival também baixa as cartas do seu jeito (`_hand_places` e `_settle_card` em `scenes/battle/battle.gd`, pelo `style` da mão): o Menino finge duas vezes e a carta quica; o Gatuno passa rente à mesa sem parar; o Faminto arranca para o alto e bate forte; o Desenterrado desce em dois trancos e a carta raspa e assenta torta; a Nobre ergue a carta, mostra e a deixa pousar; a Mercenária baixa em linha reta, seca.
 
@@ -70,10 +70,25 @@ A IA de `scripts/battle/enemy_ai.gd` tem uma base e um estilo por rival (`ai` em
 | Nobre | dona do jogo | guarda as cartas baratas até a mão encher, abre com o terreno e só ataca sem pagar nada |
 | Mercenária | caçadora | baixa aberto e foca sempre a carta mais forte do adversário |
 
-Metas de vitória do jogador (simulador, `tests/sim_balance.gd`, que aceita nomes de rivais depois de `--`):
-Menino 80%, Gatuno 70%, Faminto 60%, Desenterrado 55%, Mercenária 50%, Nobre 45%.
+### Cartas e baralho de cada rival
+Cada rival tem um baralho próprio (`data/enemies/*.tres`) com cartas exclusivas (`data/cards/`), e a IA as joga pelo `ai_value` de cada efeito (`Effect.ai_value`, usado em `EnemyAI._score` e `_spell_score`):
 
-Cada rival tem a sua trilha (`music` em `data/enemies/*.tres`, `audio/musica_*.ogg`, geradas por `tools/gerar_musicas.py`); sem `music`, toca a de batalha comum.
+| Rival | Cartas exclusivas | O que fazem |
+|---|---|---|
+| Menino | Caixa-surpresa, Pião, Bola | Caixa: emboscada de 2 e volta à mão ao cair; Pião troca de gaveta sozinho; Bola volta ao topo do monte ao cair |
+| Gatuno | Gazua, Mão-leve, Sombra Alta | Gazua vira todas as cartas viradas; Mão-leve e Sombra Alta (ao bater direto) levam uma carta da mão rival para o fundo do monte dele |
+| Faminto | Fartura, Banquete, Osso | Fartura ganha +1 de ataque a cada carta que derruba; Banquete sacrifica a mais fraca e compra 2 (a IA só o usa com uma Lacuna ou carta fraca na mesa); Osso apaga 2 cartas de quem o derruba |
+| Desenterrado | Cova, Raiz, Lápide | Cova enterra quem ataca por um turno; Raiz cura as vizinhas; Lápide é parede |
+| Mercenária | Contrato, Munição, Cano Curto | Contrato marca a carta mais forte (+1 de dano recebido); Munição reforça o próximo tiro; Cano Curto fura a defesa |
+| Nobre | Súdito, Herdeiro, Estátua | Súdito, ao cair, dá +1 de ataque e de vida à aliada mais forte; Herdeiro evolui no turno seguinte (em Soberano); Estátua vira ouro uma carta do adversário |
+| Marionetista | Marionete, Carretel | Carretel prende um fio assim que entra |
+
+Depois de vencer um rival pela primeira vez, as cartas dele passam a aparecer nas recompensas e no mercador (`RunState.UNLOCKS`).
+
+Metas de vitória do jogador (simulador, `tests/sim_balance.gd`, que aceita nomes de rivais depois de `--`):
+Menino 80%, Gatuno 70%, Faminto 60%, Desenterrado 55%, Mercenária 50%, Nobre 45%, Marionetista 50%.
+
+Cada rival tem a sua trilha (`music` em `data/enemies/*.tres`, `audio/musica_*.ogg`, geradas por `tools/gerar_musicas.py`); sem `music`, toca a de batalha comum. Uma trilha com `_tensao.ogg` ao lado (todas menos a da Mercenária) ganha essa camada conforme o monte do jogador acaba; sem ela, a música fica abafada. O menu e o tutorial têm as suas (`musica_menu.ogg` e `musica_quill.ogg`).
 
 ## Mapa
 O tutorial leva ao mapa, que desce do alto: 6 fileiras de salas e o último rival. Três caminhos que se cruzam, sempre os mesmos
@@ -123,6 +138,7 @@ Cartas que não são criaturas e não vão para as gavetas. Custam foco como as 
 
 - **Magia** (ex.: Rascunho, custo 1: compre 2 cartas). Arraste sobre a mesa; o efeito vem na hora e a carta se gasta.
 - **Armadilha** (ex.: Pregos, custo 1: o ataque falha e quem atacou leva 2). Arraste para trás do seu monte: ela fica ali, virada ("ARMADA"), até uma carta do rival atacar. Só uma por jogador; passar o mouse mostra qual é.
+- Dos dois lados, magia e armadilha vão ao centro da mesa com o nome e o efeito, esperam uns segundos (clique ou Espaço adianta) e só então agem, com a carta ainda à vista. As últimas 5 jogadas ficam na borda direita; passar o mouse mostra a carta e o que ela fez.
 - A IA também usa: arma a armadilha quando você tem criaturas (uma por vez) e lança magias de compra se a mão não vai estourar; a mão do rival mostra a carta e a coloca. O simulador de equilíbrio (`tests/sim_balance.gd`) já joga com elas, e os baralhos dos rivais foram afinados com isso.
 
 ## Terrenos
@@ -138,9 +154,21 @@ Custo 1. Há um só em jogo, e o efeito vale para os dois lados.
 ## Tutorial
 1. O jogador acorda confuso; uma mão misteriosa dá um tapa na mesa: "Ei! Acorda!"
 2. Ele escolhe entre "O que aconteceu?" e "Onde eu estou?".
-3. "Ah, nossa, você faz muitas perguntas... Antes de eu responder, vamos jogar um jogo."
-4. O tabuleiro aparece e a mão libera as ações aos poucos: baixar em ataque, encerrar o turno, arquivar um Husk,
-   baixar virada, mudar de posição, atacar uma carta, atacar o monte e, por fim, jogar livre.
+3. "Quer respostas? Então jogue comigo." O tabuleiro aparece e vêm três desafios curtos, com a mesa já montada
+   (`scenes/tutorial/lesson.gd`) e o objetivo escrito no alto. Errou: a mesa volta ao começo; na segunda falha vem uma dica.
+   - **Esvazie o baralho do rival** (guiado): jogar, atacar, o dano que sobra e o golpe direto no baralho.
+   - **Sobreviva a este turno:** descartar o Husk acende a vela que falta, e o Mope de costas segura os dois ataques.
+   - **Vença neste turno:** o Rust abre a defesa e o Loom acerta o baralho; na ordem trocada não dá.
+4. O Quill limpa a mesa, entrega a carta dele e explica o trabalho.
+
+O resto aparece nos duelos como aviso de uma vez só (`scenes/battle/ui/first_time.gd`, visto em `user://dicas.cfg`):
+comprar, carta de costas do rival, terreno, magia, armadilha, evolução, mão cheia, baralho acabando e encerrar.
+"Rever dicas", em Ajustes > Acessibilidade, mostra todos de novo.
+
+## Palavras do português
+Os textos em português do código são as chaves de `translations/textos.csv`; a coluna `pt` troca o que aparece na tela.
+Uma palavra para cada coisa: baralho (monte), descartar (arquivar), vela (foco), de costas (virada), destruir (derrubar),
+evoluída (nítida), espaço (gaveta), jogar e comprar (baixar e puxar). As cartas têm nome do dia a dia em português.
 
 ## Plano
 - [x] Duelo contra IA, combate animado

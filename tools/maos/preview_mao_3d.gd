@@ -3,7 +3,7 @@ extends SceneTree
 ## Mouse: a mão segue o cursor · botão esquerdo: agarrar · botão direito: apontar · espaço: tapa na mesa
 ## Tab: troca de mão · Esc: sair
 
-const HANDS := ["quill", "faminto", "nobre", "menino", "desenterrado", "gatuno"]
+const HANDS := ["quill", "faminto", "nobre", "menino", "desenterrado", "gatuno", "marionetista"]
 const ANGLE := -0.42
 const SCALE := 0.3
 const LAMPS := [

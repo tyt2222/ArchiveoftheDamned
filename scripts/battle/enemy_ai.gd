@@ -31,6 +31,8 @@ const STYLES := {
 	&"nobre": {"hold": 2, "terrain_bonus": 12, "prize": 8, "careful": true, "trick": 2},
 	# Caçadora: baixa aberto e foca sempre a carta mais forte do adversário.
 	&"mercenaria": {"focus": 12, "atk_love": 1, "open": true, "direct": 40},
+	# Titereiro: joga com calma, esconde cartas e só ataca quando não perde nada.
+	&"marionetista": {"focus": 12, "atk_love": 1, "open": true, "direct": 40, "trick": 4},
 }
 
 
@@ -44,8 +46,9 @@ static func _k(battle: BattleManager, side: int, key: String, fallback: Variant)
 # Fase principal. Os ataques vêm depois, um por vez, com next_attack().
 static func play_turn(battle: BattleManager) -> void:
 	var side := battle.active
-	# casts e armed contam à tela o que a IA usou, para a mão do rival mostrar a magia e a armadilha.
-	battle.ai_memory = {"attacks": 0, "rested": randf() < float(_k(battle, side, "lazy", 0.0)), "casts": [], "armed": false}
+	# casts e armed contam o que a IA usou; moves, tudo o que ela jogou, na ordem, para a mão do rival mostrar do mesmo jeito.
+	battle.ai_memory = {"attacks": 0, "rested": randf() < float(_k(battle, side, "lazy", 0.0)), "casts": [], "armed": false, "moves": []}
+	var moves: Array = battle.ai_memory["moves"]
 	_gain_focus(battle, side)
 	_flip_cards(battle, side)
 	_set_positions(battle, side)
@@ -54,18 +57,31 @@ static func play_turn(battle: BattleManager) -> void:
 		if move.is_empty():
 			break
 		if move[1] == TERRAIN:
-			battle.play_terrain(side, move[0])
+			if battle.play_terrain(side, move[0]):
+				moves.append({"kind": &"terrain"})
 		elif move[1] == CAST:
 			var spell: CardData = battle.hands[side][move[0]]
+			var held: int = battle.hands[side].size()
 			if battle.cast(side, move[0]):
 				battle.ai_memory["casts"].append(spell)
+				moves.append({"kind": &"cast", "card": spell, "cast": battle.casts, "drawn": battle.hands[side].size() - held + 1})
 		elif move[1] == ARM:
 			if battle.arm(side, move[0]):
 				battle.ai_memory["armed"] = true
+				moves.append({"kind": &"arm"})
 		else:
-			battle.play_card(side, move[0], move[1], move[2])
+			var there := _creatures(battle, side)
+			if battle.play_card(side, move[0], move[1], move[2]):
+				for creature in _creatures(battle, side):
+					if not there.has(creature):
+						moves.append({"kind": &"place", "creature": creature})
 	if not battle.is_over():
 		_make_room(battle, side)
+
+
+static func _creatures(battle: BattleManager, side: int) -> Array:
+	return range(Board.LANES).map(func(lane: int) -> Creature: return battle.board.get_creature(side, lane)) \
+			.filter(func(creature: Creature) -> bool: return creature != null)
 
 
 # O melhor ataque disponível como [gaveta, alvo], ou [] se nenhum compensa.
@@ -264,9 +280,11 @@ static func _best_move(battle: BattleManager, side: int) -> Array:
 static func _spell_score(battle: BattleManager, side: int, card: CardData) -> int:
 	var score := 3
 	for effect in card.effects:
+		var worth: int = effect.ai_value(battle, side)
+		if worth <= -100:
+			return 0
+		score += worth
 		if effect is EffectDraft:
-			if battle.hands[side].size() - 1 + effect.amount > BattleManager.MAX_HAND:
-				return 0
 			score += effect.amount
 	return score + int(_k(battle, side, "trick", 0))
 
@@ -302,6 +320,11 @@ static func _score(battle: BattleManager, side: int, card: CardData, lane: int) 
 	if card.is_gap:
 		return 2 if _has_attackers(battle, side) else 0
 	var score := 4 + card.cost + card.atk * int(_k(battle, side, "atk_love", 0))
+	for effect in card.effects:
+		var worth: int = effect.ai_value(battle, side)
+		if worth <= -100:
+			return 0
+		score += worth
 	var front := battle.board.get_creature(1 - side, lane)
 	if front != null and _has_effect(card, EffectSlam):
 		score += 3

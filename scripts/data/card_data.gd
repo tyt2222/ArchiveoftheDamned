@@ -20,6 +20,7 @@ const STAGE_NAMES := ["Vaga", "Nítida", "Vívida", "Eterna"]
 @export var stage: Stage = Stage.VAGA
 @export var evolves_to: CardData
 @export var effects: Array = []
+@export var fed := 0 # quanto de ataque a Fartura já ganhou derrubando cartas; a face mostra isso destacado
 @export var gem: StringName = &"" # pedra cravada nesta cópia; vazio = nenhuma
 
 
@@ -33,3 +34,12 @@ func effects_text() -> String:
 	for effect in effects:
 		parts.append(effect.describe())
 	return "\n".join(parts)
+
+
+# Uma cópia com +`amount` de ataque (destacado na face) e de vida.
+func strengthened(amount: int) -> CardData:
+	var stronger: CardData = duplicate()
+	stronger.atk += amount
+	stronger.hp += amount
+	stronger.fed += amount
+	return stronger

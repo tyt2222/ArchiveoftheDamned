@@ -20,6 +20,7 @@ generic = true
 ai = &"menino"
 cards = [ExtResource("maw"), ExtResource("maw"), ExtResource("shriek"), ExtResource("shriek"), ExtResource("lurk"), ExtResource("moth"), ExtResource("fang"), ExtResource("fang"), ExtResource("wick"), ExtResource("chime"), ExtResource("jolt"), ExtResource("gnash"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
 hand = ExtResource("hand")
+music = "res://audio/musica_estranho.ogg"
 voice = 4
 lines = {
 &"entrada": ["...", "Senta. Vamos ver."],

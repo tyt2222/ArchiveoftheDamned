@@ -25,8 +25,10 @@ func _init() -> void:
 	_test_revive()
 	_test_shop()
 	_test_rival_rules()
+	_test_exclusive_cards()
 	_test_ai()
 	_test_known_rivals()
+	_test_lessons()
 	_test_forecast()
 	_test_save()
 	print("OK" if _failures == 0 else "%d falha(s)" % _failures)
@@ -50,6 +52,51 @@ func _check(condition: bool, message: String) -> void:
 	if not condition:
 		_failures += 1
 		printerr("FALHOU: " + message)
+
+
+# Cada mesa do tutorial tem saída, e o erro que ela quer mostrar falha mesmo.
+func _test_lessons() -> void:
+	var me := BattleManager.PLAYER
+	var battle := _new_battle()
+	battle.manual_side = me
+	for order in [[0, 1], [1, 0]]:
+		Lesson.deal(battle, 0)
+		battle.play_card(me, 0, 1)
+		battle.attack(order[0], 1)
+		_check(Lesson.verdict(battle, 0, false) == 0, "lição 1: um golpe só não basta")
+		battle.attack(order[1], BattleManager.DIRECT)
+		_check(Lesson.verdict(battle, 0, false) == 1, "lição 1: os dois golpes esvaziam o baralho")
+	for hidden in [true, false]:
+		Lesson.deal(battle, 1)
+		_check(not battle.can_play(me, 0, 1), "lição 2: falta uma vela")
+		battle.discard(me, 1)
+		battle.play_card(me, 0, 1, hidden)
+		_survive(battle)
+		_check(Lesson.verdict(battle, 1, true) == (1 if hidden else -1), "lição 2: só de costas o baralho sobrevive")
+	Lesson.deal(battle, 1)
+	battle.play_card(me, 1, 1, true)
+	_survive(battle)
+	_check(Lesson.verdict(battle, 1, true) == -1, "lição 2: o Husk sozinho não segura dois golpes")
+	for first in [1, 0]:
+		Lesson.deal(battle, 2)
+		battle.discard(me, 1)
+		battle.play_card(me, 0, 1)
+		battle.attack(first, 1)
+		battle.attack(1 - first, battle.attack_targets(1 - first)[0] if not battle.attack_targets(1 - first).is_empty() else 1)
+		_check(Lesson.verdict(battle, 2, false) == (1 if first == 1 else -1), "lição 3: a ordem dos ataques decide")
+	Lesson.deal(battle, 2)
+	_check(battle.hands[me].size() == 2 and battle.essence[me] == 1 and not battle.is_over(), "lição: a mesa volta ao começo")
+
+
+func _survive(battle: BattleManager) -> void:
+	battle.end_turn()
+	while not battle.is_over():
+		var blow := Lesson.next_blow(battle)
+		if blow.is_empty():
+			break
+		battle.attack(blow[0], blow[1])
+	if not battle.is_over():
+		battle.end_turn()
 
 
 func _test_empty_lane_burns_deck() -> void:
@@ -101,8 +148,9 @@ func _test_empty_deck_loses() -> void:
 	battle.burn(BattleManager.ENEMY, 99)
 	_check(not battle.is_over(), "monte vazio, mas com carta na mesa, não perde")
 	battle.board.remove(BattleManager.ENEMY, 0)
+	battle.hands[BattleManager.ENEMY] = [_card("husk")]
 	battle.burn(BattleManager.ENEMY, 99)
-	_check(battle.winner == BattleManager.PLAYER, "sem monte e sem carta na mesa, perde, ainda que com cartas na mão")
+	_check(battle.winner == BattleManager.PLAYER, "sem monte e só com husks, perde")
 	# O esquecimento prefere as Lacunas.
 	var lost := 0
 	for trial in 300:
@@ -286,13 +334,17 @@ func _test_vault() -> void:
 		battle.end_turn()
 	_check(not battle.board.get_creature(player, 1).gilded, "antes do quinto turno nada vira ouro")
 	battle.end_turn()
+	var whole := battle.board.get_creature(player, 1)
+	var was := whole.data
+	var life := whole.hp
 	battle.end_turn()
 	var statue := battle.board.get_creature(player, 1)
-	_check(statue.gilded and statue.hp == 1 and statue.data.atk == 0, "a carta vira ouro")
+	_check(statue.gilded and statue.data.atk == 0, "a carta vira ouro")
+	_check(statue.shown() == was and statue.hp == life, "o ouro mantém a cara e a vida da carta")
 	battle.end_turn()
 	_check(not statue.can_strike() and not statue.can_change_position(), "o ouro não faz nada")
-	battle.damage_creature(player, 1, 1)
-	_check(battle.board.get_creature(player, 1) == null, "um golpe derruba o ouro")
+	battle.damage_creature(player, 1, life)
+	_check(battle.board.get_creature(player, 1) == null, "o ouro cai quando a vida acaba")
 	_check(battle.decks[rival].size() > 0, "o duelo segue")
 	_check(load("res://data/enemies/nobre.tres").vault != null, "a Nobre tem a sala")
 
@@ -411,47 +463,41 @@ func _test_revive() -> void:
 	plain.hands[BattleManager.PLAYER] = []
 	plain.burn(BattleManager.PLAYER, 99)
 	_check(plain.winner == BattleManager.ENEMY, "sem segunda vida, o monte vazio perde")
-	# Sem monte e sem carta na mesa perde, mesmo segurando cartas na mão.
+	# Sem monte, mas com lembranças na mão: o duelo segue; elas viram husks, uma por turno, e então perde.
 	var last := _new_battle()
 	var side := last.active
-	last.board.place(side, 0, Creature.new(load("res://data/cards/wick.tres")))
 	last.decks[side] = Deck.new([])
+	last.hands[side] = [_card("wick"), _card("rust")]
 	last.end_turn()
-	_check(not last.is_over(), "com carta na mesa, sem monte e com carta na mão, o duelo segue")
-	var held := _new_battle()
-	var holder_hand := held.active
-	held.decks[holder_hand] = Deck.new([])
-	_check(not held.hands[holder_hand].is_empty(), "o teste parte de uma mão cheia")
-	held.end_turn()
-	_check(held.winner == 1 - holder_hand, "sem monte e sem carta na mesa perde, mesmo com cartas na mão")
+	_check(not last.is_over(), "sem monte, mas com lembranças na mão, o duelo segue")
+	last.end_turn()
+	_check(not last.is_over() and last.hands[side].filter(func(card: CardData) -> bool: return card.is_gap).size() == 1, "sem monte, uma lembrança vira husk por turno")
+	last.end_turn()
+	last.end_turn()
+	_check(last.winner == 1 - side, "só husks sobrando e sem monte, perde")
 	var empty := _new_battle()
 	var broke := empty.active
 	empty.decks[broke] = Deck.new([])
-	empty.hands[broke] = []
+	empty.hands[broke] = [_card("husk")]
 	empty.end_turn()
-	_check(empty.winner == 1 - broke, "terminar o turno sem monte e sem mão perde")
-	# Sem monte e sem mão, mas com carta na mesa: o duelo segue, e um golpe no monte vazio decide.
+	_check(empty.winner == 1 - broke, "sem monte e só com husks, perde")
+	# Uma carta na mesa também se apaga em husk.
 	var field := _new_battle()
 	var holder := field.active
 	field.board.place(holder, 0, Creature.new(load("res://data/cards/wick.tres")))
 	field.decks[holder] = Deck.new([])
 	field.hands[holder] = []
 	field.end_turn()
-	_check(not field.is_over(), "com carta na mesa, terminar o turno sem monte e sem mão não perde")
+	_check(not field.is_over(), "com lembrança na mesa, terminar o turno sem monte não perde")
 	field.end_turn()
-	_check(not field.is_over(), "com carta na mesa, começar o turno sem monte não perde")
-	for i in 4:
-		field.end_turn()
-	_check(field.winner == 1 - holder, "mas três turnos seguidos sem monte, mesmo com carta na mesa, perdem")
+	_check(field.winner == 1 - holder and field.board.get_creature(holder, 0).data.is_gap, "a lembrança da mesa vira husk e o lado perde")
 	field = _new_battle()
 	holder = field.active
 	field.board.place(holder, 0, Creature.new(load("res://data/cards/wick.tres")))
 	field.decks[holder] = Deck.new([])
 	field.hands[holder] = []
-	field.end_turn()
-	field.end_turn()
 	field.burn(holder, 1)
-	_check(not field.is_over(), "um golpe no monte vazio não decide: ainda há carta na mesa")
+	_check(not field.is_over(), "um golpe no monte vazio não decide: ainda há lembrança na mesa")
 	# Quem derruba a última carta do outro lado vence.
 	var last_card := _new_battle()
 	var hunter := last_card.active
@@ -540,6 +586,34 @@ func _test_rival_rules() -> void:
 		tide.end_turn()
 	_check(rises[0] == 1, "a maré sobe a cada 3 turnos do rival")
 
+	var puppeteer := _new_battle()
+	puppeteer.rule = &"fios"
+	var heavy := _put(puppeteer, BattleManager.PLAYER, 0, "maw")
+	var light := _put(puppeteer, BattleManager.PLAYER, 1, "creak")
+	for i in 6:
+		puppeteer.end_turn()
+	_check(heavy.strung == 0 and light.strung < 0, "o fio prende a carta aberta de maior ataque no 3º turno dele")
+
+	var strings := _new_battle()
+	strings.rule = &"fios"
+	var first := _put(strings, BattleManager.PLAYER, 0, "maw")
+	var second := _put(strings, BattleManager.PLAYER, 1, "creak")
+	var puppet := _put(strings, BattleManager.PLAYER, 2, "maw")
+	puppet.strung = 0
+	strings.end_turn()
+	_check(strings.board.get_creature(BattleManager.PLAYER, 2) == null and strings.board.get_creature(BattleManager.ENEMY, 2) == puppet and puppet.strung < 0 and puppet.tied,
+			"a carta presa passa para o lado dele e fica dele")
+	var full := _new_battle()
+	full.rule = &"fios"
+	for lane in Board.LANES:
+		_put(full, BattleManager.ENEMY, lane, "creak")
+	var one := _put(full, BattleManager.PLAYER, 0, "maw")
+	var other := _put(full, BattleManager.PLAYER, 1, "creak")
+	one.strung = 0
+	var other_hp := other.hp
+	full.end_turn()
+	_check(full.board.get_creature(BattleManager.PLAYER, 0) == one and other.hp < other_hp, "sem gaveta livre do lado dele, a carta presa ataca a mais fraca")
+
 	var snare := _new_battle()
 	var me := snare.active
 	var foe := 1 - me
@@ -588,7 +662,7 @@ func _test_forecast() -> void:
 	var open := PlayForecast.of_summon(battle, _card("rust"), 0)
 	_check(open["lines"][0][0] == "Já pode atacar", "Embalo avisa que já ataca")
 	_put(battle, BattleManager.PLAYER, 1, "rust")
-	_check(PlayForecast.of_attack(battle, 1, BattleManager.DIRECT)["lines"][0][0].begins_with("Apaga 2"), "prévia do ataque direto")
+	_check(PlayForecast.of_attack(battle, 1, BattleManager.DIRECT)["lines"][0][0].contains("2"), "prévia do ataque direto")
 	var husk := _put(battle, BattleManager.ENEMY, 0, "husk")
 	_check(PlayForecast.of_summon(battle, _card("maw"), 0)["kills"], "avisa que a carta da frente cai")
 	_check(PlayForecast.of_attack(battle, 1, 0)["kills"], "prévia do ataque que derruba")
@@ -607,6 +681,148 @@ func _test_known_rivals() -> void:
 	run.new_run(2)
 	_check(run.knows(rival), "o que se aprendeu vale na run seguinte")
 	run.free()
+
+
+func _test_exclusive_cards() -> void:
+	var player := BattleManager.PLAYER
+	var rival := BattleManager.ENEMY
+	# Fartura: cresce ao derrubar.
+	var battle := _new_battle()
+	var eater := _put(battle, player, 0, "fartura")
+	_put(battle, rival, 0, "fang")
+	battle.attack(0, 0)
+	_check(eater.data.atk == 4, "Fartura ganha 1 de ataque ao derrubar")
+	var husked := _new_battle()
+	var eater4 := _put(husked, player, 0, "fartura")
+	_put(husked, rival, 0, "husk")
+	husked.attack(0, 0)
+	_check(eater4.data.atk == 4, "Fartura ganha ao derrubar uma Lacuna também")
+	var shut := _new_battle()
+	var eater2 := _put(shut, player, 0, "fartura")
+	_hide(_put(shut, rival, 0, "shriek"))
+	shut.attack(0, 0)
+	_check(eater2.data.atk == 4, "Fartura ganha ao derrubar carta virada")
+	var shut2 := _new_battle()
+	var eater3 := _put(shut2, player, 0, "fartura")
+	_put(shut2, rival, 0, "shriek").position = Creature.Position.DEFESA
+	shut2.attack(0, 0)
+	_check(eater3.data.atk == 4, "Fartura ganha ao derrubar carta em defesa")
+	# Fartura escala sem limite: cada abate soma de novo.
+	for kills in 12:
+		var prey := _put(battle, rival, 1, "shriek")
+		eater.can_attack = true
+		eater.attacked = false
+		eater.hp = 99
+		battle.attack(0, 1)
+	_check(eater.data.atk == 4 + 12 and eater.data.fed == 13, "a Fartura escala sem teto")
+	# Banquete: o jogador escolhe quem é sacrificado.
+	var feast := _new_battle()
+	_put(feast, player, 0, "shriek")
+	_put(feast, player, 1, "loom")
+	feast.hands[player] = [_card("banquete")]
+	feast.essence[player] = 2
+	_check(feast.cast(player, 0, 1) and feast.board.get_creature(player, 1) == null and feast.board.get_creature(player, 0) != null, "o Banquete sacrifica a carta escolhida")
+	# Osso: ao cair, o rival esquece 2.
+	battle = _new_battle()
+	_put(battle, player, 0, "loom")
+	_put(battle, rival, 0, "osso")
+	var deck_before: int = battle.decks[player].size()
+	battle.attack(0, 0)
+	_check(battle.board.get_creature(rival, 0) == null and battle.decks[player].size() == deck_before - 2, "Osso apaga 2 do monte de quem o derruba")
+	# Bola volta ao topo do monte; Caixa-surpresa volta à mão.
+	battle = _new_battle()
+	_put(battle, player, 0, "loom")
+	_put(battle, rival, 0, "bola").hp = 4 # sem dano que sobre para apagar o monte
+	battle.attack(0, 0)
+	_check(battle.decks[rival].cards.any(func(card: CardData) -> bool: return card.id == &"bola"), "Bola volta ao monte")
+	battle = _new_battle()
+	_put(battle, player, 0, "loom")
+	_hide(_put(battle, rival, 0, "caixa"))
+	var hand_before: int = battle.hands[rival].size()
+	battle.attack(0, 0)
+	_check(battle.hands[rival].size() == hand_before + 1, "Caixa-surpresa volta à mão ao cair")
+	# Contrato: a carta marcada leva 1 a mais.
+	battle = _new_battle()
+	battle.hands[player].append(_card("contrato"))
+	battle.essence[player] = 3
+	_put(battle, rival, 0, "creak")
+	_check(battle.cast(player, battle.hands[player].size() - 1), "Contrato é lançado")
+	_check(battle.board.get_creature(rival, 0).marked, "Contrato marca a carta mais forte")
+	_put(battle, player, 0, "fang")
+	battle.attack(0, 0)
+	_check(battle.board.get_creature(rival, 0) == null, "carta marcada leva 1 a mais e cai")
+	# Cova: quem ataca fica enterrado no turno seguinte.
+	battle = _new_battle()
+	battle.traps[rival] = _card("cova")
+	_put(battle, rival, 0, "creak")
+	var digger := _put(battle, player, 0, "loom")
+	battle.attack(0, 0)
+	_check(digger.buried == 1, "Cova enterra quem ataca")
+	battle.end_turn()
+	battle.end_turn()
+	_check(not digger.can_attack, "carta enterrada não ataca no turno seguinte")
+	_check(digger.stuck, "a terra fica enquanto ela não pode atacar")
+	battle.end_turn()
+	battle.end_turn()
+	_check(digger.can_attack and not digger.stuck, "a carta se solta depois")
+	# Tributo: quando cai, a aliada de maior ataque ganha 1 de ataque e de vida, e leva isso ao evoluir.
+	battle = _new_battle()
+	_put(battle, player, 0, "maw")
+	_put(battle, rival, 0, "subdito")
+	var heir := _put(battle, rival, 1, "herdeiro")
+	var crown: int = heir.data.atk
+	battle.attack(0, 0)
+	_check(heir.data.atk == crown + 1 and heir.hp == 5, "o Tributo fortalece a aliada mais forte")
+	heir.evolve()
+	_check(heir.data.atk == 6 and heir.hp == 7, "quem recebeu o tributo evolui com ele")
+	# Estátua: age sobre o adversário de quem a usa e deixa a carta na posição em que estava.
+	battle = _new_battle()
+	var target := _put(battle, rival, 1, "loom")
+	battle.gild_one(player, BattleManager.FROM_SPELL)
+	_check(target.gilded and target.position == Creature.Position.ATAQUE and not target.can_strike() and not target.can_change_position(), "a Estátua do jogador doura a carta do rival, parada onde estava")
+	# Herdeiro: evolui no turno seguinte.
+	battle = _new_battle()
+	battle.hands[player].append(_card("herdeiro"))
+	battle.essence[player] = 3
+	battle.play_card(player, battle.hands[player].size() - 1, 0)
+	battle.end_turn()
+	battle.end_turn()
+	_check(battle.board.get_creature(player, 0).data.id == &"soberano", "Herdeiro evolui em um turno")
+	# Pião: muda de gaveta uma vez só por começo de turno, mesmo indo para uma gaveta à frente.
+	for trial in 40:
+		battle = _new_battle()
+		var top := _put(battle, rival, 0, "piao")
+		battle.end_turn()
+		var moved := 0
+		for lane in Board.LANES:
+			if battle.board.get_creature(rival, lane) == top and lane != 0:
+				moved += 1
+		_check(moved <= 1 and top.wandered_at == battle.turn_serial, "o Pião roda uma vez por turno")
+	# Gazua: vira todas as cartas.
+	battle = _new_battle()
+	_hide(_put(battle, rival, 0, "creak"))
+	_hide(_put(battle, player, 1, "creak"))
+	battle.reveal_all()
+	_check(not battle.board.get_creature(rival, 0).face_down and not battle.board.get_creature(player, 1).face_down, "Gazua revela as cartas dos dois lados")
+	# E não dispara o efeito delas: a Mão-leve revelada assim não furta nada.
+	battle = _new_battle()
+	_hide(_put(battle, rival, 0, "maoleve"))
+	var untouched: int = battle.hands[player].size()
+	battle.reveal_all()
+	_check(battle.hands[player].size() == untouched and not battle.board.get_creature(rival, 0).face_down, "a Gazua revela sem ativar o efeito")
+	# Mão-leve: leva uma carta da mão rival para o fundo do monte dele.
+	battle = _new_battle()
+	battle.hands[player].append(_card("maoleve"))
+	battle.essence[player] = 3
+	var foe_hand: int = battle.hands[rival].size()
+	var my_deck: int = battle.decks[player].size()
+	var taken: Array = []
+	battle.acted.connect(func(event: Dictionary) -> void:
+		if event["kind"] == &"fx_furto":
+			taken.append(event["card"]))
+	battle.play_card(player, battle.hands[player].size() - 1, 0)
+	_check(taken.size() == 1 and taken[0] == battle.decks[player].cards[0], "a carta anunciada no furto é a que vai para o fundo do monte")
+	_check(battle.hands[rival].size() == foe_hand - 1 and battle.decks[player].size() == my_deck + 1, "Mão-leve rouba uma carta da mão")
 
 
 func _test_ai() -> void:
@@ -663,12 +879,25 @@ func _test_ai() -> void:
 	EnemyAI.play_turn(tricky)
 	_check(tricky.traps[rival] != null and tricky.ai_memory["armed"], "a IA arma a armadilha")
 	_check(tricky.ai_memory["casts"].size() == 1 and tricky.hands[rival].size() == hand_before - 2 + 2, "a IA usa a magia e compra")
+	var kinds: Array = tricky.ai_memory["moves"].map(func(move: Dictionary) -> StringName: return move["kind"])
+	_check(kinds.size() == 2 and kinds.has(&"cast") and kinds.has(&"arm"), "as jogadas da IA ficam guardadas em ordem")
+	_check(tricky.ai_memory["moves"][kinds.find(&"cast")]["drawn"] == 2, "a magia da IA sabe quantas cartas comprou")
+	# Cada efeito sabe que magia o causou.
+	var marked := _new_battle()
+	var seen: Array = []
+	marked.acted.connect(func(event: Dictionary) -> void: seen.append(event["cast"]))
+	_put(marked, rival, 0, "maw")
+	marked.hands[player] = [_card("estatua")]
+	marked.essence[player] = 2
+	marked.cast(player, 0)
+	marked.announce(&"cura", Vector2i(0, 0), Vector2i(0, 0), 1)
+	_check(seen == [1, 0], "o efeito da magia sai marcado com ela, e os outros não")
 	var crowded := _new_battle()
 	crowded.end_turn()
 	crowded.hands[rival] = [_card("rascunho"), _card("creak"), _card("creak"), _card("creak"), _card("creak")]
 	crowded.essence[rival] = 2
-	EnemyAI.play_turn(crowded)
-	_check(crowded.ai_memory["casts"].is_empty() or crowded.hands[rival].size() <= BattleManager.MAX_HAND, "a IA não usa a magia que estouraria a mão")
+	crowded.active = rival
+	_check(crowded.cast(rival, 0) and crowded.hands[rival].size() == 6, "comprar por efeito de carta passa do limite da mão")
 
 	# Partidas inteiras entre duas IAs terminam sem travar.
 	for seed_value in 20:

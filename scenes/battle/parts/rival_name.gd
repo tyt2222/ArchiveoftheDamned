@@ -16,7 +16,16 @@ func _init(battle_scene: BattleScene) -> void:
 # Quem o jogador ainda não viu agir aparece com o nome borrado e sem a regra.
 func _show_rule() -> void:
 	b._rule_info.text = b.enemy.rule_text
-	b._rule_info.visible = not b.enemy.rule_text.is_empty() and RunState.knows(b.enemy)
+	b._rule_info.visible = false
+	# A regra só se explica a quem já derrotou o rival: um "?" ao lado do nome mostra o texto quando o mouse passa.
+	if not b.enemy.rule_text.is_empty() and Achievements.defeated(b.enemy.resource_path):
+		var icon := b._add_tag(Vector2(842, 18), Vector2(32, 32), 20)
+		icon.text = "?"
+		icon.z_index = 7
+		icon.mouse_filter = Control.MOUSE_FILTER_STOP
+		icon.mouse_default_cursor_shape = Control.CURSOR_HELP
+		icon.mouse_entered.connect(func() -> void: b._rule_info.visible = true)
+		icon.mouse_exited.connect(func() -> void: b._rule_info.visible = false)
 	if RunState.knows(b.enemy):
 		_mark_locked()
 		return
@@ -54,9 +63,6 @@ func _reveal_rival() -> void:
 	var reveal := b.create_tween().set_parallel()
 	reveal.tween_method(func(alpha: float) -> void: b._enemy_info.add_theme_color_override("font_color", Color(UiStyle.INK, alpha)), 0.0, 1.0, 0.8)
 	reveal.tween_property(_smudge, "modulate:a", 0.0, 0.8)
-	b._rule_info.visible = true
-	b._rule_info.modulate.a = 0.0
-	reveal.tween_property(b._rule_info, "modulate:a", 1.0, 0.6).set_delay(0.5)
 	_mark_locked()
 	b._sfx.play(&"nitida", 0.0)
 

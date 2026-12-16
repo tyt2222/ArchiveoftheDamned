@@ -111,6 +111,54 @@ if os.path.exists(out_json):
         pts[key] = [from_gl(q) for q in value] if isinstance(value[0], list) else from_gl(value)
     if len(pts["polegar"]) == 3:  # JSON antigo, sem o osso da base do polegar (o metacarpo)
         pts["polegar"].insert(0, at(*THUMB[0]))
+# Boneco articulado (pecas_de_boneco.txt ao lado do .glb): cada dedo é uma fila de peças rígidas, na ordem: bolinha do nó,
+# tubo, bolinha, tubo, bolinha, ponta. As três juntas do dedo vão para o centro das três bolinhas, e cada peça fica presa
+# inteira ao osso certo (nó e primeiro tubo no 1º, bolinha e tubo do meio no 2º, bolinha e ponta no 3º): o dedo só gira
+# em volta das bolinhas, nada se deforma.
+puppet_bones = []  # (centro da peça, osso)
+puppet_mode = os.path.exists(os.path.join(os.path.dirname(out_glb), "pecas_de_boneco.txt"))
+if puppet_mode:
+    _, ids = np.unique(np.round(verts * 1e5).astype(np.int64), axis=0, return_inverse=True)
+    ids = ids.reshape(-1)
+    link = list(range(int(ids.max()) + 1))
+
+    def find(a):
+        while link[a] != a:
+            link[a] = link[link[a]]
+            a = link[a]
+        return a
+
+    for e in mesh.data.edges:
+        link[find(ids[e.vertices[0]])] = find(ids[e.vertices[1]])
+    group = np.array([find(i) for i in ids])
+    sizes = np.bincount(group, minlength=len(link))
+    parts = {g: verts[group == g].mean(0) for g in np.unique(group) if 40 <= sizes[g] <= 260}
+    for name in FINGERS:
+        chain = [np.array(q) for q in pts[name]]
+        row = []
+        for g, c in parts.items():
+            nearest = None
+            for k in range(3):
+                seg = chain[k + 1] - chain[k]
+                s = float(np.clip((c - chain[k]) @ seg / (seg @ seg), 0.0, 1.0))
+                d = float(np.linalg.norm(c - (chain[k] + s * seg)))
+                if nearest is None or d < nearest[0]:
+                    nearest = (d, k + s)
+            if nearest[0] < 0.032 and (nearest[1] > 0.0 or float(np.linalg.norm(c - chain[0])) < 0.032):
+                row.append((nearest[1], g))
+        row.sort()
+        print("DEDO", name, [(round(a, 2), int(sizes[g])) for a, g in row])
+        # Juntas: a bolinha maior perto da 1ª e da 2ª dobra (a do nó, na palma, é a primeira peça da fila).
+        for joint, (low, high) in ((1, (0.9, 1.3)), (2, (1.85, 2.2))):
+            candidates = [(sizes[g], g) for a, g in row if low <= a < high]
+            if candidates:
+                pts[name][joint] = Vector(parts[max(candidates)[1]])
+            else:
+                print("AVISO", name, "sem bolinha na junta", joint, "- fica onde está")
+        if row:
+            pts[name][0] = Vector(parts[row[0][1]])
+        for a, g in row:
+            puppet_bones.append((parts[g], name + ("_1" if a < 0.9 else "_2" if a < 1.9 else "_3")))
 with open(out_json, "w") as f:
     json.dump({k: ([to_gl(q) for q in v] if isinstance(v, list) else to_gl(v)) for k, v in pts.items()}, f, indent=1)
 
@@ -138,11 +186,21 @@ def bone(name, head, tail, parent=None, connect=False, roll=None):
 
 bone("antebraco", pts["cotovelo"], pts["pulso"])
 bone("mao", pts["pulso"], pts["nos"], "antebraco", True)
+def hinge_roll(name, k):
+    """Boneco: todas as dobras do dedo giram no mesmo eixo (largura do dedo), mesmo que um osso aponte meio de lado."""
+    p = pts[name]
+    along = (p[3] - p[0]).normalized()
+    hinge = along.cross(DORSUM).normalized()
+    d = (p[k + 1] - p[k]).normalized()
+    side = (hinge - hinge.dot(d) * d).normalized()
+    return side.cross(d)
+
+
 for name in FINGERS:
     p = pts[name]
-    bone(f"{name}_1", p[0], p[1], "mao")
-    bone(f"{name}_2", p[1], p[2], f"{name}_1", True)
-    bone(f"{name}_3", p[2], p[3], f"{name}_2", True)
+    bone(f"{name}_1", p[0], p[1], "mao", roll=hinge_roll(name, 0) if puppet_mode else None)
+    bone(f"{name}_2", p[1], p[2], f"{name}_1", True, roll=hinge_roll(name, 1) if puppet_mode else None)
+    bone(f"{name}_3", p[2], p[3], f"{name}_2", True, roll=hinge_roll(name, 2) if puppet_mode else None)
 tp = pts["polegar"]
 # O polegar fica de lado: ele fecha na diagonal, em direção à palma e aos outros dedos, e não reto para baixo.
 across = (pts["nos"] - tp[0]).normalized()
@@ -310,6 +368,9 @@ for r in loose:
         d = np.linalg.norm(centroid - (a + s * (b - a)))
         if d < best[0]:
             best = (d, name)
+    for puppet_center, puppet_bone in puppet_bones:
+        if np.linalg.norm(centroid - puppet_center) < 1e-4:
+            best = (0.0, puppet_bone)
     spot_matrix[members] = 0.0
     spot_matrix[members, column[best[1]]] = 1.0
     print("PECA SOLTA", int(members.sum()), "vertices ->", best[1], "dist", round(float(best[0]), 3))

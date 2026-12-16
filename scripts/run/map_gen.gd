@@ -11,9 +11,11 @@ const PATHS := 3
 const KIND_NAMES := ["Combate", "Combate difícil", "Lembrança", "Último rival", "Mercador", "Tesouro"]
 const TREASURES := 2 # salas do tesouro por mapa
 const RARE_ENEMY := 5 # a Mercenária
-const RARE_CHANCE := 0.12 # chance de uma sala de duelo, da terceira fileira em diante, ser dela
+const RARE_CHANCE := 0.0 # desligada por enquanto (era 0.12): a Mercenária não aparece nos mapas
 const GENERIC_ENEMY := 6 # o Estranho: a mão sem nome das salas comuns
 const GENERIC_CHANCE := 0.65 # chance de um combate comum ser com um Estranho; os rivais com nome ficam com o resto e com os combates difíceis
+const PUPPETEER_ENEMY := 7 # o Marionetista: raro, aparece no máximo uma vez por mapa
+const PUPPETEER_CHANCE := 0.3 # chance de o mapa ter um; vira uma sala de duelo, da quarta fileira em diante
 const GENERIC_TIER_ROWS := 3 # a cada tantas fileiras o Estranho fica um nível mais forte
 
 
@@ -64,6 +66,7 @@ static func generate(seed_value: int) -> Array:
 	_ensure_shop(nodes, rng)
 	_place_treasures(nodes, seed_value)
 	_place_generics(nodes, seed_value)
+	_place_puppeteer(nodes, seed_value)
 	return nodes
 
 
@@ -78,6 +81,19 @@ static func _place_generics(nodes: Array, seed_value: int) -> void:
 		if rng.randf() < GENERIC_CHANCE:
 			node["enemy"] = GENERIC_ENEMY
 			node["tier"] = int(node["row"]) / GENERIC_TIER_ROWS
+
+
+# O Marionetista toma o lugar de um duelo difícil ou de um rival com nome. Sorteio à parte, para o resto do mapa ficar como estava.
+static func _place_puppeteer(nodes: Array, seed_value: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value + 51407
+	if rng.randf() >= PUPPETEER_CHANCE:
+		return
+	var candidates: Array = nodes.filter(func(n: Dictionary) -> bool:
+		return n["row"] >= 3 and (n["kind"] == Kind.HARD or n["kind"] == Kind.FIGHT) and n["enemy"] != RARE_ENEMY and n["enemy"] != GENERIC_ENEMY and n["kind"] != Kind.BOSS)
+	if candidates.is_empty():
+		return
+	candidates[rng.randi_range(0, candidates.size() - 1)]["enemy"] = PUPPETEER_ENEMY
 
 
 # Algumas salas viram tesouro. Sorteio à parte, para o resto do mapa ficar como estava.

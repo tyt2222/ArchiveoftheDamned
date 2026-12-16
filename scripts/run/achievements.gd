@@ -14,6 +14,7 @@ const LIST := [
 	["faminto", "Fome Saciada", "Derrote o Faminto.", "faminto"],
 	["desenterrado", "De Volta à Terra", "Derrote o Desenterrado.", "desenterrado"],
 	["mercenaria", "Contrato Cumprido", "Derrote a Mercenária.", "mercenaria"],
+	["marionetista", "Sem Fios", "Derrote o Marionetista.", "marionetista"],
 	["nobre", "Fim do Arquivo", "Derrote a Nobre e termine uma run.", "nobre"],
 	["estranho", "Um Estranho a Menos", "Derrote um Estranho no caminho.", "generico"],
 	["final_pena", "Final: a Pena", "Um dos finais do Arquivo. Ainda não existe.", ""],
@@ -64,6 +65,15 @@ func unlock(id: String) -> bool:
 	_queue.append(id)
 	_next_toast()
 	return true
+
+
+# O jogador já derrotou este rival (o arquivo dele em data/enemies)?
+func defeated(enemy_path: String) -> bool:
+	var name := enemy_path.get_file().get_basename()
+	for item in LIST:
+		if item[3] == name:
+			return has(item[0])
+	return false
 
 
 # Chamado quando o jogador vence um duelo: abre a conquista do rival e a dos Estranhos.

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lapide"
+title = "Lápide"
+emotion = &"luto"
+color = Color(0.45, 0.45, 0.45, 1)
+cost = 2
+atk = 1
+hp = 6
+stage = 0

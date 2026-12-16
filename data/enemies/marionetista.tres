@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Resource" path="res://data/cards/marionete.tres" id="marionete"]
+[ext_resource type="Resource" path="res://data/cards/carretel.tres" id="carretel"]
+[ext_resource type="Resource" path="res://data/cards/cordel.tres" id="cordel"]
+[ext_resource type="Resource" path="res://data/cards/ventriloquo.tres" id="ventriloquo"]
+[ext_resource type="Resource" path="res://data/cards/husk.tres" id="husk"]
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/hands/marionetista.tres" id="hand"]
+[ext_resource type="Texture2D" path="res://art/fundo/rivais/wool_boucle.jpg" id="bg0"]
+[ext_resource type="Texture2D" path="res://art/fundo/rivais/velour_velvet.jpg" id="bg1"]
+
+[resource]
+script = ExtResource("1")
+title = "O Marionetista"
+ai = &"marionetista"
+backgrounds = [ExtResource("bg0"), ExtResource("bg1")]
+table_shadow = Color(0.045, 0.03, 0.07, 1)
+table_mid = Color(0.2, 0.14, 0.3, 1)
+table_high = Color(0.58, 0.48, 0.7, 1)
+cards = [ExtResource("marionete"), ExtResource("marionete"), ExtResource("marionete"), ExtResource("marionete"), ExtResource("marionete"), ExtResource("marionete"), ExtResource("carretel"), ExtResource("cordel"), ExtResource("ventriloquo"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
+hand = ExtResource("hand")
+rule = &"fios"
+rule_text = "Um fio prende sua carta mais forte; se não cortar, ela é dele."
+music = "res://audio/musica_marionetista.ogg"
+voice = 2
+lines = {
+&"entrada": ["Fique parado. Eu cuido do resto.", "Já tem fios em você. Só não sentiu ainda."],
+&"perdeu": ["Os fios se romperam... outra vez.", "Quem puxava, afinal?", "Me deixaram sem ninguém para mexer."],
+&"nitida": ["Essa dança eu conheço.", "Olha como ela se mexe sozinha."],
+&"monte": ["O espetáculo está acabando.", "Cada carta cai quando eu quiser."]
+}

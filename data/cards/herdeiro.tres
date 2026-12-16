@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/effects/effect_eager.gd" id="e0"]
+[ext_resource type="Resource" path="res://data/cards/soberano.tres" id="evo"]
+
+[sub_resource type="Resource" id="s0"]
+script = ExtResource("e0")
+amount = 1
+
+[resource]
+script = ExtResource("1")
+id = &"herdeiro"
+title = "Herdeiro"
+emotion = &"vergonha"
+color = Color(0.6, 0.5, 0.25, 1)
+cost = 2
+atk = 3
+hp = 4
+stage = 0
+evolves_to = ExtResource("evo")
+effects = [SubResource("s0")]

@@ -1,20 +1,12 @@
 [gd_resource type="Resource" script_class="EnemyData" format=3]
 
-[ext_resource type="Resource" path="res://data/cards/knot.tres" id="knot"]
-[ext_resource type="Resource" path="res://data/cards/wick.tres" id="wick"]
-[ext_resource type="Resource" path="res://data/cards/slump.tres" id="slump"]
-[ext_resource type="Resource" path="res://data/cards/maw.tres" id="maw"]
-[ext_resource type="Resource" path="res://data/cards/gnash.tres" id="gnash"]
-[ext_resource type="Resource" path="res://data/cards/porao.tres" id="porao"]
-[ext_resource type="Resource" path="res://data/cards/jolt.tres" id="jolt"]
-[ext_resource type="Resource" path="res://data/cards/tether.tres" id="tether"]
-[ext_resource type="Resource" path="res://data/cards/loom.tres" id="loom"]
-[ext_resource type="Resource" path="res://data/cards/gloom.tres" id="gloom"]
-[ext_resource type="Resource" path="res://data/cards/thorn.tres" id="thorn"]
-[ext_resource type="Resource" path="res://data/cards/bellow.tres" id="bellow"]
-[ext_resource type="Resource" path="res://data/cards/spite.tres" id="spite"]
+[ext_resource type="Resource" path="res://data/cards/cova.tres" id="cova"]
+[ext_resource type="Resource" path="res://data/cards/raiz.tres" id="raiz"]
+[ext_resource type="Resource" path="res://data/cards/lapide.tres" id="lapide"]
+[ext_resource type="Resource" path="res://data/cards/pa.tres" id="pa"]
+[ext_resource type="Resource" path="res://data/cards/muralha.tres" id="muralha"]
+[ext_resource type="Resource" path="res://data/cards/coveiro.tres" id="coveiro"]
 [ext_resource type="Resource" path="res://data/cards/husk.tres" id="husk"]
-[ext_resource type="Resource" path="res://data/cards/pregos.tres" id="pregos"]
 [ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/hands/desenterrado.tres" id="hand"]
 [ext_resource type="Texture2D" path="res://art/fundo/rivais/excavated_soil_wall.jpg" id="bg0"]
@@ -30,7 +22,7 @@ backgrounds = [ExtResource("bg0"), ExtResource("bg2")]
 table_shadow = Color(0.035, 0.09, 0.1, 1)
 table_mid = Color(0.17, 0.39, 0.41, 1)
 table_high = Color(0.68, 0.75, 0.62, 1)
-cards = [ExtResource("knot"), ExtResource("knot"), ExtResource("wick"), ExtResource("husk"), ExtResource("slump"), ExtResource("husk"), ExtResource("gnash"), ExtResource("porao"), ExtResource("jolt"), ExtResource("tether"), ExtResource("loom"), ExtResource("gloom"), ExtResource("thorn"), ExtResource("pregos"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
+cards = [ExtResource("cova"), ExtResource("raiz"), ExtResource("raiz"), ExtResource("raiz"), ExtResource("lapide"), ExtResource("pa"), ExtResource("pa"), ExtResource("muralha"), ExtResource("muralha"), ExtResource("coveiro"), ExtResource("coveiro"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
 hand = ExtResource("hand")
 music = "res://audio/musica_desenterrado.ogg"
 voice = 5

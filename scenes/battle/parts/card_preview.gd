@@ -6,6 +6,7 @@ extends RefCounted
 
 const TIP_DELAY := 0.35 # tempo parado sobre a carta até o bilhete aparecer
 var _doomed: CardSprite # a carta rival que cairia com a jogada em vista
+var _past := {} # a jogada do histórico que está no bilhete, ou {}
 
 var b: BattleScene
 
@@ -53,6 +54,25 @@ func _show_preview(at: Vector2) -> void:
 			b._preview.visible = true
 
 
+# Uma jogada do histórico sob o mouse: a carta na lupa e, embaixo, quem a jogou e o que houve.
+func _show_past(entry: Dictionary) -> void:
+	if entry.is_empty():
+		if not _past.is_empty():
+			b._tip.visible = false
+		_past = {}
+		return
+	var plain := ShaderMaterial.new()
+	plain.shader = CardSprite.SHADER
+	plain.set_shader_parameter("card_size", b._preview.size)
+	b._preview.texture = entry["face"]
+	b._preview.material = plain
+	b._preview.visible = true
+	if not is_same(_past, entry):
+		b._tip.present(entry["title"], entry["lines"])
+		b._tip.position = Vector2(950, 428)
+	_past = entry
+
+
 # Enquanto a carta é arrastada sobre uma gaveta livre, conta o que vai acontecer ali.
 func _update_forecast(at: Vector2) -> void:
 	_clear_forecast()
@@ -61,13 +81,13 @@ func _update_forecast(at: Vector2) -> void:
 	var lane := b._target_at(at)
 	if lane == b.TERRAIN_TARGET and b._is_allowed(index, lane) and b.battle.can_play_terrain(player, index):
 		_present_forecast("Se preparar o terreno", PlayForecast.of_terrain(b.battle, b.battle.hands[player][index])["lines"])
-		b._forecast.position = Vector2(1000, 250)
+		b._forecast.position = Vector2(950, 250)
 		return
 	if lane < 0 or lane >= Board.LANES or not b._is_allowed(index, lane) or not b.battle.can_play(player, index, lane):
 		return
 	var outcome := PlayForecast.of_summon(b.battle, b.battle.hands[player][index], lane)
 	_present_forecast("Se jogar aberta", outcome["lines"])
-	b._forecast.position = Vector2(1000, 250)
+	b._forecast.position = Vector2(950, 250)
 	if outcome["kills"]:
 		_doom(lane)
 
@@ -115,9 +135,12 @@ func _show_tip() -> void:
 		return
 	var data: CardData = b._tip_card.get_meta("card")
 	var lines: Array = []
-	for effect in data.effects:
-		lines.append([effect.explain(), UiStyle.INK])
-	if data.is_gap and not String(data.id).ends_with("_ouro"):
+	if b._tip_card.has_meta("gilded"): # a face é a de antes, mas a habilidade não vale mais
+		lines.append([EffectGilded.new().explain(), UiStyle.INK])
+	else:
+		for effect in data.effects:
+			lines.append([effect.explain(), UiStyle.INK])
+	if data.is_gap:
 		lines.append(["Um buraco na memória. Não ataca: serve de escudo ou para arquivar e ganhar foco.", UiStyle.INK])
 	if b._tip_card.has_meta("front"):
 		lines.append(["Virada: o rival não sabe o que é. As habilidades disparam quando ela virar.", UiStyle.INK])
@@ -130,4 +153,4 @@ func _show_tip() -> void:
 		var middle := b._tip_card.position.x + b.FACE_SIZE.x / 2
 		b._tip.position = Vector2(clampf(middle - b._tip.size.x / 2, 10.0, 1270.0 - b._tip.size.x), 482.0 - b._tip.size.y)
 	else:
-		b._tip.position = Vector2(1020, 428) # embaixo da carta ampliada
+		b._tip.position = Vector2(950, 428) # embaixo da carta ampliada

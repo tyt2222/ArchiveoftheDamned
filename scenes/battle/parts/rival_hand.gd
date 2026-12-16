@@ -65,62 +65,74 @@ func _enemy_reach(before: Array) -> void:
 		await b.get_tree().create_timer(CardSprite.TURN_TIME, false).timeout
 		await b.effect_player._play_effects([], Vector2i(side, lane))
 		await b._hand_pause(0.2)
+	# Depois o que ele jogou, na ordem em que jogou.
+	var placed: Array = []
+	for move: Dictionary in b.battle.ai_memory.get("moves", []):
+		match move["kind"]:
+			&"place":
+				for lane in Board.LANES:
+					if after[lane] != null and after[lane][0] == move["creature"] and not placed.has(lane):
+						placed.append(lane)
+						await _hand_summons(lane)
+			&"cast":
+				await _hand_casts(move)
+			&"arm":
+				await _hand_places(Vector2(b.PILE_X, b.PILE_Y[side]) + b.ARM_AT)
+				b._show_armed()
+				b._remember(side, null, "armou", [], true)
+				await b._hand_pause(1.1 + b._enemy_hand.profile.linger)
+			&"terrain":
+				await _hand_lays_terrain()
+	# E quem chegou à mesa por outro caminho.
 	for lane in Board.LANES:
-		if after[lane] == null or (before[lane] != null and after[lane][0] == before[lane][0]):
-			continue
-		await _hand_places(b._lane_center(side, lane))
-		var placed := b._redraw_card(side, lane)
-		placed.flip_in()
-		_settle_card(placed)
-		if not b._effects.is_empty():
-			await b.get_tree().create_timer(0.35, false).timeout
-			await b.effect_player._play_effects([], Vector2i(side, lane))
-		await b._hand_pause(0.3 + b._enemy_hand.profile.linger)
-	for spell: CardData in b.battle.ai_memory.get("casts", []):
-		await _hand_casts(spell)
-	if b.battle.ai_memory.get("armed", false):
-		await _hand_places(Vector2(b.PILE_X, b.PILE_Y[side]) + b.ARM_AT)
-		b._show_armed()
-		await b._hand_pause(1.1 + b._enemy_hand.profile.linger)
-	if b.battle.terrain != null and b.battle.terrain != b._shown_terrain:
-		await _hand_places(b.TERRAIN_POS)
-		b._shown_terrain = b.battle.terrain
-		b._make_card(b._table_cards, b.battle.terrain, b.TERRAIN_POS, -1, b.TERRAIN_TILT).flip_in()
-		b.terrain_view._show_terrain_mood()
-		# As cartas que já estavam na mesa passam a mostrar o ataque com o terreno novo.
-		for spot: Vector2i in b._table_nodes.keys():
-			if b.battle.board.get_creature(spot.x, spot.y) != null:
-				b._redraw_card(spot.x, spot.y)
-		await b._hand_pause(0.3 + b._enemy_hand.profile.linger)
+		if after[lane] != null and not placed.has(lane) and (before[lane] == null or after[lane][0] != before[lane][0]):
+			await _hand_summons(lane)
+	await _hand_lays_terrain()
 	await b.effect_player._play_effects()
 	b._enemy_target = b.ENEMY_REST
 	await b._enemy_draw() # habilidades que compram cartas
 
 
-# A magia do rival: a mão a baixa no meio da mesa, ela se mostra e se gasta. As cartas que ela compra chegam depois.
-func _hand_casts(spell: CardData) -> void:
-	var middle := Vector2(640, 300)
-	await _hand_places(middle)
-	var shown := b._make_card(b, spell, middle - b.FACE_SIZE / 2, -1, 0.0, b.CARD_SCALE * 1.5)
-	shown.z_index = 3
-	shown.lift = 0.6
-	b.effect_player._float_text(middle + Vector2(0, -150), Idioma.t(spell.title) + "!", Color("ffd35a"))
-	# O que a magia faz fica escrito embaixo da carta enquanto ela está à vista, para dar tempo de ler.
-	var note := b._add_label(b, Vector2(middle.x - 260, middle.y + b.FACE_SIZE.y * b.CARD_SCALE * 0.75 + 8), 520)
-	note.text = spell.effects_text().replace("\n", " · ")
-	note.add_theme_font_override("font", UiStyle.title_font(0.5))
-	note.add_theme_font_size_override("font_size", 26)
-	note.add_theme_color_override("font_color", Color("f3e3bd"))
-	note.add_theme_color_override("font_outline_color", Color.BLACK)
-	note.add_theme_constant_override("outline_size", 8)
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	note.z_index = 3
-	await b._hand_pause(2.2)
-	note.queue_free()
-	b._sfx.play(&"queimar")
-	shown.burn_away(0.9)
-	Embers.burst(b, middle, b.FACE_SIZE * b.CARD_SCALE * 1.5, 0.0)
-	await b._hand_pause(0.8)
+func _hand_summons(lane: int) -> void:
+	var side := BattleManager.ENEMY
+	await _hand_places(b._lane_center(side, lane))
+	var card := b._redraw_card(side, lane)
+	card.flip_in()
+	_settle_card(card)
+	var creature := b.battle.board.get_creature(side, lane)
+	b._remember(side, creature.data, "baixou virada" if creature.face_down else "baixou", [], creature.face_down)
+	if not b._effects.is_empty():
+		await b.get_tree().create_timer(0.35, false).timeout
+		await b.effect_player._play_effects([], Vector2i(side, lane))
+	await b._hand_pause(0.5 + b._enemy_hand.profile.linger)
+
+
+func _hand_lays_terrain() -> void:
+	if b.battle.terrain == null or b.battle.terrain == b._shown_terrain:
+		return
+	await _hand_places(b.TERRAIN_POS)
+	b._shown_terrain = b.battle.terrain
+	b._make_card(b._table_cards, b.battle.terrain, b.TERRAIN_POS, -1, b.TERRAIN_TILT).flip_in()
+	b.terrain_view._show_terrain_mood()
+	b._remember(BattleManager.ENEMY, b.battle.terrain, "preparou o terreno")
+	# As cartas que já estavam na mesa passam a mostrar o ataque com o terreno novo, menos as que um efeito ainda vai mudar.
+	for spot: Vector2i in b._table_nodes.keys():
+		if b.battle.board.get_creature(spot.x, spot.y) != null and not b._effects.any(func(event: Dictionary) -> bool: return event["to"] == spot):
+			b._redraw_card(spot.x, spot.y)
+	await b._hand_pause(0.5 + b._enemy_hand.profile.linger)
+
+
+# A magia do rival: a mão a baixa no centro, e daí em diante é igual à sua. As cartas que ela compra vêm com ela em cena.
+func _hand_casts(move: Dictionary) -> void:
+	var side := BattleManager.ENEMY
+	var spell: CardData = move["card"]
+	await _hand_places(SpellShow.MIDDLE)
+	b._enemy_target = b.ENEMY_REST
+	var show := await b.effect_player._present(spell, side, "usou", SpellShow.MIDDLE, 0.0, b.CARD_SCALE, SpellShow.SPELL_TIME)
+	b._remember(side, spell, "usou", b.effect_player._outcome(move["cast"], move["drawn"]))
+	await b.effect_player._play_effects([], Vector2i(-1, -1), move["cast"])
+	await b._enemy_draw(move["drawn"])
+	await show.close()
 
 
 # A mão busca uma carta no topo da tela e baixa em `center`, cada rival do seu jeito.

@@ -232,7 +232,7 @@ func _draw_attack() -> void:
 		return
 	for i in 5:
 		draw_circle(Vector2(48, 370), 30.0 - i * 4.0, Color(0.45, 0.95, 0.25, 0.14))
-	var text := str(card.atk + atk_bonus)
+	var text := str(card.atk + atk_bonus - card.fed)
 	draw_string_outline(_typed, Vector2(24, 387), text, HORIZONTAL_ALIGNMENT_CENTER, 52, 52, 10, Color("e9ffd0"))
 	_write(_typed, text, Vector2(24, 387), 52, 52, BUFF)
 

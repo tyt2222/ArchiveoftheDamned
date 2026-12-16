@@ -29,6 +29,7 @@ var _next := {}
 func _ready() -> void:
 	tail_left = true
 	_label.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+	_label.clip_text = true # o texto ainda sem quebras não alarga a caixa: quem manda na largura é o balão
 
 
 # A fala quebra em até três linhas; o balão cresce para baixo conforme precisa.

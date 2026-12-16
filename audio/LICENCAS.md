@@ -26,4 +26,7 @@ Os sons de água e fogo (agua, fogo, labareda, ambiente_agua, ambiente_fogo) for
 `derrota` continua gerados por código (ver `scripts/audio/sfx.gd`).
 
 Os efeitos com pico acima de -1 dBFS (golpes, ataques, tiros, carimbos e outros) passaram por um limitador e ganharam entrada e saída suaves de poucos milissegundos, para não estourarem nem estalarem ao tocar juntos.
-- Trilhas dos rivais (musica_menino, musica_gatuno, musica_faminto, musica_desenterrado, musica_nobre, musica_mercenaria): feitas para o jogo com `tools/gerar_musicas.py`
+- Trilha da Mercenária (musica_mercenaria): sintetizada para o jogo com `tools/gerar_musicas.py`
+- Trilhas do menu, do tutorial e dos outros rivais (musica_menu, musica_quill, musica_estranho, musica_menino, musica_gatuno, musica_faminto, musica_desenterrado, musica_nobre, musica_marionetista e as camadas `_tensao`): compostas para o jogo com `tools/gerar_musicas.py`, tocadas com notas gravadas destas bibliotecas, todas CC0:
+  - Versilian Community Sample Library (VCSL): cravo, harpa, marimba, glockenspiel, sinos tubulares, bumbo, tambor, prato e blocos de madeira — https://github.com/sgossner/VCSL
+  - Versilian Studios, "VS Chamber Orchestra: Community Edition" (VSCO 2 CE): piano, violino, violinos, violas, violoncelos, contrabaixo, flauta, clarinete, fagote, trompa, trombone e tuba — https://github.com/sgossner/VSCO-2-CE

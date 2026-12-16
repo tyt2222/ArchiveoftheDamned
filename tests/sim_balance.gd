@@ -7,7 +7,7 @@ const GAMES := 600
 const TURN_LIMIT := 200
 const Run := preload("res://scripts/run/run_state.gd")
 # [rival, lembranças que o jogador já recuperou quando o enfrenta, meta de vitória]
-const STAGES := [["menino", 0, 80], ["gatuno", 1, 70], ["faminto", 2, 60], ["desenterrado", 3, 55], ["nobre", 4, 45], ["mercenaria", 3, 50]]
+const STAGES := [["menino", 0, 80], ["gatuno", 1, 70], ["faminto", 2, 60], ["desenterrado", 3, 55], ["nobre", 4, 45], ["mercenaria", 3, 50], ["marionetista", 3, 50]]
 
 
 func _init() -> void:

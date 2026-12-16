@@ -3,7 +3,7 @@ extends Effect
 
 
 func on_cast(battle: BattleManager, side: int) -> void:
-	battle.draw_cards(side, amount)
+	battle.draw_cards(side, amount, true)
 
 
 func describe() -> String:

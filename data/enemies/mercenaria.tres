@@ -1,12 +1,11 @@
 [gd_resource type="Resource" script_class="EnemyData" format=3]
 
-[ext_resource type="Resource" path="res://data/cards/fang.tres" id="fang"]
-[ext_resource type="Resource" path="res://data/cards/jolt.tres" id="jolt"]
-[ext_resource type="Resource" path="res://data/cards/gnash.tres" id="gnash"]
-[ext_resource type="Resource" path="res://data/cards/spite.tres" id="spite"]
-[ext_resource type="Resource" path="res://data/cards/knot.tres" id="knot"]
-[ext_resource type="Resource" path="res://data/cards/moth.tres" id="moth"]
-[ext_resource type="Resource" path="res://data/cards/chime.tres" id="chime"]
+[ext_resource type="Resource" path="res://data/cards/contrato.tres" id="contrato"]
+[ext_resource type="Resource" path="res://data/cards/municao.tres" id="municao"]
+[ext_resource type="Resource" path="res://data/cards/canocurto.tres" id="canocurto"]
+[ext_resource type="Resource" path="res://data/cards/gatilho.tres" id="gatilho"]
+[ext_resource type="Resource" path="res://data/cards/atirador.tres" id="atirador"]
+[ext_resource type="Resource" path="res://data/cards/escudo.tres" id="escudo"]
 [ext_resource type="Resource" path="res://data/cards/husk.tres" id="husk"]
 [ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/hands/mercenaria.tres" id="hand"]
@@ -22,7 +21,7 @@ backgrounds = [ExtResource("bg2")]
 table_shadow = Color(0.07, 0.02, 0.02, 1)
 table_mid = Color(0.32, 0.07, 0.07, 1)
 table_high = Color(0.72, 0.38, 0.3, 1)
-cards = [ExtResource("fang"), ExtResource("fang"), ExtResource("jolt"), ExtResource("jolt"), ExtResource("gnash"), ExtResource("spite"), ExtResource("knot"), ExtResource("moth"), ExtResource("chime"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
+cards = [ExtResource("contrato"), ExtResource("municao"), ExtResource("canocurto"), ExtResource("canocurto"), ExtResource("gatilho"), ExtResource("atirador"), ExtResource("atirador"), ExtResource("escudo"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
 hand = ExtResource("hand")
 music = "res://audio/musica_mercenaria.ogg"
 voice = 4

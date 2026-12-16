@@ -350,6 +350,11 @@ func _build_pages() -> void:
 		_sfx.play(&"carimbo"))
 	_add_row(access, "Alto contraste", contrast)
 	_add_note(access, "O texto maior vale para as cartas e os avisos.")
+	var hints := _add_button(access, "Rever dicas", UiStyle.PAPER, FirstTime.forget)
+	hints.pressed.connect(func() -> void:
+		hints.disabled = true # apaga um instante, para mostrar que valeu
+		await get_tree().create_timer(1.5).timeout
+		hints.disabled = false)
 	_add_button(access, "Voltar", Color("c08a3c"), _back_from_page)
 
 	var controls := _new_page("controles", "Controles")

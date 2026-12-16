@@ -35,6 +35,10 @@ const NAIL := preload("res://scenes/hand/shaders/hand_nail.gdshader")
 const GOLD := preload("res://scenes/hand/shaders/hand_gold.gdshader")
 const OUTLINE := preload("res://scenes/hand/shaders/hand_outline.gdshader")
 const OUTLINE_PIXELS := 1.4 # espessura do contorno na tela do jogo (1280 x 720)
+const OUTLINE_3D := preload("res://scenes/hand/shaders/hand_outline_3d.gdshader")
+const SHADOW_3D := preload("res://scenes/hand/shaders/hand_shadow_3d.gdshader")
+const STAGE_TILT := 0.45 # na mesa 3D o braço sobe, longe dos dedos, em radianos
+const STAGE_LAMP_HEIGHT := 0.5
 
 var _skeleton: Skeleton3D
 var _view: SubViewport
@@ -48,6 +52,12 @@ var _outline := ShaderMaterial.new()
 var _units := 1.0 # pixels de arte por unidade do modelo, no plano da ponta
 var _axis := Vector3.DOWN # direção do antebraço aos dedos, no espaço do modelo
 var _fan: Array = [0.0, 0.0, 0.0, 0.0, 0.0] # quanto cada dedo se abre em relação ao dedo médio, em radianos
+var _stage: TableStage # a mesa 3D do duelo: a mão vive no mundo dela, não numa imagem
+var _anchor: Node3D # onde a ponta do dedo médio está na mesa 3D
+var _tilt := TILT
+var _stage_omnis: Array = []
+var _model_size := 1.0
+var _outline_mat := ShaderMaterial.new()
 
 
 func _ready() -> void:
@@ -78,6 +88,9 @@ func _ready() -> void:
 	_view.own_world_3d = true
 	_view.msaa_3d = Viewport.MSAA_2X
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_setup_stage()
+	if _stage != null:
+		_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(_view)
 	_camera = Camera3D.new()
 	_camera.fov = rad_to_deg(2.0 * atan(WORLD_HEIGHT * 0.5 / DISTANCE))
@@ -116,7 +129,7 @@ func _ready() -> void:
 
 	var model: Node3D = profile.model.instantiate()
 	_pivot.add_child(model)
-	_view.add_child(_pivot)
+	(_anchor if _stage != null else _view).add_child(_pivot)
 	_skeleton = model.find_children("*", "Skeleton3D", true, false)[0]
 	for name in NAMES:
 		var ids: Array = []
@@ -126,12 +139,14 @@ func _ready() -> void:
 				ids.append(id)
 		_bone_ids.append(ids)
 	_place_model(model)
+	if _stage != null:
+		_dress_stage(model)
 	_measure_fan()
 	dress_gems(model)
 	_tint_skin(model)
 	_attach_accessories()
 
-	for pass_index in 2:
+	for pass_index in (0 if _stage != null else 2):
 		var picture := Sprite2D.new()
 		picture.texture = _view.get_texture()
 		picture.centered = false
@@ -144,6 +159,86 @@ func _ready() -> void:
 			picture.material = _outline
 		_body.add_child(picture)
 	_last_position = position
+	if profile.strings:
+		_attach_strings()
+
+
+# Na mesa 3D (TableStage com câmera sentada) o modelo da mão fica no mundo dela, com altura, luz e sombra de verdade.
+func _setup_stage() -> void:
+	var parent := get_viewport().get_parent() if get_viewport() != null else null
+	if not (parent is TableStage and TableStage.SEATED):
+		return
+	_stage = parent
+	_tilt = STAGE_TILT
+	_anchor = Node3D.new()
+	_stage.add_child(_anchor)
+	for i in MAX_LAMPS:
+		var omni := OmniLight3D.new()
+		omni.light_energy = 0.0
+		_stage.add_child(omni)
+		_stage_omnis.append(omni)
+
+
+# Pixels da mesa por unidade do modelo, quando a mão vive na mesa 3D (0 fora dela).
+func stage_unit() -> float:
+	return _units * absf(global_transform.get_scale().x) if _stage != null else 0.0
+
+
+# O contorno e a sombra entram como camadas extras de cada malha do modelo.
+func _dress_stage(model: Node3D) -> void:
+	_pivot.position.x = 0.0
+	_pivot.position.y = 0.0
+	_model_size = model.transform.basis.get_scale().x
+	_outline_mat.shader = OUTLINE_3D
+	var shadow := ShaderMaterial.new()
+	shadow.shader = SHADOW_3D
+	_outline_mat.next_pass = shadow
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		(node as MeshInstance3D).material_overlay = _outline_mat
+		(node as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+# Cada quadro: a âncora vai para onde a mão está na mesa (a posição, o giro e o tamanho da mão 2D) e o contorno acompanha a escala.
+func _sync_stage() -> void:
+	var per_unit := _units * absf(global_transform.get_scale().x) # pixels da mesa por unidade do modelo
+	var to_world := Basis(Vector3.RIGHT, Vector3(0.0, 0.0, -1.0), Vector3.UP) # imagem de cima -> mundo da mesa
+	var spin := Basis(Vector3.UP, -global_rotation)
+	_anchor.global_transform = Transform3D(spin * to_world * Basis.from_scale(Vector3.ONE * per_unit),
+			Vector3(global_position.x - 640.0, 0.0, global_position.y - 360.0))
+	_anchor.visible = is_visible_in_tree()
+	_outline_mat.set_shader_parameter("width", OUTLINE_PIXELS / maxf(per_unit * _model_size, 0.001))
+
+
+# As luzes do duelo (em pixels da mesa) viram luzes 3D acima do tampo.
+func _light_stage() -> void:
+	var per_unit := _units * absf(global_transform.get_scale().x)
+	var scored: Array = []
+	for lamp in _lamps:
+		var local: Vector2 = global_transform.affine_inverse() * (lamp["at"] as Vector2)
+		var reach: float = lamp["radius"] * absf(scale.x)
+		scored.append([lamp.get("strength", 1.0) / (1.0 + local.length() * absf(scale.x) / maxf(reach, 1.0)), lamp])
+	scored.sort_custom(func(a, b): return a[0] > b[0])
+	for i in MAX_LAMPS:
+		var omni: OmniLight3D = _stage_omnis[i]
+		if i >= scored.size() or not is_visible_in_tree():
+			omni.light_energy = 0.0
+			continue
+		var at: Vector2 = scored[i][1]["at"]
+		omni.position = Vector3(at.x - 640.0, STAGE_LAMP_HEIGHT * per_unit, at.y - 360.0)
+		omni.omni_range = 4.0 * per_unit
+		omni.light_color = scored[i][1].get("tint", WARM)
+		omni.light_energy = scored[i][0] * 1.6
+
+
+# Fios de marionete (HandProfile.strings): objetos 3D presos aos pontos marcados em tools/maos/editor_fios.gd, que ficam em
+# fios.json ao lado das juntas. Sobem até fora do quadro.
+func _attach_strings() -> void:
+	var path: String = profile.joints_3d.resource_path.get_base_dir().path_join("fios.json")
+	if not FileAccess.file_exists(path):
+		return
+	var strings := HandStrings3D.new()
+	strings.setup(self, _skeleton, JSON.parse_string(FileAccess.get_file_as_string(path)).get("pontos", []))
+	(_anchor if _stage != null else _view).add_child(strings)
 
 
 # Anéis (HandProfile.accessories: {"name": "anel_ouro", "finger": &"anelar"}). A posição de cada um em cada dedo vem do
@@ -243,7 +338,7 @@ func _place_model(model: Node3D) -> void:
 	var anchor := tip.lerp(_joint(data["pulso"]), 0.5)
 	var base_size := size / profile.model_scale
 	model.transform = Transform3D(orient.scaled(Vector3.ONE * size), orient * ((anchor - tip) * base_size - anchor * size))
-	_pivot.rotation.x = TILT
+	_pivot.rotation.x = _tilt
 	# A ponta do indicador estendido, para o resto do jogo saber onde está o cano.
 	var reach := orient * (_joint(data["indicador"][3]) - tip) * size
 	profile.point_tip = TIP + Vector2(reach.x, -reach.y) * _units
@@ -268,6 +363,9 @@ func _joint(values: Array) -> Vector3:
 
 
 func _exit_tree() -> void:
+	for node in [_anchor] + _stage_omnis:
+		if is_instance_valid(node):
+			node.queue_free()
 	for node in _dummies:
 		if is_instance_valid(node):
 			node.free()
@@ -305,8 +403,10 @@ func _process(delta: float) -> void:
 	# A mão sobe de verdade (fica maior e mais plana) e o tapa a derruba na mesa.
 	var lift := maxf(height - 1.0, 0.0) + _hop
 	_pivot.position.z = lift * 0.12 - hit * 0.06
-	_pivot.rotation.x = TILT * (1.0 - clampf(lift * 0.25, 0.0, 0.5)) * (1.0 - hit * 0.7) * clampf(height, 0.0, 1.0)
+	_pivot.rotation.x = _tilt * (1.0 - clampf(lift * 0.25, 0.0, 0.5)) * (1.0 - hit * 0.7) * clampf(height, 0.0, 1.0)
 	_light_hand()
+	if _stage != null:
+		_sync_stage()
 	_outline.set_shader_parameter("width", OUTLINE_PIXELS / (RENDER_SCALE * absf(global_transform.get_scale().x)))
 
 
@@ -322,6 +422,9 @@ func _bend_finger(f: int, amount: float, sideways: float) -> void:
 
 # Cada luz do duelo vira uma luz 3D acima da mão, na mesma direção em que está na tela.
 func _light_hand() -> void:
+	if _stage != null:
+		_light_stage()
+		return
 	var to_hand := global_transform.affine_inverse()
 	var scored: Array = []
 	for lamp in _lamps:

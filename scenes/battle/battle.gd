@@ -39,7 +39,7 @@ const FAN_TURN := 0.075
 const DISCARD_TARGET := Board.LANES
 const TERRAIN_TARGET := Board.LANES + 1
 const ARM_TARGET := Board.LANES + 2 # a armadilha vai para trás do seu monte
-const CAST_TARGET := Board.LANES + 3 # a magia se usa soltando sobre a mesa
+const CAST_TARGET := Board.LANES + 3 # a magia se usa soltando no mesmo lugar da armadilha
 const ARM_AT := Vector2(46, 14) # onde a carta armada fica, em relação ao monte
 const ARM_TILT := [-0.2, 0.22]
 const TERRAIN_POS := Vector2(902.0, 298.0) # à direita, no meio das duas fileiras
@@ -78,6 +78,7 @@ var _focusing := {} # gaveta -> quando a carta dali começou a entrar em foco
 var _danger := DangerPulse.new()
 var _slots: Array = []
 var _table_cards: Control
+var card_strings: CardStrings
 var _armed_cards: Array = [null, null] # a carta virada de cada armadilha, atrás do monte
 var _table_nodes := {}
 var _shown_terrain: CardData # o terreno que está desenhado na mesa
@@ -89,6 +90,8 @@ var _cellar: Cellar
 var _treasury: Treasury
 var _other_hand: HandRig # só aparece para oferecer as gemas
 var _shelved: Array = [] # as pedras que o jogador já tem, na mesa
+var _held_mills: Array = [] # [lado, cartas] apagadas num ataque que ainda não acertou na tela
+var _holding_mills := false
 var _effects: Array = [] # habilidades que agiram e ainda não foram animadas
 var _stealing := false # a mão está furtando: o clique nela é um tapa
 var _slapped := false
@@ -104,6 +107,11 @@ var _tip := HintNote.new() # o que a carta sob o mouse faz
 var _tip_card: CardSprite
 var _tip_wait := 0.0
 var _aiming := -1 # gaveta da carta que está escolhendo alvo
+var _offering: Array = [] # gavetas entre as quais se escolhe o sacrifício do Banquete (vazio = não está escolhendo)
+signal _offered(lane: int)
+var _show: SpellShow # a magia ou a armadilha em cena
+var _history := PlayHistory.new()
+var _first_time := FirstTime.new()
 var _arrow := AttackArrow.new()
 var _pressed_lane := -1 # carta da mesa com o botão ainda apertado
 var _pressed_at := Vector2.ZERO
@@ -148,6 +156,8 @@ func _ready() -> void:
 		_evolved.append(Vector2i(side, lane))
 		if side == BattleManager.PLAYER:
 			_react(&"nitida")
+			if _teaches():
+				_first_time.tell(&"evolucao")
 		_sfx.play(&"nitida", 0.0))
 	battle.manual_side = BattleManager.PLAYER
 	battle.revived.connect(_on_revived)
@@ -161,6 +171,7 @@ func _ready() -> void:
 	battle.acted.connect(func(event: Dictionary) -> void:
 		_vault_pending = _vault_pending or event["kind"] == &"cofre"
 		_effects.append(event))
+	_move_ui_to_screen()
 	_setup_battle()
 	rival_name._show_rule()
 	if RunState.quill:
@@ -185,7 +196,34 @@ func _place_quill(at: Vector2, turn: float) -> void:
 
 
 # As memórias apagadas saem do monte, a tinta se desfaz até sobrar papel em branco, e o papel queima.
+# Quando quem apaga é uma habilidade ou um golpe, elas esperam o efeito chegar ao monte.
 func _on_milled(side: int, cards: Array) -> void:
+	var cause: Dictionary = {} if _effects.is_empty() else _effects[-1]
+	if (cause.get("kind") == &"susto" or cause.get("kind") == &"garoa") and cause["to"].x == side and not cause.has("burned"):
+		cause["burned"] = cards
+	elif _holding_mills:
+		_held_mills.append([side, cards])
+	else:
+		_show_milled(side, cards)
+
+
+func _release_mills() -> void:
+	_holding_mills = false
+	for mill: Array in _held_mills:
+		_show_milled(mill[0], mill[1])
+	_held_mills.clear()
+
+
+# Quantas cartas o monte mostra: as que um efeito ainda vai apagar continuam lá.
+func _pile_left(side: int) -> int:
+	var left: int = battle.decks[side].size() + (_held_draws if side == BattleManager.ENEMY else 0)
+	for event: Dictionary in _effects:
+		if event.has("burned") and event["to"].x == side:
+			left += event["burned"].size()
+	return left
+
+
+func _show_milled(side: int, cards: Array) -> void:
 	var pile: DeckPile = _pile_counts[side]
 	for i in mini(cards.size(), MILL_SHOWN):
 		get_tree().create_timer(i * 0.32, false).timeout.connect(_forget_card.bind(pile, cards[i]))
@@ -255,6 +293,25 @@ func _is_allowed(_hand_index: int, _target: int) -> bool:
 
 
 func _can_end_turn() -> bool:
+	return true
+
+
+# Onde está a vida de cada lado: é para lá que vão os golpes diretos.
+func _life_spot(side: int) -> Vector2:
+	return Vector2(PILE_X, PILE_Y[side])
+
+
+# O ponto está sobre a vida do rival?
+func _life_under(at: Vector2) -> bool:
+	return _contains(_pile_counts[BattleManager.ENEMY], at)
+
+
+func _life_text(amount: int) -> String:
+	return Idioma.t("-%d memória(s)") % amount
+
+
+# Os avisos da primeira vez aparecem neste duelo?
+func _teaches() -> bool:
 	return true
 
 
@@ -345,11 +402,8 @@ func _build_table() -> void:
 	var arm_slot := _add_slot(Vector2(PILE_X, PILE_Y[BattleManager.PLAYER]) + ARM_AT, "Armar", ARM_TILT[BattleManager.PLAYER])
 	arm_slot.visible = false # só aparece quando se arrasta uma armadilha
 	_slots.append(arm_slot)
-	var cast_slot := _add_slot(Vector2(642, 300), "Solte para usar", 0.0)
-	cast_slot.size = Vector2(520, 330)
-	cast_slot.position = Vector2(642, 300) - cast_slot.size / 2
-	cast_slot.pivot_offset = cast_slot.size / 2
-	cast_slot.visible = false # idem, para uma magia
+	var cast_slot := _add_slot(Vector2(PILE_X, PILE_Y[BattleManager.PLAYER]) + ARM_AT, "Usar", ARM_TILT[BattleManager.PLAYER])
+	cast_slot.visible = false # no mesmo lugar da armadilha, só aparece quando se arrasta uma magia
 	_slots.append(cast_slot)
 	add_child(_light) # a mesa fica na penumbra; as cartas e as mãos ficam por cima
 	Mood.light(_light, &"duelo")
@@ -366,6 +420,8 @@ func _build_table() -> void:
 	_enemy_hand.z_index = 1 # junto com a carta carregada, acima das placas
 	add_child(_enemy_hand)
 	_hand = _add_layer()
+	card_strings = CardStrings.new(self)
+	add_child(card_strings) # por cima das cartas; a mão do rival fica acima dele
 
 
 func _process(delta: float) -> void:
@@ -498,7 +554,7 @@ func _build_hud() -> void:
 	_preview = TextureRect.new()
 	_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_preview.position = Vector2(1056, 130)
+	_preview.position = Vector2(978, 130)
 	_preview.z_index = 6 # por cima dos botões
 	_preview.size = FACE_SIZE * 0.68
 	_preview.visible = false
@@ -520,17 +576,23 @@ func _build_hud() -> void:
 	add_child(_arrow)
 	add_child(_forecast)
 	add_child(_tip)
+	_history.position = Vector2(1211, 126) # rente à borda; a carta ampliada e os bilhetes abrem à esquerda dele
+	add_child(_history)
+	add_child(_first_time)
 	_enemy_info = _add_tag(Vector2(542, 14), Vector2(200, 42), 18)
 	var held := HandCount.new(func() -> int: return _rival_hand)
 	held.position = Vector2(212, 4)
 	_enemy_info.add_child(held)
 	_rule_info = _add_tag(Vector2(462, 62), Vector2(360, 20), 11)
+	for tag: Control in [_enemy_info, _rule_info]:
+		tag.z_index = 7 # por cima dos fios do Marionetista
 
 	_voice.z_index = 6
 	add_child(_voice)
 
 	_actions = VBoxContainer.new()
 	_actions.position = Vector2(1030, 640)
+	_actions.z_index = 7
 	_actions.custom_minimum_size.x = 236
 	_actions.add_theme_constant_override("separation", 10)
 	add_child(_actions)
@@ -545,6 +607,9 @@ func _make_card(parent: Control, card: CardData, center: Vector2, hp := -1, turn
 	var foil := 0.0 if card == null or card.stage == CardData.Stage.VAGA else 0.3
 	var view := CardSprite.new(_face_of(card, hp), foil)
 	parent.add_child(view)
+	var stage := _table_stage()
+	if stage != null:
+		view.mirror_to(stage)
 	if card != null:
 		view.set_meta("card", card)
 	view.scale = Vector2.ONE * card_scale
@@ -557,9 +622,25 @@ func _make_card(parent: Control, card: CardData, center: Vector2, hp := -1, turn
 	return view
 
 
+# A mesa 3D em que o duelo está, se ele estiver numa (câmera sentada).
+func _table_stage() -> TableStage:
+	var stage := get_viewport().get_parent() as TableStage if get_viewport() != null else null
+	return stage if stage != null and TableStage.SEATED else null
+
+
+# Na mesa 3D, a interface que não é da mesa (encerrar o turno, o nome do rival, a fala, a lupa) fica na tela.
+func _move_ui_to_screen() -> void:
+	var stage := _table_stage()
+	if stage == null:
+		return
+	for node: Node in [_actions, _enemy_info, _rule_info, _voice, _preview, _danger]:
+		stage.to_screen(node)
+
+
 # A face com o ataque que a carta tem agora, contando o terreno.
 func _face_of(card: CardData, hp := -1) -> Texture2D:
-	return _faces.texture(card, hp, battle.attack_bonus(card) if battle != null else 0)
+	var fed := card.fed if card != null else 0
+	return _faces.texture(card, hp, (battle.attack_bonus(card) if battle != null else 0) + fed)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -567,6 +648,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT \
 				and make_input_local(event).position.distance_to(rival_hand._held_point()) < SLAP_RADIUS:
 			_slapped = true
+		return
+	if not _offering.is_empty():
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			_offered.emit(-1)
+		elif event is InputEventMouseButton and event.pressed:
+			var pick := _own_card_at(make_input_local(event).position)
+			_offered.emit(pick if _offering.has(pick) else -1)
+		return
+	if is_instance_valid(_show) and _show.waiting:
+		if (event is InputEventMouseButton and event.pressed) or event.is_action_pressed("ui_accept"):
+			get_viewport().set_input_as_handled()
+			_show.skip()
 		return
 	if _aiming >= 0 and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
@@ -595,6 +689,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_hovered.look = Vector2(offset.y, -offset.x) * 0.7
 			card_preview._show_preview(at)
 			card_preview._aim_tip(at)
+			card_preview._show_past(_history.entry_at(at))
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 		if event.pressed and _aiming >= 0:
 			_cancel_aim()
@@ -663,9 +758,10 @@ func _actions_for(lane: int) -> Array:
 	var player := BattleManager.PLAYER
 	var options: Array = []
 	if battle.can_flip(player, lane):
-		options.append(["virar", "Virar"])
+		options.append(["virar", "Revelar"])
 	if battle.can_change_position(player, lane):
-		options.append(["posicao", "Virar"])
+		var attacking := battle.board.get_creature(player, lane).position == Creature.Position.ATAQUE
+		options.append(["posicao", "Pôr em defesa" if attacking else "Pôr em ataque"])
 	return options.filter(func(option: Array) -> bool: return _is_action_allowed(lane, option[0]))
 
 
@@ -691,6 +787,8 @@ func _why_no_attack(lane: int) -> String:
 		return "compre primeiro"
 	if creature.face_down:
 		return "vire primeiro"
+	if creature.gilded:
+		return "ela não ataca"
 	if creature.position == Creature.Position.DEFESA:
 		return "está em defesa"
 	if creature.attacked:
@@ -754,12 +852,13 @@ func _ask_action(title: String, options: Array, at: Vector2) -> String:
 	_hover(null)
 	card_preview._aim_tip(Vector2.INF)
 	_preview.visible = false
+	var was_busy := _busy # a pergunta da armadilha vem no meio do ataque do rival
 	_busy = true
 	var note := ActionNote.new(title, options, at)
 	add_child(note)
 	var action: String = await note.chosen
 	note.queue_free()
-	_busy = false
+	_busy = was_busy
 	return action
 
 
@@ -794,7 +893,7 @@ func _aim_at(at: Vector2) -> int:
 		if not _is_attack_allowed(_aiming, target):
 			continue
 		if target == BattleManager.DIRECT:
-			if _contains(_pile_counts[BattleManager.ENEMY], at):
+			if _life_under(at):
 				return target
 		elif _contains(_lane_slots[Board.LANES + target], at) or _contains(_table_nodes[Vector2i(BattleManager.ENEMY, target)], at):
 			return target
@@ -812,7 +911,7 @@ func _update_aim(at: Vector2) -> void:
 	elif target == NO_TARGET:
 		_arrow.point(from, at, false)
 	else:
-		var goal := Vector2(PILE_X, PILE_Y[BattleManager.ENEMY]) if target == BattleManager.DIRECT else _lane_center(BattleManager.ENEMY, target)
+		var goal := _life_spot(BattleManager.ENEMY) if target == BattleManager.DIRECT else _lane_center(BattleManager.ENEMY, target)
 		_arrow.point(from, goal, true)
 	if target == NO_TARGET:
 		var direct: bool = BattleManager.DIRECT in battle.attack_targets(_aiming)
@@ -822,7 +921,7 @@ func _update_aim(at: Vector2) -> void:
 		card_preview._present_forecast("Se atacar aqui", outcome["lines"])
 		if outcome["kills"]:
 			card_preview._doom(target)
-	_forecast.position = Vector2(1000, 250)
+	_forecast.position = Vector2(950, 250)
 
 
 func _cancel_aim() -> void:
@@ -940,17 +1039,30 @@ func _drop(at: Vector2) -> void:
 		_ask_position(index, target)
 		return
 	var done := false
-	var cast_spell: CardData = null
-	var hand_before: int = battle.hands[BattleManager.PLAYER].size()
+	var played: CardData = battle.hands[BattleManager.PLAYER][index]
 	if target == ARM_TARGET and _is_allowed(index, target):
 		if battle.traps[BattleManager.PLAYER] != null:
 			effect_player._float_text(at, "já há uma armadilha armada", UiStyle.CHALK)
 		done = battle.arm(BattleManager.PLAYER, index)
 	elif target == CAST_TARGET and _is_allowed(index, target):
 		var spell: CardData = battle.hands[BattleManager.PLAYER][index]
-		done = battle.cast(BattleManager.PLAYER, index)
-		if done:
-			cast_spell = spell
+		var choice := -1
+		if spell.effects.any(func(effect: Effect) -> bool: return effect is EffectBanquet):
+			var lanes := EffectBanquet.offerings(battle, BattleManager.PLAYER)
+			if lanes.size() > 1:
+				_highlight_targets(-1)
+				_refresh()
+				choice = await _choose_offering(lanes)
+				if choice < 0:
+					_refresh()
+					return
+			elif lanes.size() == 1:
+				choice = lanes[0]
+		if battle.can_cast(BattleManager.PLAYER, index):
+			_highlight_targets(-1)
+			await effect_player._play_cast(index, choice, at)
+			progressed.emit()
+			return
 	elif target == DISCARD_TARGET and _is_allowed(index, target):
 		var card: CardData = battle.hands[BattleManager.PLAYER][index]
 		done = battle.discard(BattleManager.PLAYER, index)
@@ -967,13 +1079,39 @@ func _drop(at: Vector2) -> void:
 	_refresh()
 	if done:
 		_sfx.play(&"queimar" if target == DISCARD_TARGET else &"baixar")
-		if cast_spell != null:
-			effect_player._play_cast(cast_spell, at, hand_before)
+		if target == ARM_TARGET:
+			_remember(BattleManager.PLAYER, played, "armou")
+		elif target == TERRAIN_TARGET:
+			_remember(BattleManager.PLAYER, played, "preparou o terreno")
 		progressed.emit()
 	elif target >= 0:
 		if battle.phase == BattleManager.Phase.BATALHA:
 			effect_player._float_text(at, "a batalha já começou", UiStyle.CHALK)
 		_sfx.play(&"negado", 0.0)
+
+
+# Banquete: o jogador toca na carta sua que será sacrificada. Devolve a gaveta, ou -1 se desistir.
+func _choose_offering(lanes: Array) -> int:
+	_busy = true
+	_offering = lanes
+	var note := _add_label(self, Vector2(340, 300), 600)
+	note.text = Idioma.t("Escolha a carta que vira banquete")
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.add_theme_font_override("font", UiStyle.title_font(0.6))
+	note.add_theme_font_size_override("font_size", 34)
+	note.add_theme_color_override("font_color", Color("ff8a8f"))
+	note.add_theme_color_override("font_outline_color", Color.BLACK)
+	note.add_theme_constant_override("outline_size", 8)
+	note.z_index = 6
+	for lane in lanes:
+		var node: CardSprite = _table_nodes[Vector2i(BattleManager.PLAYER, lane)]
+		node.modulate = Color(1.5, 0.8, 0.8)
+		node.z_index = 5
+	var lane: int = await _offered
+	_offering = []
+	note.queue_free()
+	_busy = false
+	return lane
 
 
 # A carta fica sobre a gaveta enquanto se escolhe como ela entra.
@@ -992,6 +1130,8 @@ func _ask_position(index: int, lane: int) -> void:
 	var done := action != "" and battle.play_card(player, index, lane, action == "virada")
 	if done:
 		_sfx.play(&"baixar")
+		_remember(player, card, "baixou virada" if action == "virada" else "baixou")
+		_candles.set_focus(battle.essence[player]) # as velas pagam na hora, antes de a habilidade agir
 	if not _effects.is_empty():
 		# A carta aparece primeiro; só depois a habilidade dela age.
 		_busy = true
@@ -1122,6 +1262,25 @@ func _enemy_lanes() -> Array:
 	return used
 
 
+# Quem jogou, para os textos da magia e do histórico: "Você usou", "A Nobre usou".
+func _who(side: int, did: String) -> String:
+	if side == BattleManager.PLAYER:
+		return Idioma.t("Você %s" % did)
+	return Idioma.t("%s " + did) % Idioma.t(enemy.title if RunState.knows(enemy) else "O rival")
+
+
+# Guarda a jogada no histórico. Carta virada do rival fica de costas: ninguém sabe qual é.
+func _remember(side: int, card: CardData, did: String, outcome: Array = [], secret := false) -> void:
+	var lines: Array = []
+	if not secret:
+		lines.append([Idioma.t(card.title), UiStyle.WAX])
+		for effect in card.effects:
+			lines.append([effect.describe(), UiStyle.INK])
+	for line: String in outcome:
+		lines.append([line, Color("2f5a2a")])
+	_history.add(side, _face_of(null if secret else card), _who(side, did), lines)
+
+
 # Pausa no ritmo de quem está jogando.
 func _hand_pause(seconds: float) -> Signal:
 	return get_tree().create_timer(seconds * _enemy_hand.profile.tempo, false).timeout
@@ -1129,17 +1288,18 @@ func _hand_pause(seconds: float) -> Signal:
 
 # A mão tira do monte cada carta comprada e leva para o topo da tela.
 # O número do monte só cai quando ela agarra.
-func _enemy_draw() -> void:
+func _enemy_draw(most := 99) -> void:
 	var side := BattleManager.ENEMY
 	var pile := Vector2(PILE_X, PILE_Y[side])
-	while _held_draws > 0:
+	while _held_draws > 0 and most > 0:
+		most -= 1
 		_enemy_target = rival_hand._reach_for(pile)
 		await _hand_pause(0.45)
 		_enemy_hand.gripping = true
 		_sfx.play(&"comprar")
 		await _hand_pause(0.15)
 		_held_draws -= 1
-		_pile_counts[side].count = battle.decks[side].size() + _held_draws
+		_pile_counts[side].count = _pile_left(side)
 		rival_hand._carry_card()
 		_enemy_target = HAND_TOP
 		await _hand_pause(0.6)
@@ -1289,7 +1449,7 @@ func _send(from: Vector2, to: Vector2, kind: StringName) -> void:
 
 # Quanto a carta gira para apontar para o monte do outro lado, sem nunca ficar de cabeça para baixo.
 func _pile_angle(side: int, lane: int) -> float:
-	var along := Vector2(PILE_X, PILE_Y[1 - side]) - _lane_center(side, lane)
+	var along := _life_spot(1 - side) - _lane_center(side, lane)
 	return wrapf(along.angle() + PI / 2, -PI / 2, PI / 2)
 
 
@@ -1362,8 +1522,8 @@ func _refresh() -> void:
 	_enemy_info.text = enemy.title if RunState.knows(enemy) else ""
 	_candles.set_focus(battle.essence[player])
 	_candles.preview_cost = -1
-	_pile_counts[player].count = battle.decks[player].size()
-	_pile_counts[rival].count = battle.decks[rival].size() + _held_draws
+	_pile_counts[player].count = _pile_left(player)
+	_pile_counts[rival].count = _pile_left(rival)
 	var jewels := {}
 	for i in battle.decks[player].size():
 		var held: CardData = battle.decks[player].cards[i]
@@ -1384,6 +1544,8 @@ func _refresh() -> void:
 	if not _low_said and not battle.is_over() and battle.decks[player].size() <= LOW_DECK:
 		_low_said = true
 		_react(&"monte")
+	if not _busy and _teaches():
+		_first_time.look(battle)
 	if battle.is_over() and not _ended:
 		_ended = true
 		_voice.hush()
@@ -1392,14 +1554,23 @@ func _refresh() -> void:
 
 
 func _refresh_table() -> void:
-	# A carta que vai levar um tiro continua como estava na mesa até o tiro chegar.
+	# A carta que vai levar um tiro, ou que a Gazua vai virar, continua como estava na mesa até o efeito chegar.
 	var kept := {}
 	for event in _effects:
 		var spot: Vector2i = event["to"]
 		var node: CardSprite = _table_nodes.get(spot)
-		if event["kind"] == &"tiro" and is_instance_valid(node) and node.get_parent() == _table_cards:
+		if (event["kind"] == &"tiro" or event["kind"] == &"fx_revelar") and is_instance_valid(node) and node.get_parent() == _table_cards:
 			_table_cards.remove_child(node)
 			kept[spot] = node
+	# A carta que o fio leva, ou que o Pião vai rodar para outra gaveta, continua onde estava até o efeito acabar.
+	var hidden := {}
+	for event in _effects:
+		if event["kind"] == &"leva" or event["kind"] == &"fx_giro":
+			hidden[event["to"]] = true
+			var pulled: CardSprite = _table_nodes.get(event["from"])
+			if is_instance_valid(pulled) and pulled.get_parent() == _table_cards:
+				_table_cards.remove_child(pulled)
+				kept[event["from"]] = pulled
 	_clear(_table_cards)
 	_table_nodes.clear()
 	for spot in kept:
@@ -1408,11 +1579,15 @@ func _refresh_table() -> void:
 	_preview.visible = false
 	# A mesa é redesenhada várias vezes: o foco continua de onde estava.
 	var now := Time.get_ticks_msec()
+	# O Herdeiro só mostra quem virou quando o manto subir (fx_manto): até lá, continua como era.
+	for event in _effects:
+		if event["kind"] == &"fx_manto":
+			_evolved.erase(event["to"])
 	for spot in _evolved:
 		_focusing[spot] = now
 	for side in 2:
 		for lane in Board.LANES:
-			if battle.board.get_creature(side, lane) == null or kept.has(Vector2i(side, lane)):
+			if battle.board.get_creature(side, lane) == null or kept.has(Vector2i(side, lane)) or hidden.has(Vector2i(side, lane)):
 				continue
 			var card := _redraw_card(side, lane)
 			var spot := Vector2i(side, lane)
@@ -1422,6 +1597,14 @@ func _refresh_table() -> void:
 					card.focus_in(done, FOCUS_TIME)
 				else:
 					_focusing.erase(spot)
+	# Quem está se soltando da Cova ainda aparece coberto, e o Herdeiro ainda é ele: o efeito é que muda a carta.
+	for event in _effects:
+		if event["kind"] == &"fx_solta" and _table_nodes.has(event["to"]):
+			(_table_nodes[event["to"]] as CardSprite).set_matter(&"terra", 1.0)
+		elif event["kind"] == &"fx_manto" and _table_nodes.has(event["to"]):
+			(_table_nodes[event["to"]] as CardSprite).texture = _face_of(event["card"], event["amount"])
+		elif event["kind"] == &"ouro" and _table_nodes.has(event["to"]):
+			(_table_nodes[event["to"]] as CardSprite).set_gold(0.0)
 	_evolved.clear()
 	effect_player._draw_threads()
 	_show_armed()
@@ -1463,11 +1646,14 @@ func _redraw_card(side: int, lane: int) -> CardSprite:
 	var creature := battle.board.get_creature(side, lane)
 	var defending := creature.position == Creature.Position.DEFESA
 	var turn: float = SCATTER[side][lane][1] * 1.2 + (PI / 2 if defending else 0.0)
-	var card := _make_card(_table_cards, null if creature.face_down else creature.data, _lane_center(side, lane),
+	var card := _make_card(_table_cards, null if creature.face_down else creature.shown(), _lane_center(side, lane),
 			creature.hp, turn, DEFENSE_SCALE if defending else CARD_SCALE)
 	card.set_meta("defending", defending)
 	if creature.gilded:
 		card.set_gold(1.0)
+		card.set_meta("gilded", true)
+	if creature.stuck:
+		card.set_matter(&"terra", 1.0)
 	# A sua carta virada continua legível para você, na lupa e no bilhete.
 	if creature.face_down and side == BattleManager.PLAYER:
 		card.set_meta("card", creature.data)

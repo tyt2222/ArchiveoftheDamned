@@ -15,6 +15,6 @@ func _process(_delta: float) -> void:
 		RenderingServer.global_shader_parameter_set("light_mouse", get_viewport().get_mouse_position())
 	var candles = scene.get("_candles") if scene != null else null
 	var spot := OUT_OF_SIGHT
-	if candles is Control and candles.is_visible_in_tree():
+	if is_instance_valid(candles) and candles is Control and candles.is_visible_in_tree():
 		spot = candles.get_global_rect().get_center()
 	RenderingServer.global_shader_parameter_set("light_candle", spot)

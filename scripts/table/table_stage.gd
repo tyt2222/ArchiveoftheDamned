@@ -27,6 +27,45 @@ var duel_node: Node
 var _floor: ShaderMaterial
 var _wood := SubViewport.new() # a madeira que continua além da área de jogo
 var _wood_picture := TextureRect.new()
+var screen_ui := Control.new() # a interface que fica na tela, por cima da mesa 3D
+
+
+# Quem não é da mesa (botões, nomes, falas) vira filho daqui e fica sempre de frente, sem perspectiva.
+func _build_screen_ui() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 5
+	add_child(layer)
+	screen_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	screen_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(screen_ui)
+
+
+func to_screen(node: Node) -> void:
+	if node != null and is_instance_valid(node):
+		node.reparent(screen_ui, false)
+
+
+# A sala em volta da mesa: duas luzes suaves e um fundo preto atrás da borda de longe, de onde os braços dos rivais saem.
+func _build_room() -> void:
+	var key := DirectionalLight3D.new()
+	key.rotation_degrees = Vector3(-55.0, -20.0, 0.0)
+	key.light_energy = 0.7
+	add_child(key)
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(-20.0, 160.0, 0.0)
+	fill.light_energy = 0.35
+	add_child(fill)
+	var wall := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(8000.0, 2400.0)
+	wall.mesh = quad
+	wall.position = Vector3(0.0, 1000.0, -BASE.y * 0.5 - 20.0)
+	var black := StandardMaterial3D.new()
+	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	black.albedo_color = Color.BLACK
+	black.cull_mode = BaseMaterial3D.CULL_DISABLED
+	wall.material_override = black
+	add_child(wall)
 
 
 # O caminho da cena que deve ser aberta no lugar de "path" (o duelo passa pela mesa 3D).
@@ -69,9 +108,16 @@ func _ready() -> void:
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color.BLACK
+	if SEATED: # a luz de ambiente e o reflexo dos metais que a mão tinha na imagem própria
+		environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		environment.ambient_light_color = Color(0.5, 0.46, 0.42)
+		environment.ambient_light_energy = 0.7
 	camera.environment = environment
 	add_child(camera)
 	camera.make_current()
+	if SEATED:
+		_build_screen_ui()
+		_build_room()
 	get_window().size_changed.connect(_fit)
 	_fit()
 

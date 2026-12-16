@@ -7,6 +7,16 @@ const REWARDS := ["wick", "rust", "slump", "maw", "creak", "lurk", "shriek", "dr
 		"knot", "chime", "gnash", "moth", "wail", "dusk",
 		"pebble", "clam", "fang", "bellow", "oaf", "loom", "mope",
 		"thorn", "murmur", "jolt", "gloom", "pry", "quake", "spite", "tether", "rascunho", "pregos"]
+# Cartas exclusivas de cada rival: só entram nas recompensas e no mercador depois de o jogador vencê-lo uma vez.
+const UNLOCKS := {
+	"menino": ["caixa", "piao", "bola", "soldadinho", "pipa", "bonecapano"],
+	"gatuno": ["gazua", "maoleve", "sombra", "bolso", "ratoeira", "gato"],
+	"faminto": ["fartura", "banquete", "osso", "dentada", "barriga", "sobra"],
+	"desenterrado": ["cova", "raiz", "lapide", "pa", "muralha", "coveiro"],
+	"mercenaria": ["contrato", "municao", "canocurto", "gatilho", "atirador", "escudo"],
+	"nobre": ["subdito", "herdeiro", "estatua", "cetro", "brinde", "armadura"],
+	"marionetista": ["carretel", "cordel", "ventriloquo"],
+}
 # Terrenos só se acham nos baús do tesouro e no mercador.
 const TERRAINS := ["fogueira", "porao", "jardim", "goteira"]
 const CARDS_DIR := "res://data/cards/"
@@ -40,6 +50,7 @@ const ENEMIES := [
 	"res://data/enemies/nobre.tres",
 	"res://data/enemies/mercenaria.tres",
 	"res://data/enemies/generico.tres",
+	"res://data/enemies/marionetista.tres",
 ]
 
 var deck: Array = []
@@ -61,7 +72,6 @@ var known_rules: Array = [] # habilidades de rival já vistas; vale para as pró
 var gems: Array = [] # pedras ganhas nesta run
 var gem_spots: Dictionary = {} # número da pedra -> onde o jogador a deixou
 var tutorial_skipped := false # o tutorial recarrega direto na cena final; não é salvo
-var tutorial_retry := false # depois de perder, o tutorial recarrega direto no duelo; não é salvo
 var active := false # há um caminho em andamento (vira falso ao vencer o último rival)
 var save_path := SAVE_FILE
 
@@ -276,9 +286,20 @@ func is_boss_fight() -> bool:
 	return room().get("kind", -1) == MapGen.Kind.BOSS
 
 
+# As lembranças que podem aparecer: as comuns e as dos rivais já vencidos.
+func reward_pool() -> Array:
+	var pool := REWARDS.duplicate()
+	var tree := Engine.get_main_loop() as SceneTree
+	var records: Node = tree.root.get_node_or_null("Achievements") if tree != null and tree.root != null else null
+	for rival in UNLOCKS:
+		if records != null and records.defeated("res://data/enemies/%s.tres" % rival):
+			pool.append_array(UNLOCKS[rival])
+	return pool
+
+
 # Três lembranças diferentes para o jogador escolher uma.
 func reward_choices() -> Array:
-	var pool := REWARDS.duplicate()
+	var pool := reward_pool()
 	pool.shuffle()
 	var choices: Array = []
 	for card_id in pool.slice(0, 3):
@@ -361,7 +382,7 @@ static func price_of(card: CardData) -> int:
 func shop_offers() -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = map_seed + node * 131
-	var pool := REWARDS.duplicate()
+	var pool := reward_pool()
 	for i in range(pool.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
 		var swap = pool[i]

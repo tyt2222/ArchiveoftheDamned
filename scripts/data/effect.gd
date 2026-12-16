@@ -33,6 +33,21 @@ func on_death(_battle: BattleManager, _side: int, _lane: int) -> void:
 	pass
 
 
+# Esta carta derrubou outra (e continua na mesa).
+func on_kill(_battle: BattleManager, _side: int, _lane: int) -> void:
+	pass
+
+
+# Esta carta bateu direto no monte.
+func on_direct(_battle: BattleManager, _side: int, _lane: int) -> void:
+	pass
+
+
+# Quanto a nota da IA sobe quando esta carta é jogada agora. Abaixo de -99, a IA nem tenta.
+func ai_value(_battle: BattleManager, _side: int) -> int:
+	return 0
+
+
 # Quanto a mais o golpe causa.
 func attack_bonus() -> int:
 	return 0

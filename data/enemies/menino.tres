@@ -1,14 +1,11 @@
 [gd_resource type="Resource" script_class="EnemyData" format=3]
 
-[ext_resource type="Resource" path="res://data/cards/maw.tres" id="maw"]
-[ext_resource type="Resource" path="res://data/cards/shriek.tres" id="shriek"]
-[ext_resource type="Resource" path="res://data/cards/lurk.tres" id="lurk"]
-[ext_resource type="Resource" path="res://data/cards/moth.tres" id="moth"]
-[ext_resource type="Resource" path="res://data/cards/fang.tres" id="fang"]
-[ext_resource type="Resource" path="res://data/cards/wick.tres" id="wick"]
-[ext_resource type="Resource" path="res://data/cards/chime.tres" id="chime"]
-[ext_resource type="Resource" path="res://data/cards/jolt.tres" id="jolt"]
-[ext_resource type="Resource" path="res://data/cards/gnash.tres" id="gnash"]
+[ext_resource type="Resource" path="res://data/cards/caixa.tres" id="caixa"]
+[ext_resource type="Resource" path="res://data/cards/piao.tres" id="piao"]
+[ext_resource type="Resource" path="res://data/cards/bola.tres" id="bola"]
+[ext_resource type="Resource" path="res://data/cards/soldadinho.tres" id="soldadinho"]
+[ext_resource type="Resource" path="res://data/cards/pipa.tres" id="pipa"]
+[ext_resource type="Resource" path="res://data/cards/bonecapano.tres" id="bonecapano"]
 [ext_resource type="Resource" path="res://data/cards/husk.tres" id="husk"]
 [ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/hands/menino.tres" id="hand"]
@@ -23,7 +20,7 @@ backgrounds = [ExtResource("bg0"), ExtResource("bg1")]
 table_shadow = Color(0.09, 0.05, 0.027, 1)
 table_mid = Color(0.42, 0.25, 0.15, 1)
 table_high = Color(0.8, 0.58, 0.36, 1)
-cards = [ExtResource("maw"), ExtResource("maw"), ExtResource("shriek"), ExtResource("shriek"), ExtResource("lurk"), ExtResource("moth"), ExtResource("fang"), ExtResource("fang"), ExtResource("wick"), ExtResource("chime"), ExtResource("jolt"), ExtResource("gnash"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
+cards = [ExtResource("caixa"), ExtResource("caixa"), ExtResource("piao"), ExtResource("piao"), ExtResource("bola"), ExtResource("bola"), ExtResource("soldadinho"), ExtResource("soldadinho"), ExtResource("pipa"), ExtResource("pipa"), ExtResource("bonecapano"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk"), ExtResource("husk")]
 hand = ExtResource("hand")
 music = "res://audio/musica_menino.ogg"
 voice = 4

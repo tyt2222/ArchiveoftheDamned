@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="HandProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/hand_profile.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/maos/2d/marionetista.png" id="2"]
+[ext_resource type="PackedScene" path="res://art/maos/marionetista3d/marionetista.glb" id="3"]
+[ext_resource type="JSON" path="res://art/maos/marionetista3d/juntas.json" id="4"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+model = ExtResource("3")
+joints_3d = ExtResource("4")
+strings = true
+style = &"marionetista"
+move_stiffness = 95.0
+move_damping = 15.0
+return_stiffness = 40.0
+return_damping = 12.0
+tempo = 1.15
+linger = 0.5
+slap_force = 0.9
+finger_stiffness = 120.0
+finger_damping = 13.0
+breath = Vector2(5, 9)
+breath_rate = Vector2(0.5, 0.8)
+drum_every = Vector2(0, 0)

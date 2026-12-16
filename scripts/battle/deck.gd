@@ -30,6 +30,10 @@ func put_bottom(card: CardData) -> void:
 	cards.push_front(card)
 
 
+func put_top(card: CardData) -> void:
+	cards.push_back(card)
+
+
 # Devolve as cartas apagadas. O esquecimento prefere o que ninguém lembra: Lacunas saem mais fácil que lembranças.
 func burn(amount: int) -> Array:
 	var burned: Array = []

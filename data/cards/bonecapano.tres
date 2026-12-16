@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/effects/effect_comfort.gd" id="e0"]
+
+[sub_resource type="Resource" id="s0"]
+script = ExtResource("e0")
+amount = 1
+
+[resource]
+script = ExtResource("1")
+id = &"bonecapano"
+title = "Boneca de Pano"
+emotion = &"apego"
+color = Color(0.7, 0.5, 0.45, 1)
+cost = 2
+atk = 2
+hp = 4
+stage = 0
+effects = [SubResource("s0")]

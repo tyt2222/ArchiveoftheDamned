@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"soberano"
+title = "Soberano"
+emotion = &"teimosia"
+color = Color(0.75, 0.62, 0.2, 1)
+cost = 2
+atk = 5
+hp = 6
+stage = 1

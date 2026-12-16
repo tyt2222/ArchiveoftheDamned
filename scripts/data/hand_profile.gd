@@ -9,6 +9,7 @@ extends Resource
 @export var joints_3d: JSON # as juntas do modelo, de tools/maos/editor_mao.gd
 @export var model_scale := 1.0 # 3D: tamanho em relação ao padrão, só para casos especiais (criança, mulher, brutamontes)
 @export var accessories: Array = [] # 3D: anéis e outros enfeites presos a um dedo: {"name": "anel_ouro", "finger": &"anelar"}; as posições vêm do acessorios.json da mão
+@export var strings := false # 3D: fios de marionete presos à mão, saindo pelo alto da tela (PuppetStrings); só enfeite
 @export var vary := false # 3D: NPC genérico, sorteia tom de pele, tamanho e anéis a cada duelo (HandVariant)
 @export var skin_look: Dictionary = {} # 3D: tom de pele próprio (shader hand_skin): {"tone": Color, "rough": float, "contrast": float}; vale mais que skin_tint
 @export var skin_tint := Color.WHITE # 3D: multiplica a cor do modelo (para igualar o tom de pele entre mãos)
