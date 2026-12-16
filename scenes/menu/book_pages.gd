@@ -395,13 +395,13 @@ func _draw_intro() -> void:
 		var box: Rect2 = page_[0]
 		_ink.draw_string(title, box.position + Vector2(0, 40), Idioma.t(page_[1]), HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 38, UiStyle.INK)
 		_ink.draw_line(box.position + Vector2(30, 58), box.position + Vector2(box.size.x - 30, 58), Color(UiStyle.INK, 0.6), 2.0, true)
-	_write(LEFT, 112.0, "Escrevi este livro para que você não se perca aqui embaixo. Está tudo nele: as cartas, os artefatos e quem se senta do outro lado da mesa.", 6)
-	_write(LEFT, 300.0, "As páginas não vêm todas de uma vez. Cada uma se mostra quando você precisar dela.", 4)
+	_write(LEFT, 112.0, "Escrevi este livro para te ajudar. Ele explica as cartas, os artefatos e quem são os seus rivais.", 6)
+	_write(LEFT, 300.0, "Algumas páginas ainda estão vazias. Elas se preenchem conforme você joga.", 4)
 	_ink.draw_string(title, LEFT.position + Vector2(0, 450), "Quill", HORIZONTAL_ALIGNMENT_RIGHT, LEFT.size.x - 40, 42, UiStyle.INK)
 	_ink.draw_string(head, RIGHT.position + Vector2(0, 104), Idioma.t("Em preto"), HORIZONTAL_ALIGNMENT_LEFT, RIGHT.size.x, 26, UiStyle.INK)
-	_write(RIGHT, 134.0, "Tudo o que está impresso fui eu que escrevi.", 2)
+	_write(RIGHT, 134.0, "É o que eu, Quill, escrevi.", 2)
 	_ink.draw_string(head, RIGHT.position + Vector2(0, 220), Idioma.t("Em azul"), HORIZONTAL_ALIGNMENT_LEFT, RIGHT.size.x, 26, PEN)
-	_write(RIGHT, 250.0, "O que você escrever. Quando alguém contar algo importante num duelo, você anota aqui.", 3)
+	_write(RIGHT, 250.0, "É o que você escreve. Quando um rival contar algo importante, você anota aqui.", 3)
 	var pen := UiStyle.hand_font()
 	var sample := Idioma.t(SAMPLE)
 	_handwrite(SAMPLE, sample, RIGHT.position + Vector2(40, 364), -0.04, RIGHT.size.x - 40, Idioma.fit(pen, sample, RIGHT.size.x - 60, UiStyle.hand_size(40)), 1)
@@ -409,8 +409,8 @@ func _draw_intro() -> void:
 	var wide := head.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 30.0
 	UiStyle.draw_paper(_ink, Rect2(RIGHT.position + Vector2(0, 412), Vector2(wide, 34)), UiStyle.NEWS, 9, Vector2(3, 4))
 	_ink.draw_string(head, RIGHT.position + Vector2(0, 436), tag, HORIZONTAL_ALIGNMENT_CENTER, wide, 21, UiStyle.INK)
-	_write(RIGHT, 476.0, "Este aviso quer dizer que há algo novo para ler.", 2)
-	_ink.draw_string(head, RIGHT.position + Vector2(0, 560), Idioma.t("Agora puxe a folha."), HORIZONTAL_ALIGNMENT_RIGHT, RIGHT.size.x, 24, UiStyle.WAX)
+	_write(RIGHT, 476.0, "Quando vir este aviso, há algo novo para ler.", 2)
+	_ink.draw_string(head, RIGHT.position + Vector2(0, 560), Idioma.t("Agora puxe a folha para virar."), HORIZONTAL_ALIGNMENT_RIGHT, RIGHT.size.x, 24, UiStyle.WAX)
 
 
 func _write(box: Rect2, down: float, text: String, lines: int) -> void:
@@ -500,7 +500,7 @@ func _draw_effect(entry: Dictionary) -> void:
 # O que está impresso é do Quill. À mão, por cima, o que alguém acrescentou.
 func _draw_rival(entry: Dictionary) -> void:
 	if not entry["known"]:
-		_paragraph(Idioma.t("A página se escreve quando vocês se sentam à mesma mesa."), 440.0, 4, true)
+		_paragraph(Idioma.t("Esta página aparece quando você enfrentar este rival."), 440.0, 4, true)
 		return
 	var id: String = entry["id"]
 	var about: Dictionary = RivalLore.PAGES[id]

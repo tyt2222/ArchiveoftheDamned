@@ -21,16 +21,32 @@ O que o Quill conta no tutorial: o Arquivo guarda o que as pessoas esquecem, os 
 - A oitava cadeira está vazia. **Era a sua.** Você também era guarda, e esqueceu tão bem que esqueceu o trabalho.
   Foi o único que o Quill conseguiu convencer a levantar.
 
+### Por que a história fecha
+Sete perguntas que um jogador atento faz, e a resposta de cada uma (aprovadas pelo Fabio).
+1. **Por que o Quill entrega um livro com avisos contra ele?** Porque não consegue apagar nada: ele é feito de lembrança, e apagar uma seria se ferir.
+   Só pode mentir por cima, e é o que faz com as respostas impressas. As frases velhas sempre estiveram lá: o jogador só volta a enxergá-las quando
+   começa a se lembrar.
+2. **Como terminaram as outras tentativas?** Na Página em Branco, todas. Ele fechou as gavetas, esqueceu, e o Quill o acordou de novo.
+   O final bom tem esse preço: não é a primeira vez, e talvez não seja a última.
+3. **No final da Pena, por que o jogador acorda alguém?** É uma troca. O Quill sai no lugar dele, e ele fica preso na oitava gaveta, só com a mão para fora.
+4. **Por que o bilhete some no nível 4?** Acabaram. O jogador gastou todos nas outras tentativas, e a gaveta do Desenterrado está cheia deles. **Já existe** (fala dele).
+5. **Por que o Quill precisa justo do jogador?** Só um guarda pode sentar à mesa e abrir as gavetas, e ele foi o único que se deixou convencer.
+   **Já existe** (fala dos Estranhos).
+6. **Se a Nobre se lembra de tudo, o Quill nunca foi esquecido.** É a falha do plano dela: alguém precisava lembrar por que as gavetas não se abrem.
+   É por essa lembrança que a mão passa. **Já existe** (fala dela).
+7. **O Menino desceu atrás do jogador. Por que não o encontrou?** Cada guarda fica sozinho na sua sala. A Nobre mandou que ele sentasse e esperasse,
+   e nunca contou que quem ele procurava estava a duas salas dali. **Já existe** (fala dele).
+
 ### O que nunca se explica
 O que a coisa é, o que ela quer lá fora e que cidade é essa. O jogo mostra, e ninguém diz. Se um dia for preciso dar um nome a ela, é "Quill".
 
 ## As falas que já existem e passam a ter dois sentidos
 | Quem | Fala | O que parece | O que é |
 |---|---|---|---|
-| Quill | "Vença todos, e eles voltam a ser lembrança." | vou salvá-los | a coisa volta a ser lembrada |
+| Quill | "Vença todos, e eles serão lembrados de novo." | vou salvá-los | a coisa volta a ser lembrada |
 | Quill | "Alguém lá embaixo espera por você. Quem sabe é você mesmo." | mistério | a oitava gaveta tem o seu nome |
 | Quill | "Era você quem devia saber." | deboche | era mesmo o seu trabalho |
-| Quill | "É assim que tudo termina aqui: alguém passa a mão. Mas você ainda não." | ameaça | ele ainda precisa de você |
+| Quill | "Aqui, quem perde é varrido da mesa. Mas você ainda não." | ameaça | ele ainda precisa de você |
 | Menino | "Quando acabar, você brinca de novo?" | carência | está ganhando tempo |
 | Gatuno | "Seria uma pena sumirem." | ladrão | tira as cartas de você para você não chegar ao fim |
 | Faminto | "Não acaba. Não pode acabar." | fome | ele come os Vazios para eles não se espalharem |
@@ -58,17 +74,17 @@ na noite em que desceu.
 **O Desenterrado.** O coveiro. Foi ele quem cavou o Arquivo, sozinho, achando que fazia uma cova. Quando contaram para que servia, pediu para ficar
 com a terceira gaveta, a mais funda, e para ser enterrado junto. Foi atendido.
 - *No duelo:* tranca a gaveta do meio para os dois. Ele não quer ganhar, quer que ninguém mexa.
-- *Depois da gaveta:* "...fui eu... que cavei."
+- *Depois da gaveta:* "...fui eu... que cavei este lugar."
 
 **O Faminto.** Dono da cantina. Alguém precisava dar fim ao que não cabia nas gavetas, e ele se ofereceu para comer: papel, fotografia, depois
 lembranças inteiras, inclusive as dele. A última que comeu foi o rosto da mulher. Desde então procura esse gosto em tudo.
 - *No duelo:* o que ele destrói o alimenta por um instante. "Essa tinha gosto de casa" é a fala mais verdadeira que ele tem.
-- *Depois da gaveta:* "Alguém me chamava para jantar. Quem me chamava?"
+- *Depois da gaveta:* "Alguém me chamava para jantar. Quem era?"
 
 **O Marionetista.** Tinha um teatrinho na praça. Um dia apareceu no baú um boneco que ele não tinha feito, e era o preferido das crianças. Foi por
 esse boneco que a cidade inteira aprendeu o nome da coisa. Desceu por culpa, e até hoje não sabe se era ele quem mexia o boneco.
 - *No duelo:* os fios dele prendem a sua carta mais forte. Os fios que prendem você não são dele.
-- *Depois da gaveta:* "Senhoras e senhores... não. Não batam palmas."
+- *Depois da gaveta:* "Não batam palmas. Foi tudo culpa minha."
 
 **O Menino.** Ninguém chamou uma criança. A sexta cadeira era de um adulto que não apareceu. Ele desceu atrás de uma pessoa, encontrou o lugar vago,
 e sentou para esperar. Essa pessoa é **você**. Ele esqueceu o seu rosto, mas não que estava esperando.
@@ -79,7 +95,7 @@ e sentou para esperar. Essa pessoa é **você**. Ele esqueceu o seu rosto, mas n
 **A Nobre.** A cidade era dela: as casas, a praça, o terreno do Arquivo. Foi ela quem propôs esquecer, quem escolheu os guardas e quem raspou os
 nomes, um a um. Deixou o próprio por último e o seu por penúltimo. É a única que desconfia de que você já esteve ali.
 - *No duelo:* transforma as suas cartas em ouro. Coisa de ouro fica bonita, parada e não conta nada a ninguém.
-- *Depois da gaveta:* "Fui eu que raspei o seu nome. Você me pediu."
+- *Depois da gaveta:* "Eu apaguei o seu nome. Você me pediu."
 
 ### Como as histórias se tocam
 Tudo passou pelas mãos deles, nesta ordem: o Marionetista espalhou, a Nobre mandou, o Gatuno recolheu, o Desenterrado cavou, o Faminto comeu o que
@@ -134,7 +150,7 @@ O fio é **o livro**. No tutorial, o Quill o entrega dizendo que o escreveu para
   rabiscos, e os rivais contam coisas tristes sem acusar ninguém. No 4 surgem os primeiros rabiscos (os Estranhos e o Menino); no 5, o aviso do Gatuno. **Já existe.**
 - **O que dá para testar é verdade; o que não dá é mentira.** O que o livro diz das cartas, dos artefatos e das habilidades é sempre certo, e é isso que
   faz confiar nele. O Quill só mente sobre quem os rivais são. O "como vencer" saiu das páginas (pedido do Fabio), para sobrar espaço às falas.
-- **Cada rival conta a sua parte em quatro ou cinco falas**, uma por duelo, conforme os níveis abertos (30 ao todo, em `rival_lore.gd`). Níveis 1 a 3: quem
+- **Cada rival conta a sua parte em quatro a seis falas**, uma por duelo, conforme os níveis abertos (34 ao todo, em `rival_lore.gd`). Níveis 1 a 3: quem
   ele era. 4 e 5: o que fez naquela noite. 6 a 8: o que guarda de você. Nenhum conta a história inteira: ela só aparece juntando as páginas.
   A história toda deve durar umas 10 horas. **Já existe.**
 - **Um dos guardas avisa para não confiar** (ideia do Fabio). É o Gatuno, a partir do nível 5, porque é o menos confiável de todos. O jogo não

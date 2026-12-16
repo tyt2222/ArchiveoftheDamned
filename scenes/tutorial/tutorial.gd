@@ -273,7 +273,7 @@ func _lock() -> void:
 
 # A cena final: o Quill limpa a mesa, entrega a carta, se apresenta e explica o trabalho.
 func _farewell() -> void:
-	await _say("Mesa limpa. É assim que tudo termina aqui:\nalguém passa a mão. Mas você ainda não. Tome.", BUBBLE_INTRO, 1.8)
+	await _say("Acabou. Aqui, quem perde é varrido da mesa.\nMas você ainda não. Tome isto.", BUBBLE_INTRO, 1.8)
 	await _sweep()
 	await _give_card()
 	await _explain_job()
@@ -403,10 +403,10 @@ func _give_card() -> void:
 func _explain_job() -> void:
 	var area := BUBBLE_INTRO
 	await _say("Agora escute. Isto é o Arquivo.\nTudo o que alguém esquece vem parar aqui.", area)
-	await _say("Cada rival é alguém que se perdeu. Vença todos,\ne eles voltam a ser lembrança. Esse é o seu trabalho.", area)
+	await _say("Cada rival é alguém que foi esquecido. Vença todos,\ne eles serão lembrados de novo. Esse é o seu trabalho.", area)
 	if not OS.has_feature("web"): # lá não há livro
-		await _say("Escrevi um livro para você. Está tudo nele:\nas cartas e quem eles são. Não precisa agradecer.", area)
-	await _say("Siga o mapa. Alguém lá embaixo espera por você.\nQuem sabe é você mesmo.", area)
+		await _say("Escrevi um livro para você. Ele explica as cartas\ne quem são os rivais. Não precisa agradecer.", area)
+	await _say("Siga o mapa. Alguém lá embaixo espera por você.\nTalvez seja você mesmo.", area)
 
 
 # De volta ao menu, onde o livro acaba de chegar. O save, ainda sem run, é o que diz que o tutorial já foi jogado.
