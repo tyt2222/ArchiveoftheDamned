@@ -127,11 +127,18 @@ O fio é **o livro**. No tutorial, o Quill o entrega dizendo que o escreveu para
 
 - **O livro só existe depois do tutorial** (ideia do Fabio). Na volta ao menu ele cai na mesa com a etiqueta "Para você" e abre numa folha em que o
   Quill explica: em preto, o que ele escreveu; em azul, o que o jogador escrever; e as páginas se mostram conforme se precisa delas. **Já existe.**
-  É essa regra que torna estranhos os rabiscos da margem: estão em azul, e o jogador não os escreveu.
-- **O que dá para testar é verdade; o que não dá é mentira.** As dicas de como vencer cada rival funcionam sempre, e é isso que faz confiar nele.
-  Só mente sobre quem eles são.
-- **Um dos guardas avisa para não confiar** (ideia do Fabio). Sugestão: o Gatuno, a partir do nível 2, porque é o menos confiável de todos. O jogo não
-  diz quem tem razão. Na volta seguinte, a página do Gatuno no livro ganhou uma linha: "Mente."
+  É essa regra que torna estranhos os rabiscos da margem: estão em azul, e o jogador não se lembra de os ter escrito.
+- **Duas tintas** (ideia do Fabio). O que o jogador anota é azul vivo e **se escreve na frente dele**, na primeira vez que a página se abre.
+  O que ele escreveu nas outras tentativas é azul **desbotado** e já está lá, parado. **Já existe.**
+- **A desconfiança só começa no nível 4**, quando o Quill deixa de dar o bilhete (ideia do Fabio: o gancho vinha cedo demais). Nos níveis 1 a 3 não há
+  rabiscos, e os rivais contam coisas tristes sem acusar ninguém. No 4 surgem os primeiros rabiscos (os Estranhos e o Menino); no 5, o aviso do Gatuno. **Já existe.**
+- **O que dá para testar é verdade; o que não dá é mentira.** O que o livro diz das cartas, dos artefatos e das habilidades é sempre certo, e é isso que
+  faz confiar nele. O Quill só mente sobre quem os rivais são. O "como vencer" saiu das páginas (pedido do Fabio), para sobrar espaço às falas.
+- **Cada rival conta a sua parte em quatro ou cinco falas**, uma por duelo, conforme os níveis abertos (30 ao todo, em `rival_lore.gd`). Níveis 1 a 3: quem
+  ele era. 4 e 5: o que fez naquela noite. 6 a 8: o que guarda de você. Nenhum conta a história inteira: ela só aparece juntando as páginas.
+  A história toda deve durar umas 10 horas. **Já existe.**
+- **Um dos guardas avisa para não confiar** (ideia do Fabio). É o Gatuno, a partir do nível 5, porque é o menos confiável de todos. O jogo não
+  diz quem tem razão. Quando o jogador anota a frase no livro, o Quill responde embaixo: "Mente."
 - **Alguém rabisca as margens**, com outra letra. Na gaveta da Nobre, o bilhete "Não me deixe levantar." está nessa letra: era o próprio jogador, das outras vezes.
 - A dúvida fica aberta até essa gaveta. Antes dela, tudo o que acusa o Quill também pode ser lido como mentira dos rivais.
 
@@ -175,6 +182,7 @@ Sombrio e silencioso. Frases curtas, nada de heroísmo. Ninguém explica a trama
 ## Decidido
 - Os Estranhos são guardas comuns; os seis especiais têm só o título, nunca um nome, e cada um tem a sua história.
 - O Mercador é o Quill.
+- A cadeira em que o Menino se sentou era de um adulto que não apareceu. A do jogador é a oitava, e é outra (confirmado pelo Fabio).
 - O Quill aparece fora do tutorial: a mão dele tira do baralho as cartas de dificuldade no menu, vende na loja da partida e abre a gaveta de cada nível.
 - Ao vencer a Nobre, a mão do Quill entra na mesa e entrega a carta do próximo nível (ideia do Fabio). É nessa cena que o jogador o vê crescer.
 - O bilhete não decide o final, porque some a partir do nível 4. A promessa "vamos nos encontrar" se cumpre de qualquer jeito.

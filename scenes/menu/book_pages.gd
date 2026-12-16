@@ -17,7 +17,13 @@ const EXAMPLE := 0.27
 const PIECE := 92.0
 const BIG_PIECE := 250.0
 const PORTRAIT := Vector2(348, 534) # a foto da mão de cada rival (tools/livro/retratos.gd)
-const PEN := Color("1d4a9e") # o azul do que está escrito à mão
+const PEN := Color("1d4a9e") # o azul do que o jogador anota
+const OLD_PEN := Color("3a66ad", 0.68) # a mesma tinta, velha: o que já estava escrito quando ele chegou
+const LETTERS := 18.0 # quantas ele escreve por segundo
+const SAMPLE := "assim, com a sua letra"
+const NOTES := 374.0 # onde começam as linhas das anotações, na página de um rival
+const NOTE_STEP := 33.0
+const NOTE_ROWS := 7
 const HIDDEN := &"gamemaster" # carta de teste
 
 var tab := Tab.CARDS
@@ -33,6 +39,9 @@ var _detail := Control.new() # a carta ou a peça da direita
 var _views: Array = []
 var _hovered := -1
 var _layers := 1
+var _pen := AudioStreamPlayer.new() # a pena no papel
+var _writing := "" # a frase que está se escrevendo agora
+var _letters := 0.0 # quantas letras dela já saíram
 var _ahead: Array = [] # cartas conhecidas cujas faces ainda vão ser desenhadas, uma por quadro
 
 
@@ -46,10 +55,24 @@ func _init(sfx: Sfx) -> void:
 		add_child(part)
 	_ink.draw.connect(_draw_ink)
 	add_child(_faces)
+	_pen.bus = &"Efeitos"
+	_pen.volume_db = -9.0
+	add_child(_pen)
 	_gather()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _writing != "":
+		var before := _letters
+		_letters += delta * LETTERS / maxf(Engine.time_scale, 0.01)
+		if before < 0.0 and _letters >= 0.0:
+			_pen.stream = load("res://audio/pena_%d.ogg" % randi_range(1, 4))
+			_pen.play()
+		if _letters >= Idioma.t(_writing).length():
+			_pen.stop()
+		if _letters > Idioma.t(_writing).length() + LETTERS * 0.8: # uma pausa, e vem a próxima
+			_write_next()
+		_ink.queue_redraw()
 	if is_visible_in_tree() and not _ahead.is_empty():
 		_faces.texture(_ahead.pop_front())
 
@@ -121,9 +144,23 @@ func pages(of := -1) -> int:
 func mark_read() -> void:
 	if tab == Tab.INTRO:
 		Collection.read("livro", 1)
+		_write_next()
 	if tab == Tab.RIVALS:
 		RivalLore.mark_read(RivalLore.ORDER[selected])
+		_write_next()
 		_ink.queue_redraw()
+
+
+# O que o jogador anotou se escreve na frente dele, uma vez só. O que já estava na margem nunca se escreve: está lá.
+func _write_next() -> void:
+	_writing = ""
+	var lines: Array = [SAMPLE] if tab == Tab.INTRO else RivalLore.heard(RivalLore.ORDER[selected])
+	for line: String in lines:
+		if not Collection.has_ink(line):
+			Collection.ink(line)
+			_writing = line
+			_letters = -LETTERS * 0.5
+			return
 
 
 # O item escolhido, contado a partir do começo da folha.
@@ -169,6 +206,8 @@ func _fill() -> void:
 
 
 func _show_detail() -> void:
+	_writing = ""
+	_pen.stop()
 	_clear(_detail)
 	var entry: Dictionary = _lists[tab][selected]
 	match tab:
@@ -364,10 +403,8 @@ func _draw_intro() -> void:
 	_ink.draw_string(head, RIGHT.position + Vector2(0, 220), Idioma.t("Em azul"), HORIZONTAL_ALIGNMENT_LEFT, RIGHT.size.x, 26, PEN)
 	_write(RIGHT, 250.0, "O que você escrever. Quando alguém contar algo importante num duelo, você anota aqui.", 3)
 	var pen := UiStyle.hand_font()
-	var sample := Idioma.t("assim, com a sua letra")
-	_ink.draw_set_transform(RIGHT.position + Vector2(40, 364), -0.04)
-	_ink.draw_string(pen, Vector2.ZERO, sample, HORIZONTAL_ALIGNMENT_LEFT, -1, Idioma.fit(pen, sample, RIGHT.size.x - 60, UiStyle.hand_size(40)), PEN)
-	_ink.draw_set_transform(Vector2.ZERO)
+	var sample := Idioma.t(SAMPLE)
+	_handwrite(SAMPLE, sample, RIGHT.position + Vector2(40, 364), -0.04, RIGHT.size.x - 40, Idioma.fit(pen, sample, RIGHT.size.x - 60, UiStyle.hand_size(40)), 1)
 	var tag := Idioma.t("Página nova")
 	var wide := head.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 30.0
 	UiStyle.draw_paper(_ink, Rect2(RIGHT.position + Vector2(0, 412), Vector2(wide, 34)), UiStyle.NEWS, 9, Vector2(3, 4))
@@ -473,31 +510,65 @@ func _draw_rival(entry: Dictionary) -> void:
 	var column := RIGHT.size.x - 168
 	var tall := Idioma.fit_lines(font, who, column, 22, 7)
 	_ink.draw_multiline_string(font, at + Vector2(0, 96), who, HORIZONTAL_ALIGNMENT_LEFT, column, tall, 7, UiStyle.INK)
-	_ink.draw_string(UiStyle.title_font(0.5), at + Vector2(0, 350), Idioma.t("Como vencer"), HORIZONTAL_ALIGNMENT_LEFT, RIGHT.size.x, 22, UiStyle.WAX)
-	_paragraph(Idioma.t(about["how"]), 380.0, 4)
+	# As linhas em branco são para o jogador preencher.
+	_ink.draw_string(UiStyle.title_font(0.5), at + Vector2(0, 338), Idioma.t("Suas anotações"), HORIZONTAL_ALIGNMENT_LEFT, RIGHT.size.x, 22, UiStyle.WAX)
+	for i in NOTE_ROWS:
+		var rule := at + Vector2(0, NOTES + 6 + i * NOTE_STEP)
+		_ink.draw_line(rule, rule + Vector2(RIGHT.size.x, 0), Color(UiStyle.INK, 0.16), 1.0, true)
 	var pen := UiStyle.hand_font()
 	var note := RivalLore.scribble(id)
 	if note != "":
 		var words := Idioma.t(note)
 		var height := font.get_multiline_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, column, tall).y
 		_ink.draw_set_transform(at + Vector2(6, 96 + height + 26), -0.06)
-		_ink.draw_multiline_string(pen, Vector2.ZERO, words, HORIZONTAL_ALIGNMENT_LEFT, column, Idioma.fit_count(pen, words, column, UiStyle.hand_size(36), 2), 2, PEN)
+		_ink.draw_multiline_string(pen, Vector2.ZERO, words, HORIZONTAL_ALIGNMENT_LEFT, column, Idioma.fit_count(pen, words, column, UiStyle.hand_size(36), 2), 2, OLD_PEN)
 		_ink.draw_set_transform(Vector2.ZERO)
-	var down := 512.0
+	var down := NOTES
 	for line: String in RivalLore.heard(id):
-		var said := "“%s”" % Idioma.t(line)
+		var said := Idioma.t(line)
 		var rows := 1
-		var size := Idioma.fit(pen, said, RIGHT.size.x - 10, UiStyle.hand_size(34))
-		if size < UiStyle.hand_size(26): # comprida demais para uma linha só
+		var size := Idioma.fit(pen, said, RIGHT.size.x - 10, UiStyle.hand_size(36))
+		if size < UiStyle.hand_size(28): # comprida demais para uma linha só
 			rows = 2
-			size = Idioma.fit_count(pen, said, RIGHT.size.x - 10, UiStyle.hand_size(32), rows)
-		_ink.draw_set_transform(at + Vector2(4, down), -0.015)
-		_ink.draw_multiline_string(pen, Vector2.ZERO, said, HORIZONTAL_ALIGNMENT_LEFT, RIGHT.size.x - 10, size, rows, PEN)
-		_ink.draw_set_transform(Vector2.ZERO)
-		down += 34.0 * rows
-		if about.has("answer") and line == about["tells"][0][1]: # e o livro responde
-			_ink.draw_string(UiStyle.title_font(0.6), at + Vector2(0, down), Idioma.t(about["answer"]), HORIZONTAL_ALIGNMENT_RIGHT, RIGHT.size.x - 30, 27, UiStyle.WAX)
-			down += 34.0
+			size = Idioma.fit_count(pen, said, RIGHT.size.x - 10, UiStyle.hand_size(34), rows)
+		_handwrite(line, said, at + Vector2(4, down), -0.004, RIGHT.size.x - 10, size, rows)
+		down += NOTE_STEP * rows
+		var answer := RivalLore.answer(id, line)
+		if answer != "": # e o livro responde
+			if Collection.has_ink(line) and line != _writing:
+				_ink.draw_string(UiStyle.title_font(0.6), at + Vector2(0, down), Idioma.t(answer), HORIZONTAL_ALIGNMENT_RIGHT, RIGHT.size.x - 12, 27, UiStyle.WAX)
+			down += NOTE_STEP
+
+
+# A letra do jogador. A frase que ainda não se escreveu não aparece; a que está se escrevendo, só até onde a pena chegou.
+func _handwrite(line: String, words: String, at: Vector2, angle: float, wide: float, height: int, rows: int) -> void:
+	if not Collection.has_ink(line):
+		return
+	var pen := UiStyle.hand_font()
+	_ink.draw_set_transform(at, angle)
+	if line != _writing:
+		_ink.draw_multiline_string(pen, Vector2.ZERO, words, HORIZONTAL_ALIGNMENT_LEFT, wide, height, rows, PEN)
+	else:
+		# As quebras são as da frase inteira, para nenhuma palavra pular de linha no meio.
+		var whole := TextParagraph.new()
+		whole.width = wide
+		whole.add_string(words, pen, height)
+		var down := 0.0
+		for i in whole.get_line_count():
+			var span := whole.get_line_range(i)
+			var out := _letters - span.x
+			if out <= 0.0:
+				break
+			if i > 0:
+				down += whole.get_line_ascent(i)
+			var row := words.substr(span.x, span.y - span.x)
+			var done := row.substr(0, int(out))
+			_ink.draw_string(pen, Vector2(0, down), done, HORIZONTAL_ALIGNMENT_LEFT, -1, height, PEN)
+			if int(out) < row.length(): # a letra que está saindo
+				var x := pen.get_string_size(done, HORIZONTAL_ALIGNMENT_LEFT, -1, height).x
+				_ink.draw_string(pen, Vector2(x, down), row[int(out)], HORIZONTAL_ALIGNMENT_LEFT, -1, height, Color(PEN, out - int(out)))
+			down += whole.get_line_descent(i)
+	_ink.draw_set_transform(Vector2.ZERO)
 
 
 func _draw_unknown(hint: String) -> void:

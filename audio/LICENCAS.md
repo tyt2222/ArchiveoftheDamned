@@ -11,6 +11,7 @@ A carta destruída (derrubar) é uma mistura dos sons de golpe, papel rasgando e
 - Fogo (queimar): AntumDeluge, "Fire Crackling" — https://opengameart.org/node/16327
 - Golpes (golpe): qubodup, "Punch" e "Impact" — https://opengameart.org/content/punch e https://opengameart.org/content/impact
 - Ataque (ataque): "Swishes Sound Pack" — https://opengameart.org/content/swishes-sound-pack
+- Pena escrevendo no livro (pena): marcoman89, "Quill pen writing on hard paper various speed" — https://freesound.org/people/marcoman89/sounds/194905/
 - Vitória (vitoria): feito para o jogo com `tools/gerar_som_vitoria.py`
 - Trilha calma (musica_calma.ogg): CleytonKauffman, "Ambient Horror Track 01" — https://opengameart.org/content/ambient-horror-track-01
 - Trilha da batalha (musica_batalha.ogg): TinyWorlds, "Horror Loop" — https://opengameart.org/content/horror-loop

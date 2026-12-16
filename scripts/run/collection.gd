@@ -9,6 +9,7 @@ static var _seen := {}
 static var _relics := {}
 static var _rivals := {} # rival -> quantas anotações da página dele já foram lidas
 static var _heard := {} # as falas de história que já aconteceram
+static var _inked := {} # as que o jogador já viu se escreverem no livro
 static var _loaded_from := ""
 static var _asked := {} # arquivos de carta pedidos em segundo plano
 static var _kept: Array = [] # as cartas já lidas
@@ -70,6 +71,16 @@ static func has_heard(line: String) -> bool:
 	return _heard.has(line)
 
 
+static func ink(line: String) -> void:
+	_load()
+	_note(_inked, line)
+
+
+static func has_ink(line: String) -> bool:
+	_load()
+	return _inked.has(line)
+
+
 static func _note(list: Dictionary, id: StringName) -> void:
 	if list.has(String(id)):
 		return
@@ -83,6 +94,7 @@ static func _save() -> void:
 	file.set_value("colecao", "reliquias", PackedStringArray(_relics.keys()))
 	file.set_value("colecao", "rivais", _rivals)
 	file.set_value("colecao", "falas", PackedStringArray(_heard.keys()))
+	file.set_value("colecao", "escritas", PackedStringArray(_inked.keys()))
 	file.save(path)
 
 
@@ -125,6 +137,7 @@ static func _load() -> void:
 	_relics = {}
 	_rivals = {}
 	_heard = {}
+	_inked = {}
 	var file := ConfigFile.new()
 	if file.load(path) == OK:
 		for id in file.get_value("colecao", "vistas", PackedStringArray()):
@@ -134,3 +147,5 @@ static func _load() -> void:
 		_rivals = file.get_value("colecao", "rivais", {})
 		for line in file.get_value("colecao", "falas", PackedStringArray()):
 			_heard[line] = true
+		for line in file.get_value("colecao", "escritas", PackedStringArray()):
+			_inked[line] = true

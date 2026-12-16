@@ -2,12 +2,12 @@ extends SceneTree
 
 # A história nos duelos e no livro, em arquivos à parte: não mexe no progresso de verdade.
 # Rodar: godot --path magnum_opus -s res://tools/teste/historia.gd
-# 1 a 6: duelo contra um rival especial, quase ferido: um golpe basta para ele contar o que sabe (nesta ordem: Gatuno,
-# Desenterrado, Faminto, Marionetista, Menino, Nobre). L: o menu, para ler o livro. N: o menu de quem
-# nunca jogou, ainda sem livro. V: o menu de quem acabou de voltar do tutorial. F5: esquece tudo e recomeça o duelo.
-const WHO := ["gatuno", "desenterrado", "faminto", "marionetista", "menino", "nobre"]
-const LEVEL := [2, 4, 5, 6, 7, 8] # com que nível aberto cada um fala
-const KEYS := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_L, KEY_N, KEY_V, KEY_F5]
+# 1 a 7: duelo contra um rival quase ferido: um golpe basta para ele contar o que sabe (nesta ordem: Gatuno, Desenterrado,
+# Faminto, Marionetista, Menino, Nobre, Estranhos). Com tudo aberto: a mesma tecla de novo traz a fala seguinte dele.
+# L: o menu, para ler o livro. N: o menu de quem nunca jogou, ainda sem livro. V: o menu de quem acabou de voltar
+# do tutorial. F5: esquece tudo e recomeça o duelo.
+const WHO := ["gatuno", "desenterrado", "faminto", "marionetista", "menino", "nobre", "generico"]
+const KEYS := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_L, KEY_N, KEY_V, KEY_F5]
 const BOOK := "user://teste_historia_livro.cfg"
 
 var _held := {}
@@ -17,8 +17,16 @@ var _who := 0
 func _initialize() -> void:
 	if "novo" in OS.get_cmdline_user_args(): # começa pelo menu de quem nunca jogou
 		_menu.call_deferred(false)
+	elif "tudo" in OS.get_cmdline_user_args(): # o livro com todas as falas
+		_everything.call_deferred()
 	else:
-		_start.call_deferred(0)
+		_forget_and_start.call_deferred()
+
+
+func _forget_and_start() -> void:
+	_prepare()
+	_forget()
+	_start(_who)
 
 
 func _start(who: int) -> void:
@@ -28,8 +36,7 @@ func _start(who: int) -> void:
 func launch(who: int) -> void:
 	_who = who
 	var run := _prepare()
-	_forget()
-	load("res://scripts/run/ash_bank.gd").open_level(LEVEL[who])
+	load("res://scripts/run/ash_bank.gd").open_level(8)
 	run.new_run(5)
 	run.enter(run.available()[0])
 	for i in run.ENEMIES.size():
@@ -53,6 +60,25 @@ func _menu(back: bool) -> void:
 		run.active = false
 		if run.has_save():
 			DirAccess.remove_absolute(run.save_path)
+	change_scene_to_file("res://scenes/menu/menu.tscn")
+
+
+# O menu com todas as falas no livro. A última de cada rival ainda se escreve quando a página dele se abre.
+func _everything() -> void:
+	var run := _prepare()
+	_forget()
+	run.start_run(1)
+	load("res://scripts/run/ash_bank.gd").open_level(8)
+	var book = load("res://scripts/run/collection.gd")
+	var lore = load("res://scripts/run/rival_lore.gd")
+	book.read("livro", 1)
+	for id: String in lore.ORDER:
+		book.see_rival(id)
+		var tells: Array = lore.PAGES[id]["tells"]
+		for tell: Array in tells:
+			book.hear(tell[1])
+			if tell != tells[-1]:
+				book.ink(tell[1])
 	change_scene_to_file("res://scenes/menu/menu.tscn")
 
 
@@ -95,6 +121,9 @@ func _process(_delta: float) -> bool:
 				_menu(key == KEY_V)
 			else:
 				paused = false
-				_start(_who if key == KEY_F5 else KEYS.find(key))
+				if key == KEY_F5:
+					_forget_and_start()
+				else:
+					_start(KEYS.find(key))
 		_held[key] = down
 	return false

@@ -1,59 +1,91 @@
 class_name RivalLore
 extends RefCounted
 
-# A página de cada rival no livro. Quem escreve o livro é o Quill: o "como vencer" é sempre verdade, e quem eles são, não.
-# Alguém rabisca a margem com outra letra, e o que um rival conta no duelo também fica anotado com ela.
-# Ver docs/LORE.md. O nível é o mais alto que o jogador já abriu.
+# A página de cada rival no livro. Quem escreve o livro é o Quill, e quem ele diz que eles são nem sempre é verdade.
+# O jogador rabisca a margem e anota o que cada rival conta no duelo: as anotações são de agora; os rabiscos, das outras tentativas.
+# Ver docs/LORE.md. O nível é o mais alto que o jogador já abriu. Até o 3 nada acusa o Quill: a desconfiança começa no 4,
+# quando ele deixa de dar o bilhete.
 const ORDER := ["generico", "gatuno", "desenterrado", "faminto", "marionetista", "menino", "nobre"]
+# tells: [nível, o que ele conta num duelo, e às vezes o que o Quill responde no livro].
 const PAGES := {
 	"generico": {
 		"name": "Os Estranhos",
 		"who": "Gente que se esqueceu de si. São muitos e nenhum diz o próprio nome. Vença-os, e eles voltam a ser alguém.",
-		"how": "Eles não têm regra própria. Esqueça a mão e olhe só para as cartas.",
-		"scribble": [1, "não pergunta o nome. dói neles"],
+		"scribble": [4, "não pergunta o nome. dói neles"],
+		"tells": [
+			[1, "Eu fazia pão. Antes do sol."],
+			[2, "Descemos todos na mesma noite."],
+			[4, "A ordem era não deixar ninguém passar."],
+			[6, "Rasparam o meu nome. Eu deixei."],
+		],
 	},
 	"gatuno": {
 		"name": "O Gatuno",
 		"who": "Roubou tanto que um dia levaram o nome dele. Não acredite em nada do que ele disser.",
-		"how": "Quando a mão dele vier buscar uma carta da mesa, dê um tapa: clique nela. O que ele derruba vai para o monte dele.",
-		"scribble": [3, "ele me avisou"],
-		"tells": [[2, "Ele te deu o livro, não deu? Ele sempre dá."], [3, "Eu já fui aplaudido, sabia? Uma vez."]],
-		"answer": "Mente.",
+		"scribble": [6, "ele me avisou"],
+		"tells": [
+			[1, "Eu já fui aplaudido, sabia? Uma vez."],
+			[3, "Roubei uma cidade inteira. Eles que pediram."],
+			[5, "Ele te deu o livro, não deu? Ele sempre dá.", "Mente."],
+			[7, "Tiro as suas cartas para você não chegar lá."],
+		],
 	},
 	"desenterrado": {
 		"name": "O Desenterrado",
 		"who": "Foi enterrado por engano, e ninguém voltou para buscar. Só quer descansar. Deixe-o descansar.",
-		"how": "A Gaveta III fica trancada para os dois, e ele quase não sai da defesa. Com três dedos, ela se abre só para ele.",
-		"scribble": [4, "não foi engano. ele pediu"],
-		"tells": [[4, "...fui eu... que cavei."]],
+		"scribble": [6, "não foi engano. ele pediu"],
+		"tells": [
+			[2, "...pediram uma cova... bem funda."],
+			[3, "...fui eu... que cavei."],
+			[5, "...não era cova... era esconderijo."],
+			[7, "...são oito gavetas... a sua está aberta."],
+		],
 	},
 	"faminto": {
 		"name": "O Faminto",
 		"who": "Perdeu as próprias lembranças e agora come as dos outros. Vença-o, ou ele come as suas.",
-		"how": "Ele ataca a sua mão sempre que pode. Com três dedos, cada carta sua que ele destrói o cura: não deixe nenhuma fraca na frente dele.",
-		"scribble": [5, "ele come para que nada saia daqui"],
-		"tells": [[5, "Alguém me chamava para jantar. Quem me chamava?"]],
+		"scribble": [7, "ele come para que nada saia daqui"],
+		"tells": [
+			[1, "Eu tinha uma cantina. Cabia a rua toda."],
+			[2, "Alguém me chamava para jantar. Quem me chamava?"],
+			[4, "Me traziam papéis e retratos. Eu comia tudo."],
+			[7, "Se eu parar de comer, ele sai."],
+		],
 	},
 	"marionetista": {
 		"name": "O Marionetista",
 		"who": "Um artista vaidoso. Puxa os fios de todo mundo e depois pergunta quem foi.",
-		"how": "O fio só desce em carta aberta, e sempre na de maior ataque. Deixe a sua melhor de costas até a hora de usá-la.",
 		"scribble": [6, "olha até onde vão os fios"],
-		"tells": [[6, "Senhoras e senhores... não. Não batam palmas."]],
+		"tells": [
+			[1, "Eu tinha um teatrinho na praça."],
+			[3, "Senhoras e senhores... não. Não batam palmas."],
+			[4, "Achei no baú um boneco que eu não fiz."],
+			[5, "Logo a cidade toda sabia o nome dele."],
+			[6, "Esses fios não são meus.", "São, sim."],
+		],
 	},
 	"menino": {
 		"name": "O Menino",
 		"who": "Criança perdida. Não sabe onde está. Vença-o, e ele descansa.",
-		"how": "Ele joga por impulso e nunca esconde uma carta. Com três dedos vem a birra, que fere uma carta sua por turno: acabe logo.",
-		"scribble": [2, "não é verdade. ele está esperando"],
-		"tells": [[7, "Eu estava esperando alguém. Era alto assim, igual você."]],
+		"scribble": [4, "não é verdade. ele está esperando"],
+		"tells": [
+			[1, "Eu desci sozinho. Ninguém me chamou."],
+			[4, "Essa cadeira estava vazia. Aí eu sentei."],
+			[5, "A gente já jogou isso. Você não lembra?"],
+			[7, "Eu estava esperando alguém. Era alto assim, igual você."],
+		],
 	},
 	"nobre": {
 		"name": "A Nobre",
 		"who": "Juntou tudo o que era dos outros e trancou. É por causa dela que ninguém sai daqui.",
-		"how": "Na sala dela, uma carta sua vira ouro de tempos em tempos. Só cabe uma estátua por vez: enquanto ela estiver na mesa, as outras estão a salvo.",
 		"scribble": [7, "ainda bem"],
-		"tells": [[8, "Fui eu que raspei o seu nome. Você me pediu."]],
+		"tells": [
+			[1, "A cidade lá em cima era minha."],
+			[3, "Fui eu que escolhi quem desceria."],
+			[5, "Combinamos esquecer. Era o único jeito."],
+			[7, "Você já se sentou aqui. Do meu lado."],
+			[8, "Fui eu que raspei o seu nome. Você me pediu.", "Não importa mais."],
+		],
 	},
 }
 
@@ -71,6 +103,14 @@ static func scribble(id: String) -> String:
 # O que este rival já contou em algum duelo.
 static func heard(id: String) -> Array:
 	return (PAGES[id].get("tells", []) as Array).map(func(tell: Array) -> String: return tell[1]).filter(Collection.has_heard)
+
+
+# O que o Quill responde no livro a uma dessas falas, ou "".
+static func answer(id: String, line: String) -> String:
+	for tell: Array in PAGES[id]["tells"]:
+		if tell[1] == line and tell.size() > 2:
+			return tell[2]
+	return ""
 
 
 # A próxima coisa que ele tem para contar, ou "".
