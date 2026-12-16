@@ -21,6 +21,7 @@ func _open() -> void:
 	run.save_path = "user://teste_dedos.save"
 	root.get_node("Achievements").path = "user://teste_conquistas.cfg"
 	load("res://scripts/run/collection.gd").path = "user://teste_colecao.cfg"
+	load("res://scripts/run/ash_bank.gd").path = "user://teste_cinzas.cfg"
 	load("res://scenes/battle/ui/first_time.gd").path = "user://teste_dicas.cfg"
 	if rival == "":
 		change_scene_to_file(TableStage.route("res://scenes/tutorial/tutorial.tscn"))

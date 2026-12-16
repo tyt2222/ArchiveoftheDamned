@@ -12,6 +12,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var run: Node = root.get_node("RunState")
 	run.save_path = "user://teste_generico3d.save"
+	load("res://scripts/run/ash_bank.gd").path = "user://teste_cinzas.cfg"
 	run.new_run(3)
 	run.enter(run.available()[0])
 	run.map[run.node]["enemy"] = 6

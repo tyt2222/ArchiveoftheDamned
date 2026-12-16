@@ -34,16 +34,21 @@ var _sheet: MenuSheet
 var _table: MenuTable
 var _window: TableWindow
 var _cards: Array = [] # um botão por opção
+var _entries_shown: Array = []
 var _dealt := false
 var _credits: Control
 var _credits_card: Control
 var _book: CardBook
+var _panel: Control # a loja ou a escolha de nível, quando aberta
 
 
 func _ready() -> void:
 	theme = UiStyle.theme()
+	if Achievements.has("nobre"): # quem já venceu uma run antes de haver níveis
+		AshBank.open_level(2)
 	add_child(_sfx)
 	var entries := _entries()
+	_entries_shown = entries
 	_sheet = MenuSheet.new(entries)
 	add_child(_sheet)
 	_table = MenuTable.new(_sheet)
@@ -61,7 +66,7 @@ func _ready() -> void:
 	_sfx.play(&"pegar")
 	await get_tree().create_timer(0.5).timeout
 	_dealt = true
-	if _credits == null and _book == null and not Settings.is_open() and get_viewport().gui_get_focus_owner() == null:
+	if _credits == null and _book == null and _panel == null and not Settings.is_open() and get_viewport().gui_get_focus_owner() == null:
 		_cards[0].grab_focus()
 
 
@@ -71,7 +76,7 @@ func _exit_tree() -> void:
 
 func _input(event: InputEvent) -> void:
 	# Sem nada marcado (o mouse saiu), a primeira seta ou Enter marca a primeira opção.
-	if _dealt and _credits == null and _book == null and get_viewport().gui_get_focus_owner() == null and not _cards.is_empty():
+	if _dealt and _credits == null and _book == null and _panel == null and get_viewport().gui_get_focus_owner() == null and not _cards.is_empty():
 		for action in ["ui_up", "ui_down", "ui_left", "ui_right", "ui_accept"]:
 			if event.is_action_pressed(action):
 				_cards[0].grab_focus()
@@ -90,8 +95,7 @@ func _entries() -> Array:
 	var entries: Array = [] # [título, nota, ação, principal]
 	if RunState.has_run():
 		entries.append(["Continuar", _run_note(), _continue, true])
-		entries.append(["Nova run", "", func() -> void:
-			_confirm_loss("Começar outra run apaga o caminho que está salvo.", _new_run), false])
+		entries.append(["Nova run", "", _new_run, false])
 		entries.append(["Tutorial", "", func() -> void:
 			_confirm_loss("Terminar o tutorial começa outra run e apaga a atual.", _tutorial), false])
 	elif RunState.has_save():
@@ -100,6 +104,7 @@ func _entries() -> Array:
 	else:
 		entries.append(["Começar", "O jogo começa pelo tutorial.", _tutorial, true])
 	entries.append(["Livro", Idioma.t("Suas cartas"), _open_book, false])
+	entries.append(["Loja", Idioma.t("%d cinzas") % AshBank.held(), _open_shop, false])
 	entries.append(["Conquistas", Idioma.t("%d de %d abertas") % [Achievements.count(), Achievements.LIST.size()], func() -> void: Settings.open_page("conquistas"), false])
 	entries.append(["Ajustes", "", func() -> void: Settings.open(), false])
 	entries.append(["Sair", "", func() -> void: get_tree().quit(), false])
@@ -186,9 +191,48 @@ func _continue() -> void:
 	Transition.to(MAP_SCENE)
 
 
+# Primeiro o nível; o bilhete também avisa se há uma run salva que vai se perder.
 func _new_run() -> void:
-	RunState.start_run()
-	Transition.to(MAP_SCENE)
+	var warning := "Começar outra run apaga o caminho que está salvo." if RunState.has_run() else ""
+	var note := LevelNote.new(_sfx, RunState.difficulty, warning)
+	_show_panel(note)
+	var level: int = await note.answered
+	_sfx.play(&"carimbo")
+	if level > 0:
+		RunState.start_run(level)
+		Transition.to(MAP_SCENE)
+	else:
+		_close_panel()
+
+
+func _open_shop() -> void:
+	var shop := AshShop.new(_sfx)
+	_show_panel(shop)
+	await shop.closed
+	_close_panel()
+
+
+# Com uma folha por cima, as opções da mesa não respondem às setas.
+func _show_panel(panel: Control) -> void:
+	_panel = panel
+	panel.set_meta("opener", get_viewport().gui_get_focus_owner())
+	for button: Button in _cards:
+		button.focus_mode = Control.FOCUS_NONE
+	add_child(panel)
+
+
+func _close_panel() -> void:
+	var opener: Control = _panel.get_meta("opener")
+	_panel.queue_free()
+	_panel = null
+	for button: Button in _cards:
+		button.focus_mode = Control.FOCUS_ALL
+	for i in _cards.size():
+		if _entries_shown[i]["title"] == "Loja":
+			_entries_shown[i]["note"] = Idioma.t("%d cinzas") % AshBank.held()
+	_sheet.rewrite()
+	if opener != null:
+		opener.grab_focus()
 
 
 func _tutorial() -> void:

@@ -4,16 +4,16 @@ extends RefCounted
 # As relíquias: acessórios que o jogador usa na própria mão, até três por vez. O id é o nome do modelo em art/acessorios.
 # O que cada uma faz está em BattleManager (durante o duelo) e em RunState (fora dele).
 const MAX := 3
-const TIER_NAMES := ["", "Comum", "Forte", "Rara"]
-const TIER_WEIGHTS := [0, 60, 30, 10] # a chance de cada nível quando uma relíquia é sorteada
+const TIER_NAMES := ["", "Comum", "Forte", "Rara", "Lendária"]
+const TIER_WEIGHTS := [0, 60, 30, 10, 3] # a chance de cada nível quando uma relíquia é sorteada
 const SLOT_FINGERS: Array[StringName] = [&"anelar", &"indicador", &"polegar"] # o dedo de cada um dos três lugares
-# id -> [nome, efeito, nível de força (1 comum, 2 forte, 3 rara)]. O nível vem de quanto ela soma às vitórias em tests/sim_balance.gd.
+# id -> [nome, efeito, nível de força (1 comum, 2 forte, 3 rara, 4 lendária)]. O nível vem de quanto ela soma às vitórias em tests/sim_balance.gd.
 const ALL := {
 	&"anel_ouro": ["Anel de ouro", "Você começa o duelo com duas velas acesas.", 1],
 	&"anel_prata": ["Anel de prata", "A sua mão inicial vem com pelo menos 3 lembranças.", 1],
 	&"anel_cobre_martelado": ["Anel martelado", "A sua primeira lembrança destruída volta para a mão.", 1],
 	&"anel_cobre_torcido": ["Anel trançado", "A primeira lembrança que você joga ganha +1 de ataque e +1 de vida.", 3],
-	&"anel_cobre_velho": ["Anel azinhavrado", "Quem destrói uma lembrança sua em combate leva 1 de dano.", 3],
+	&"anel_cobre_velho": ["Anel azinhavrado", "Quem destrói uma lembrança sua em combate leva 1 de dano.", 4],
 	&"anel_ferro": ["Anel de ferro", "O primeiro ataque do rival causa 2 a menos.", 3],
 	&"anel_prego": ["Prego torto", "Os seus ataques diretos na mão do rival causam +1.", 2],
 	&"sinete_fechadura": ["Sinete da fechadura", "Cada rival vencido deixa 1 fragmento a mais.", 1],
@@ -49,10 +49,11 @@ static func on_wrist(id: StringName) -> bool:
 
 
 # Sorteia uma que o jogador ainda não usa: primeiro o nível, depois a peça. Vazio se ele já tem todas de todos os níveis.
-static func roll(rng: RandomNumberGenerator, owned: Array) -> StringName:
+# `pool`: as que podem sair; as da run são as liberadas na loja do menu (AshBank.relic_pool).
+static func roll(rng: RandomNumberGenerator, owned: Array, pool := ALL.keys()) -> StringName:
 	var by_tier := {}
 	var total := 0
-	for id: StringName in ALL:
+	for id: StringName in pool:
 		if not owned.has(id):
 			if not by_tier.has(tier(id)):
 				by_tier[tier(id)] = []

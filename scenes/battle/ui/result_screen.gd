@@ -11,7 +11,7 @@ const SHEET := Rect2(260, 60, 760, 600)
 const CARD_SCALE := 0.64
 const CARD_Y := 372.0
 const CARD_GAP := 222.0
-const LEDGER := Rect2(400, 244, 480, 44) # primeira linha do resumo; as outras descem
+const LEDGER := Rect2(400, 238, 480, 44) # primeira linha do resumo; as outras descem
 const SHARDS := preload("res://art/loja/fragmentos.png")
 const MENU_SCENE := "res://scenes/menu/menu.tscn"
 
@@ -26,6 +26,7 @@ var _hovered := -1
 var _next: PaperButton
 var _first: PaperButton
 var _fragments := 0
+var _ashes := 0
 var _ledger: Array = [] # [rótulo, valor]
 var _sfx: Sfx
 
@@ -42,8 +43,9 @@ func _ready() -> void:
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.25)
 
 
-func show_victory(rival: String, rewards: Array, faces: CardFaces, fragments := 0) -> void:
+func show_victory(rival: String, rewards: Array, faces: CardFaces, fragments := 0, ashes := 0) -> void:
 	_fragments = fragments
+	_ashes = ashes
 	show_reward("Vitória", Idioma.t("%s caiu. Escolha uma lembrança: ela toma o lugar de um Husk.") % Idioma.t(rival), "vencido", rewards, faces, "Voltar ao mapa")
 
 
@@ -65,21 +67,26 @@ func show_reward(title: String, subtitle: String, stamp: String, rewards: Array,
 	queue_redraw()
 
 
-func show_defeat(rival: String) -> void:
+# `last`: no nível em que perder encerra a run, não há nova tentativa.
+func show_defeat(rival: String, last := false) -> void:
 	_title = "Derrota"
 	_subtitle = Idioma.t("A sua mão se fechou. %s venceu.") % Idioma.t(rival)
 	_stamp = "esquecido"
 	_ledger = _summary()
-	_add_button("Tentar de novo", Color("c08a3c"), 458, func() -> void: retry.emit())
+	if not last:
+		_add_button("Tentar de novo", Color("c08a3c"), 458, func() -> void: retry.emit())
 	_add_button("Nova run", UiStyle.PAPER, 520, func() -> void: restart.emit())
 	_add_button("Menu principal", UiStyle.PAPER, 582, func() -> void: Transition.to(MENU_SCENE))
 	_first.grab_focus.call_deferred()
 	queue_redraw()
 
 
-func show_run_won() -> void:
+# `opened`: o nível de dificuldade que esta vitória abriu, ou 0.
+func show_run_won(opened := 0) -> void:
 	_title = "Fim do caminho"
 	_subtitle = "Você venceu o último rival."
+	if opened > 0:
+		_subtitle = Idioma.t(_subtitle) + " " + Idioma.t("O nível %d se abriu.") % opened
 	_stamp = "completo"
 	_ledger = _summary()
 	_add_button("Modo infinito", Color("c08a3c"), 458, func() -> void: endless.emit())
@@ -96,6 +103,7 @@ func _summary() -> Array:
 		["Salas atravessadas", Idioma.t("%d de %d") % [run["rooms"], run["total"]]],
 		["Lembranças no baralho", str(run["memories"])],
 		["Fragmentos", str(run["fragments"])],
+		["Cinzas ganhas", str(RunState.ashes)],
 	]
 
 
@@ -189,6 +197,8 @@ func _draw() -> void:
 	if _fragments > 0:
 		draw_texture_rect_region(SHARDS, Rect2(306, 588, 40, 40), Rect2(0, 0, 256, 256))
 		draw_string(UiStyle.title_font(0.7), Vector2(350, 618), "+%d" % _fragments, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UiStyle.INK)
+	if _ashes > 0:
+		draw_string(UiStyle.typed_font(), Vector2(310, 644), Idioma.t("+%d cinzas") % _ashes, HORIZONTAL_ALIGNMENT_LEFT, 170, 18, UiStyle.INK)
 	_draw_ledger()
 	if not _stamp.is_empty():
 		draw_set_transform(_stamp_at, 0.16)

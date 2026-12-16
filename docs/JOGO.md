@@ -219,7 +219,7 @@ Para mais tarde:
 Acessórios que o jogador usa na própria mão, até 3 por vez, e só uma no pulso. Valem até o fim da run (`RunState.relics`).
 - **Baús:** 40% dos baús trazem uma. **Combates difíceis:** 1 em cada 3; o rival vencido a entrega na mesa antes da ficha de vitória. A Nobre só dá a pedra.
 - Com a mão cheia (ou o pulso ocupado), a ficha pergunta qual sai: trocar ou recusar.
-- O nível (`Relics.TIER_WEIGHTS`) define a chance no sorteio: comum 60, forte 30, rara 10.
+- O nível (`Relics.TIER_WEIGHTS`) define a chance no sorteio: comum 60, forte 30, rara 10, lendária 3. Só entram no sorteio as comuns e as liberadas na loja do menu.
 - Passe o mouse na sua mão, no duelo, ou nas peças no canto do mapa, para ler o que fazem. Quando uma age, ela pula na mão e o nome aparece.
 - Nomes, efeitos e níveis ficam em `scripts/run/relics.gd`; o efeito, em `BattleManager` e `RunState`. Teste: `tools/teste/reliquias.gd`. Força de cada uma: `tests/sim_balance.gd -- reliquias`.
 
@@ -240,11 +240,35 @@ Acessórios que o jogador usa na própria mão, até 3 por vez, e só uma no pul
 | Forte | Corrente com cadeado | As suas cartas em defesa levam 1 a menos de dano em combate. | +4,5 |
 | Forte | Atadura com sangue | Quando um dedo seu se fecha, você compra 1 carta. | +2,2 |
 | Rara | Anel trançado | A primeira lembrança que você joga ganha +1 de ataque e +1 de vida. | +11,8 |
-| Rara | Anel azinhavrado | Quem destrói uma lembrança sua em combate leva 1 de dano. | +20 |
+| Lendária | Anel azinhavrado | Quem destrói uma lembrança sua em combate leva 1 de dano. | +20 |
 | Rara | Anel de ferro | O primeiro ataque do rival causa 2 a menos. | +8,2 |
 | Rara | Corrente de ferro | Com três dedos ou menos, as suas cartas têm +1 de ataque. | +8,3 |
 | Rara | Atadura limpa | A sua mão cura 1 a cada 3 turnos seus. | +6,8 |
 | Rara | Atadura velha | Cada dedo seu aguenta 4 de dano em vez de 3. | +6,7 |
+
+## Cinzas, loja e dificuldade
+**Cinzas** são a moeda que fica entre uma run e outra (`scripts/run/ash_bank.gd`, em `user://cinzas.cfg`). Cada sala vencida paga na hora: combate 3, difícil 6, último rival 15.
+
+**Loja** (no menu, `scenes/menu/ash_shop.gd`): melhorias permanentes, com efeito em `RunState`, e artefatos liberados para aparecer nas runs. Os comuns já vêm liberados; forte custa 40, raro 70 e lendário 150.
+
+| Melhoria | Efeito | Preço |
+|---|---|---|
+| Bolso fundo | +1 fragmento no começo, por nível | 15, 30, 50 |
+| Carta guardada | uma carta sorteada no lugar de um Vazio, por nível | 40, 80 |
+| Freguês antigo | o mercador cobra 1 a menos | 45 |
+| Faro | +10% de chance de artefato no baú, por nível | 30, 60 |
+| Herança | começa com um artefato comum sorteado | 100 |
+
+**Dificuldade** (`scripts/run/difficulty.gd`, escolhida em `scenes/menu/level_note.gd` ao começar uma run): 8 níveis, cada um com a sua regra e as dos anteriores. Vencer o último rival abre o seguinte. Cada nível acima do primeiro rende +25% de Cinzas. Vitórias por nível: `tests/sim_balance.gd -- niveis`.
+
+1. O jogo como ele é.
+2. Metade das cartas dos Estranhos tem 1 de vida a mais.
+3. Sem fragmentos no começo; o mercador cobra 1 a mais.
+4. Sem o bilhete do Quill.
+5. 2 Vazios a mais no baralho.
+6. Nos combates difíceis, metade das cartas do rival tem 1 de vida a mais.
+7. Cada dedo dos rivais aguenta 4 de dano.
+8. Perder um duelo encerra a run.
 
 ## Pedras e modo infinito
 - Vencer a Nobre dá uma pedra e abre o **modo infinito**: um mapa novo com o mesmo baralho, pedras e fragmentos (+6).

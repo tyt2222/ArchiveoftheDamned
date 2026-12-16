@@ -180,6 +180,8 @@ func _draw_hud() -> void:
 	var seed_text := Idioma.t("Semente %d") % RunState.map_seed
 	if RunState.loop > 0:
 		seed_text = Idioma.t("Modo infinito · volta %d") % RunState.loop
+	if RunState.difficulty > 1:
+		seed_text += " · " + Idioma.t("Nível %d") % RunState.difficulty
 	_hud.draw_string_outline(UiStyle.title_font(0.7), Vector2(24, 700), seed_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, Color("140c07"))
 	_hud.draw_string(UiStyle.title_font(0.7), Vector2(24, 700), seed_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiStyle.CHALK)
 	_draw_label()

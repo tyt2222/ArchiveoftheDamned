@@ -37,8 +37,10 @@ const SAVE_FILE := "user://run.save"
 const OLD_NAMES := ["Archive of the Damned", "The Archive"] # como o jogo se chamava
 # O que vai para o arquivo além do baralho.
 const QUILL_SPOT := Vector2(1040, 150) # onde a carta do Quill fica no duelo, acima da sua mão
-const SAVED := ["active", "map_seed", "node", "cleared", "fragments", "defeated", "sold", "quill", "quill_torn", "quill_pos", "quill_turn", "candle_spots", "known_rules", "gems", "gem_spots", "loop", "trail", "relics"]
+const SAVED := ["active", "map_seed", "node", "cleared", "fragments", "defeated", "sold", "quill", "quill_torn", "quill_pos", "quill_turn", "candle_spots", "known_rules", "gems", "gem_spots", "loop", "trail", "relics", "difficulty", "ashes"]
 const RELIC_DROP := 1.0 / 3.0 # chance de um combate difícil render uma relíquia
+const ASHES := {MapGen.Kind.FIGHT: 3, MapGen.Kind.HARD: 6, MapGen.Kind.BOSS: 15} # quantas Cinzas vale cada duelo vencido, no nível 1
+const CHEST_RELIC := 0.4 # chance de um baú trazer uma relíquia
 const KEY_FRAGMENTS := 2 # o que a Corrente com chave acha a mais em cada baú
 # Ele acorda com 5 lembranças, duas cópias de cada, e só 10 buracos: menos Husks a cada compra.
 const STARTER := {
@@ -81,6 +83,8 @@ var known_rules: Array = [] # habilidades de rival já vistas; vale para as pró
 var gems: Array = [] # pedras ganhas nesta run
 var gem_spots: Dictionary = {} # número da pedra -> onde o jogador a deixou
 var relics: Array = [] # relíquias em uso, no máximo Relics.MAX
+var difficulty := 1 # o nível desta run; ver Difficulty
+var ashes := 0 # as Cinzas ganhas nesta run; elas já estão guardadas em AshBank
 var tutorial_skipped := false # o tutorial recarrega direto na cena final; não é salvo
 var active := false # há um caminho em andamento (vira falso ao vencer o último rival)
 var save_path := SAVE_FILE
@@ -111,7 +115,8 @@ func new_run(seed_value := -1) -> void:
 	map = MapGen.generate(map_seed)
 	node = -1
 	cleared = -1
-	fragments = STARTING_FRAGMENTS
+	fragments = (0 if difficulty >= Difficulty.POOR else STARTING_FRAGMENTS) + AshBank.level(&"bolso")
+	ashes = 0
 	defeated = 0
 	loop = 0
 	sold = {}
@@ -120,7 +125,7 @@ func new_run(seed_value := -1) -> void:
 	gems = []
 	gem_spots = {}
 	relics = []
-	quill = true
+	quill = difficulty < Difficulty.NO_QUILL
 	quill_torn = false
 	quill_pos = QUILL_SPOT
 	quill_turn = -0.12
@@ -129,10 +134,27 @@ func new_run(seed_value := -1) -> void:
 	for card_id in STARTER:
 		for i in STARTER[card_id]:
 			deck.append(load(CARDS_DIR + card_id + ".tres"))
+	if difficulty >= Difficulty.HUSKS:
+		for i in Difficulty.EXTRA_HUSKS:
+			deck.append(load(CARDS_DIR + "husk.tres"))
+	_take_belongings()
 
 
-# Nova run já gravada em disco.
-func start_run() -> void:
+# O que as melhorias da loja do menu põem na mesa logo no começo.
+func _take_belongings() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = map_seed + 4421
+	var pool := reward_pool()
+	for i in AshBank.level(&"guardada"):
+		var gap := deck.find_custom(func(card: CardData) -> bool: return card.is_gap)
+		deck[gap] = load(CARDS_DIR + pool.pop_at(rng.randi_range(0, pool.size() - 1)) + ".tres")
+	if AshBank.level(&"heranca") > 0:
+		wear(Relics.roll(rng, relics, Relics.ALL.keys().filter(func(id: StringName) -> bool: return Relics.tier(id) == 1)))
+
+
+# Nova run já gravada em disco. Sem dizer o nível, fica o da run anterior.
+func start_run(level := difficulty) -> void:
+	difficulty = level
 	new_run()
 	autosave()
 
@@ -141,6 +163,13 @@ func start_run() -> void:
 func finish_run() -> void:
 	active = false
 	autosave()
+
+
+# O último rival desta run foi vencido. Devolve o nível de dificuldade que se abriu, ou 0.
+func win_run() -> int:
+	_bank_ashes()
+	finish_run()
+	return difficulty + 1 if is_inside_tree() and AshBank.open_level(difficulty + 1) else 0
 
 
 # Depois do último rival: um mapa novo, o mesmo baralho e rivais mais fortes.
@@ -160,9 +189,32 @@ func enter_endless() -> void:
 # mais o `tier` da sala (os Estranhos ficam mais fortes mais fundo no mapa).
 func empowered(cards: Array) -> Array:
 	var level := loop + int(room().get("tier", 0))
+	var kind: int = room().get("kind", -1)
+	var tough_stranger: bool = difficulty >= Difficulty.STRANGERS and kind == MapGen.Kind.FIGHT and current_enemy().generic
+	if tough_stranger or (difficulty >= Difficulty.HARD and kind == MapGen.Kind.HARD):
+		cards = half_tougher(cards)
 	if level <= 0:
 		return cards
 	return cards.map(func(card: CardData) -> CardData: return _stronger(card, level))
+
+
+# Uma carta sim, outra não, com +1 de vida. Em todas, o duelo ficava quase impossível (tests/sim_balance.gd -- niveis).
+func half_tougher(cards: Array) -> Array:
+	var out := cards.duplicate()
+	for i in range(0, out.size(), 2):
+		out[i] = _tougher(out[i])
+	return out
+
+
+# +1 de vida, sem mexer no ataque.
+func _tougher(card: CardData) -> CardData:
+	if card.is_gap or card.is_special():
+		return card
+	var out: CardData = card.duplicate()
+	out.hp += 1
+	if card.evolves_to != null:
+		out.evolves_to = _tougher(card.evolves_to)
+	return out
 
 
 func _stronger(card: CardData, level: int) -> CardData:
@@ -352,6 +404,7 @@ func take_reward(reward: CardData) -> void:
 		if deck[i].is_gap:
 			deck[i] = reward
 			break
+	_bank_ashes()
 	cleared = node
 	autosave()
 
@@ -364,8 +417,11 @@ func treasure_reward() -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = map_seed + node * 977 + 13
 	var roll := rng.randf()
-	if roll < 0.4:
-		var relic := Relics.roll(rng, relics)
+	var odds := CHEST_RELIC + 0.1 * AshBank.level(&"faro")
+	# O resto dos achados se aperta no que sobra; sem Faro, a conta não muda.
+	roll = roll / odds * CHEST_RELIC if roll < odds else remap(roll, odds, 1.0, CHEST_RELIC, 1.0)
+	if roll < CHEST_RELIC:
+		var relic := Relics.roll(rng, relics, AshBank.relic_pool())
 		if relic != &"":
 			return {"kind": &"relic", "relic": relic}
 	if roll < 0.6:
@@ -414,7 +470,7 @@ func relic_drop() -> StringName:
 		return &""
 	var rng := RandomNumberGenerator.new()
 	rng.seed = map_seed + node * 613 + 71
-	return Relics.roll(rng, relics) if rng.randf() < RELIC_DROP else &""
+	return Relics.roll(rng, relics, AshBank.relic_pool()) if rng.randf() < RELIC_DROP else &""
 
 
 # Põe a relíquia na mão. `out` é a que sai para dar lugar; a nova fica no lugar dela.
@@ -442,6 +498,18 @@ func fragment_reward() -> int:
 	return 0
 
 
+# As Cinzas que o rival desta sala deixa, conforme o nível.
+func ash_reward() -> int:
+	return Difficulty.ashes(ASHES.get(room().get("kind", -1), 0), difficulty)
+
+
+# Guarda as Cinzas da sala vencida. Só quando ela fica vencida de vez: refazer o duelo não paga de novo.
+func _bank_ashes() -> void:
+	ashes += ash_reward()
+	if is_inside_tree() and ash_reward() > 0:
+		AshBank.earn(ash_reward())
+
+
 func add_fragments(amount: int) -> void:
 	fragments += amount
 
@@ -466,11 +534,12 @@ func shop_offers() -> Array:
 	# Duas lembranças e, na última prateleira, um terreno.
 	var picks: Array = pool.slice(0, SHOP_SLOTS - 1)
 	picks.append(TERRAINS[rng.randi_range(0, TERRAINS.size() - 1)])
+	var change := (1 if difficulty >= Difficulty.POOR else 0) - AshBank.level(&"fregues")
 	var offers: Array = []
 	for card_id in picks:
 		if not sold.get(node, []).has(card_id):
 			var card: CardData = load(CARDS_DIR + card_id + ".tres")
-			offers.append({"card": card, "price": price_of(card)})
+			offers.append({"card": card, "price": maxi(price_of(card) + change, 1)})
 	return offers
 
 

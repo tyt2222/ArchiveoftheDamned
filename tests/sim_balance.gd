@@ -2,7 +2,7 @@ extends SceneTree
 
 # Mede o equilíbrio: a IA joga dos dois lados muitas vezes.
 # Rodar: godot --headless --path magnum_opus -s res://tests/sim_balance.gd
-# Com "-- cartas", mede também cada carta somada ao baralho inicial; com "-- reliquias [ids]", só as relíquias.
+# Com "-- cartas", mede também cada carta somada ao baralho inicial; com "-- reliquias [ids]", só as relíquias; com "-- niveis", cada nível de dificuldade.
 const GAMES := 600
 const TURN_LIMIT := 200
 const Run := preload("res://scripts/run/run_state.gd")
@@ -11,11 +11,16 @@ const STAGES := [["menino", 0, 80], ["gatuno", 1, 70], ["faminto", 2, 60], ["des
 
 
 var _relics: Array = []
+var _level := 1
 
 
 func _init() -> void:
 	if "reliquias" in OS.get_cmdline_user_args():
 		_measure_relics()
+		quit()
+		return
+	if "niveis" in OS.get_cmdline_user_args():
+		_measure_levels()
 		quit()
 		return
 	print("rival          cartas  vitórias  meta   turnos")
@@ -45,6 +50,24 @@ func _measure_relics() -> void:
 		print("%-22s nível %d  %+.1f" % [id, Relics.tier(id), _progress() - base])
 
 
+# Vitórias por rival em cada nível. Os rivais com nome contam como combate difícil e a Nobre como o último.
+func _measure_levels() -> void:
+	var stages: Array = [["generico", 1, 0]] + STAGES
+	print("nível  " + "  ".join(stages.map(func(stage: Array) -> String: return "%-12s" % stage[0])))
+	for level in range(1, Difficulty.COUNT + 1):
+		_level = level
+		print("%5d  " % level + "  ".join(stages.map(func(stage: Array) -> String: return "%-12s" % ("%d%%" % _measure(stage[0], stage[1], [])[0]))))
+
+
+func _rival_cards(enemy: EnemyData, rival: String) -> Array:
+	var run := Run.new()
+	var cards := enemy.cards
+	if (_level >= Difficulty.STRANGERS and enemy.generic) or (_level >= Difficulty.HARD and not enemy.generic and rival != "nobre"):
+		cards = run.half_tougher(cards)
+	run.free()
+	return cards
+
+
 func _progress() -> float:
 	var total := 0.0
 	for stage in STAGES:
@@ -62,6 +85,7 @@ func _average(extra: Array) -> int:
 # [% de vitórias do jogador, turnos por duelo]
 func _measure(rival: String, rewards: int, extra: Array) -> Array:
 	var enemy: EnemyData = load("res://data/enemies/%s.tres" % rival)
+	var cards := _rival_cards(enemy, rival)
 	var wins := 0
 	var turns := 0
 	for game in GAMES:
@@ -69,7 +93,9 @@ func _measure(rival: String, rewards: int, extra: Array) -> Array:
 		var battle := BattleManager.new()
 		battle.face(enemy)
 		battle.relics = _relics
-		battle.start(_player_deck(rewards, extra), enemy.cards)
+		if _level >= Difficulty.FINGERS:
+			battle.resist[BattleManager.ENEMY] += 1
+		battle.start(_player_deck(rewards, extra), cards)
 		for turn in TURN_LIMIT:
 			if battle.is_over():
 				break
@@ -91,6 +117,9 @@ func _player_deck(rewards: int, extra: Array) -> Array:
 	for id in Run.STARTER:
 		for i in Run.STARTER[id]:
 			deck.append(load(Run.CARDS_DIR + id + ".tres"))
+	if _level >= Difficulty.HUSKS:
+		for i in Difficulty.EXTRA_HUSKS:
+			deck.append(load(Run.CARDS_DIR + "husk.tres"))
 	var added: Array = extra.duplicate()
 	for i in rewards:
 		var creatures := _creatures()

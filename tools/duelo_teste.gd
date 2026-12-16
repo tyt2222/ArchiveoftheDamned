@@ -18,6 +18,7 @@ func _run() -> void:
 		rival = args[0]
 	var run: Node = root.get_node("RunState")
 	run.save_path = "user://teste_duelo.save"
+	load("res://scripts/run/ash_bank.gd").path = "user://teste_cinzas.cfg"
 	run.new_run(3)
 	run.enter(run.available()[0])
 	for i in run.ENEMIES.size():

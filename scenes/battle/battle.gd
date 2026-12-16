@@ -228,6 +228,8 @@ func _setup_battle() -> void:
 	if enemy.vault != null:
 		_treasury.prepare()
 	battle.relics = _relics()
+	if RunState.difficulty >= Difficulty.FINGERS:
+		battle.resist[BattleManager.ENEMY] += 1
 	battle.start(RunState.deck, RunState.empowered(enemy.cards))
 	_dress_table()
 
@@ -332,14 +334,16 @@ func _show_result() -> void:
 		if not scene_file_path.contains("tutorial"):
 			Achievements.won_against(enemy.resource_path)
 	if battle.winner != BattleManager.PLAYER:
-		screen.show_defeat(enemy.title if RunState.knows(enemy) else "O desconhecido")
+		var last := RunState.difficulty >= Difficulty.LAST_CHANCE
+		if last:
+			RunState.finish_run()
+		screen.show_defeat(enemy.title if RunState.knows(enemy) else "O desconhecido", last)
 	elif RunState.is_boss_fight():
-		RunState.finish_run()
-		screen.show_run_won()
+		screen.show_run_won(RunState.win_run())
 	else:
 		var gained := RunState.fragment_reward()
 		RunState.add_fragments(gained)
-		screen.show_victory(enemy.title if RunState.knows(enemy) else "O desconhecido", RunState.reward_choices(), _faces, gained)
+		screen.show_victory(enemy.title if RunState.knows(enemy) else "O desconhecido", RunState.reward_choices(), _faces, gained, RunState.ash_reward())
 
 
 func _build_table() -> void:

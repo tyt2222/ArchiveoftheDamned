@@ -72,6 +72,11 @@ func _process(delta: float) -> void:
 		_refresh()
 
 
+# O texto de uma opção mudou.
+func rewrite() -> void:
+	_refresh()
+
+
 func _refresh() -> void:
 	_ink.queue_redraw()
 	render_target_update_mode = SubViewport.UPDATE_ONCE

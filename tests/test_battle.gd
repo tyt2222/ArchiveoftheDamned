@@ -5,6 +5,8 @@ var _failures := 0
 
 
 func _init() -> void:
+	AshBank.path = "user://teste_cinzas.cfg" # longe do progresso do jogador
+	DirAccess.remove_absolute(AshBank.path)
 	_test_empty_lane_hits_hand()
 	_test_abilities()
 	_test_starting_memories()
@@ -33,6 +35,9 @@ func _init() -> void:
 	_test_forecast()
 	_test_save()
 	_test_relics()
+	_test_ashes()
+	_test_difficulty()
+	DirAccess.remove_absolute(AshBank.path)
 	print("OK" if _failures == 0 else "%d falha(s)" % _failures)
 	quit(_failures)
 
@@ -1045,3 +1050,77 @@ func _test_relics() -> void:
 	run.new_run(3)
 	_check(run.relics.is_empty(), "run nova começa sem relíquias")
 	run.free()
+
+
+func _test_ashes() -> void:
+	var run: Node = load("res://scripts/run/run_state.gd").new()
+	run.new_run(7)
+	var plain: Array = run.deck.duplicate()
+	_check(AshBank.held() == 0 and not AshBank.buy_upgrade(&"bolso"), "sem cinzas não se compra")
+	_check(AshBank.has_relic(&"anel_ouro") and not AshBank.has_relic(&"anel_cobre_velho"), "só os artefatos comuns vêm liberados")
+	_check(Relics.tier(&"anel_cobre_velho") == 4 and AshBank.relic_price(&"anel_cobre_velho") == 150, "Anel azinhavrado é lendário")
+	for level: int in Relics.ALL.values().map(func(piece: Array) -> int: return piece[2]):
+		_check(level < Relics.TIER_NAMES.size() and level < Relics.TIER_WEIGHTS.size() and level < AshBank.RELIC_PRICES.size(), "nível sem nome, peso ou preço")
+	AshBank.earn(1000)
+	_check(AshBank.buy_upgrade(&"bolso") and AshBank.held() == 985 and AshBank.level(&"bolso") == 1, "a melhoria custa o que diz")
+	for i in 5:
+		AshBank.buy_upgrade(&"bolso")
+	_check(AshBank.level(&"bolso") == 3 and AshBank.held() == 905, "a melhoria para no último nível")
+	_check(AshBank.buy_relic(&"anel_prego") and not AshBank.buy_relic(&"anel_prego") and AshBank.held() == 865, "o artefato se compra uma vez")
+	_check(AshBank.relic_pool().has(&"anel_prego") and not AshBank.relic_pool().has(&"anel_ferro"), "só o liberado aparece nas runs")
+	for id: StringName in [&"guardada", &"guardada", &"fregues", &"faro", &"heranca"]:
+		_check(AshBank.buy_upgrade(id), "comprar %s" % id)
+	run.enter(0)
+	var offers: Array = run.shop_offers()
+	run.new_run(7)
+	_check(run.fragments == run.STARTING_FRAGMENTS + 3, "Bolso fundo: fragmentos a mais")
+	_check(run.deck.size() == plain.size() and run.deck.filter(func(card: CardData) -> bool: return card.is_gap).size() == 8, "Carta guardada: duas no lugar de Vazios")
+	_check(run.relics.size() == 1 and Relics.tier(run.relics[0]) == 1, "Herança: um artefato comum")
+	_check(offers.all(func(offer: Dictionary) -> bool: return offer["price"] == maxi(run.price_of(offer["card"]) - 1, 1)), "Freguês antigo: 1 a menos")
+	# O que foi comprado volta do arquivo.
+	var left := AshBank.held()
+	AshBank._loaded_from = ""
+	_check(AshBank.held() == left and AshBank.level(&"guardada") == 2 and AshBank.has_relic(&"anel_prego"), "a loja volta igual do arquivo")
+	run.free()
+	DirAccess.remove_absolute(AshBank.path)
+	AshBank._loaded_from = ""
+
+
+func _test_difficulty() -> void:
+	_check(Difficulty.RULES.size() == Difficulty.COUNT + 1, "uma regra por nível")
+	_check(AshBank.top_level() == 1 and AshBank.open_level(2) and not AshBank.open_level(2) and AshBank.top_level() == 2, "vencer abre o nível seguinte")
+	_check(AshBank.open_level(99) and AshBank.top_level() == Difficulty.COUNT, "o último nível é o 8")
+	var run: Node = load("res://scripts/run/run_state.gd").new()
+	run.start_run(1)
+	_check(run.quill and run.fragments == 3 and run.deck.size() == 20, "nível 1: o jogo como ele é")
+	var hard: Dictionary = {}
+	while hard.is_empty() or run.map.filter(_stranger_room).is_empty():
+		run.start_run(8)
+		for room: Dictionary in run.map:
+			if room["kind"] == MapGen.Kind.HARD:
+				hard = room
+	_check(not run.quill and run.fragments == 0 and run.deck.size() == 22, "nível 8: sem bilhete, sem fragmentos, 2 Vazios a mais")
+	var maw := _card("maw")
+	run.enter(hard["id"])
+	var pair: Array = run.empowered([maw, maw])
+	var tough: CardData = pair[0]
+	_check(tough.hp == maw.hp + 1 and tough.atk == maw.atk and tough.evolves_to.hp == maw.evolves_to.hp + 1 and pair[1] == maw, "combate difícil: metade com +1 de vida")
+	_check(run.ash_reward() == 17, "nível 8: 6 cinzas viram 17")
+	run.take_reward(_card("drip"))
+	_check(run.ashes == 17, "a sala vencida paga as cinzas")
+	var stranger: Dictionary = run.map.filter(_stranger_room)[0]
+	run.enter(stranger["id"])
+	_check(run.empowered([maw])[0].hp == maw.hp + int(stranger["tier"]) + 1, "Estranhos com +1 de vida")
+	run.difficulty = 1
+	_check(run.ash_reward() == 3, "nível 1: 3 cinzas por combate")
+	run.save_path = "user://teste_regras.save"
+	run.difficulty = 5
+	run.save_run()
+	run.difficulty = 1
+	_check(run.load_run() and run.difficulty == 5 and run.ashes == 17, "nível e cinzas voltam do save")
+	DirAccess.remove_absolute(run.save_path)
+	run.free()
+
+
+func _stranger_room(room: Dictionary) -> bool:
+	return room["kind"] == MapGen.Kind.FIGHT and room["enemy"] == MapGen.GENERIC_ENEMY
