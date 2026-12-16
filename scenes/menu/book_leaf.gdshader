@@ -6,6 +6,7 @@ render_mode cull_disabled;
 uniform sampler2D paper : source_color, filter_linear_mipmap;
 uniform float turn : hint_range(0.0, 1.0) = 0.0;
 uniform float lift = 0.0;
+uniform float skew = 0.0; // a ponta de baixo vai na frente da de cima (ou atrás, se negativo)
 // Ao virar, a folha leva as duas páginas como estão na tela: a da frente e a do verso.
 uniform bool captured = false;
 // As fotos têm só o que está escrito, com transparência; o papel vem da própria folha.
@@ -25,8 +26,9 @@ float resting(float u) {
 void vertex() {
 	float s = VERTEX.x + WIDE * 0.5;
 	float u = s / WIDE;
-	float swing = sin(turn * PI);
-	float start = turn * PI + swing * 0.75;
+	float here = clamp(turn + skew * (UV.y - 0.5) * sin(turn * PI), 0.0, 1.0);
+	float swing = sin(here * PI);
+	float start = here * PI + swing * 0.75;
 	float bend = -swing * 1.5;
 	float angle = start + bend * u;
 	vec2 at = vec2(cos(start), sin(start)) * s;

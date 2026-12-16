@@ -105,8 +105,15 @@ func _per_page() -> int:
 	return COLUMNS[tab] * ROWS[tab]
 
 
-func pages() -> int:
-	return maxi(ceili((_lists[tab] as Array).size() / float(_per_page())), 1)
+# Quantas folhas tem a parte aberta, ou outra.
+func pages(of := -1) -> int:
+	var which: int = tab if of < 0 else of
+	return maxi(ceili((_lists[which] as Array).size() / float(COLUMNS[which] * ROWS[which])), 1)
+
+
+# O item escolhido, contado a partir do começo da folha.
+func selected_here() -> int:
+	return selected - page * _per_page()
 
 
 # Abre numa aba e numa folha. `at`: o item da folha que já vem escolhido (-1 = o último).

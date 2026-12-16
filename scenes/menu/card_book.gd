@@ -6,6 +6,8 @@ extends Control
 # Aberto e parado, nada em 3D é redesenhado: nem o livro, nem a mesa atrás dele.
 signal closed
 
+enum Leaf { DOWN, LIFTING, HELD, FALLING }
+
 const MODEL := preload("res://art/livro/livro.glb")
 const LEAF_SHADER := preload("res://scenes/menu/book_leaf.gdshader")
 # 100 pixels da tela = 1 unidade do modelo, na altura das páginas.
@@ -22,6 +24,13 @@ const LEAF_RIGHT := Rect2(640, 47, 526, 626)
 const SUN := 0.6 # a luz sobre o livro aberto
 const AIR := 0.4
 const DIM := 0.35 # quanto dela há na mesa, de onde ele sai
+const SHIFT := 36.0 # o livro aberto fica um pouco à direita: à esquerda saem os marcadores
+const LEAF_W := 5.26
+const EDGE := 38.0 # a beirada da folha: com o mouse ali, a ponta se levanta
+const PEEK := 0.07 # quanto ela se levanta
+const PULL := 10.0 # quanto o mouse anda, segurando, para ser a folha e não um clique
+const FLICK := 700.0 # solta nesta velocidade, a folha segue sozinha
+const BOOKMARKS := [preload("res://art/livro/marcador_1.png"), preload("res://art/livro/marcador_2.png"), preload("res://art/livro/marcador_3.png")]
 const TABS := [["Cartas", BookPages.Tab.CARDS], ["Relíquias", BookPages.Tab.RELICS], ["Efeitos", BookPages.Tab.EFFECTS]]
 
 var _sfx: Sfx
@@ -43,13 +52,21 @@ var _turn_picture: TextureRect
 var _turn_leaf: MeshInstance3D
 var _spread := Control.new()
 var _pages: BookPages
-var _turning := false
-var _frozen := false # durante a virada, as páginas são fotos para a folha levar
-var _still: Array = [] # as fotos das páginas, no lugar do conteúdo vivo
+var _leaf := Leaf.DOWN
+var _way := 0 # para onde a folha de cima vai: 1 = para a frente, -1 = para trás
+var _turn := 0.0 # onde ela está: 0 = deitada à direita, 1 = à esquerda
+var _peeking := false # o mouse está na beirada
+var _pressed := false
+var _dragging := false
+var _finish := false # a folha vai até o outro lado sozinha
+var _press := Vector2.ZERO
+var _mouse := Vector2.ZERO
+var _came_from: Array = [] # a aba, a folha e o item de antes, se ela voltar
+var _after := Callable() # o que foi pedido com a folha no ar
+var _still: Array = [] # durante a virada, as fotos das páginas tomam o lugar do conteúdo vivo
 var _mirrors: Array = [] # veem o que está escrito nas páginas, sem a tela mostrar: um guarda as de antes, o outro as de depois
 var _busy := true
-var _tabs: Array = []
-var _arrows: Array = []
+var _bookmarks: Array = []
 
 
 func _init(sfx: Sfx, table: MenuTable, window: TableWindow) -> void:
@@ -194,8 +211,9 @@ func _build_model() -> void:
 
 func _new_leaf(raise: float) -> MeshInstance3D:
 	var mesh := PlaneMesh.new()
-	mesh.size = Vector2(5.26, 6.26)
+	mesh.size = Vector2(LEAF_W, 6.26)
 	mesh.subdivide_width = 48
+	mesh.subdivide_depth = 12
 	var look := ShaderMaterial.new()
 	look.shader = LEAF_SHADER
 	look.set_shader_parameter("paper", _paper_of_model())
@@ -225,6 +243,7 @@ func _build_turning_leaf() -> void:
 	_turn_picture.visible = false
 	_turn_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_turn_leaf = _new_leaf(0.03)
+	_turn_leaf.position.x = SHIFT / 100.0
 	_turn_view.add_child(_turn_leaf)
 
 
@@ -286,7 +305,7 @@ func _open() -> void:
 	swing.tween_property(_cover, "rotation:z", PI, 0.6)
 	swing.tween_property(_cover, "position:y", 0.07, 0.6)
 	swing.tween_property(_spine, "scale:y", SPINE_FLAT, 0.6)
-	swing.tween_property(_model, "position", Vector3.ZERO, 0.6)
+	swing.tween_property(_model, "position", Vector3(SHIFT / 100.0, 0, 0), 0.6)
 	swing.tween_property(_shadow, "position:x", 0.2, 0.6)
 	swing.tween_property(_shadow, "scale:x", 1.55, 0.6)
 	for i in _leaves.size():
@@ -316,7 +335,7 @@ func _turner(leaf: MeshInstance3D) -> Callable:
 
 
 func _close() -> void:
-	if _busy or _turning:
+	if _busy or _wait_leaf(_close):
 		return
 	_busy = true
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -359,6 +378,7 @@ func _close() -> void:
 
 func _build_spread() -> void:
 	_spread.size = size
+	_spread.position.x = SHIFT
 	_spread.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_spread.modulate.a = 0.0
 	_spread.visible = false
@@ -366,36 +386,43 @@ func _build_spread() -> void:
 	add_child(_spread)
 	_pages = BookPages.new(_sfx)
 	_spread.add_child(_pages)
+	# Os marcadores saem de trás da folha da esquerda: daqui para a direita, ela os cobre.
+	var behind := Control.new()
+	behind.position.x = -SHIFT
+	behind.size = Vector2(SHIFT + LEAF_LEFT.position.x + 1.0, size.y)
+	behind.clip_contents = true
+	behind.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_spread.add_child(behind)
 	for i in TABS.size():
-		var tab := PaperButton.new(TABS[i][0], UiStyle.PAPER, UiStyle.INK, 20)
-		tab.position = Vector2(140 + i * 158, 10)
-		tab.size = Vector2(150, 40)
-		tab.pressed.connect(func() -> void: _switch(i))
-		_spread.add_child(tab)
-		_tabs.append(tab)
-	var close := PaperButton.new("Fechar", Color("c08a3c"), UiStyle.INK, 20)
-	close.position = Vector2(990, 10)
-	close.size = Vector2(160, 40)
-	close.pressed.connect(_close)
-	_spread.add_child(close)
-	for way in [-1, 1]:
-		var arrow := PaperButton.new("<" if way < 0 else ">", UiStyle.PAPER, UiStyle.INK, 26)
-		arrow.position = Vector2(250 if way < 0 else 452, 612)
-		arrow.size = Vector2(58, 38)
-		var step: int = way
-		arrow.pressed.connect(func() -> void: _flip(step))
-		_spread.add_child(arrow)
-		_arrows.append(arrow)
+		var mark := Bookmark.new(TABS[i][0], BOOKMARKS[i])
+		mark.position.y = 84.0 + i * 68.0
+		mark.pressed.connect(func() -> void: _switch(i))
+		mark.mouse_entered.connect(func() -> void: _peeking = false)
+		behind.add_child(mark)
+		_bookmarks.append(mark)
+	var hint := Label.new()
+	hint.text = "Segure a folha e puxe para virar · Clique fora do livro para fechar"
+	hint.position = Vector2(LEAF_LEFT.position.x, 690)
+	hint.size = Vector2(LEAF_LEFT.size.x * 2.0, 24)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_font_override("font", UiStyle.text_font())
+	hint.add_theme_font_size_override("font_size", 17)
+	hint.add_theme_color_override("font_color", Color(0.85, 0.76, 0.6, 0.75))
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_spread.add_child(hint)
 	_pages.turn_to(TABS[0][1], 0)
 	_pages.apply_layers(MIRROR_LAYER | 1)
-	_sync_buttons()
+	_sync_marks(0)
 
 
 func _switch(index: int) -> void:
-	var now := _tab_index()
-	if _busy or _turning or index == now:
+	if _busy or _wait_leaf(_switch.bind(index)):
 		return
-	_turn(1 if index > now else -1, func() -> void: _pages.turn_to(TABS[index][1], 0))
+	var now := _tab_index()
+	if index == now:
+		return
+	_sync_marks(index)
+	_start_turn(1 if index > now else -1, TABS[index][1], 0, 0)
 
 
 func _tab_index() -> int:
@@ -405,22 +432,69 @@ func _tab_index() -> int:
 	return 0
 
 
+# A folha vizinha, [aba, folha]. O livro é um só: depois da última folha de uma parte vem a primeira da seguinte.
+func _next_to(way: int) -> Array:
+	if _pages.page + way >= 0 and _pages.page + way < _pages.pages():
+		return [_pages.tab, _pages.page + way]
+	var index := _tab_index() + way
+	if index < 0 or index >= TABS.size():
+		return []
+	var tab: int = TABS[index][1]
+	return [tab, 0 if way > 0 else _pages.pages(tab) - 1]
+
+
 # `at`: o item que já vem escolhido na folha nova (-1 = o último).
 func _flip(way: int, at := 0) -> void:
-	if _busy or _turning or _pages.page + way < 0 or _pages.page + way >= _pages.pages():
+	if _busy:
 		return
-	_turn(way, func() -> void: _pages.turn_to(_pages.tab, _pages.page + way, at))
+	if _leaf == Leaf.HELD and _peeking and not _pressed and way == _way: # a ponta já está levantada
+		_finish = true
+		return
+	if _wait_leaf(Callable()):
+		return
+	var goal := _next_to(way)
+	if not goal.is_empty():
+		_start_turn(way, goal[0], goal[1], at)
+
+
+# Com a folha no ar, ela se deita antes; o que foi pedido vem em seguida. Devolve se é preciso esperar.
+func _wait_leaf(then: Callable) -> bool:
+	if _leaf == Leaf.DOWN:
+		return false
+	if not _pressed:
+		_peeking = false
+		if then.is_valid():
+			_after = then
+	return true
+
+
+func _start_turn(way: int, tab: int, page: int, at: int) -> void:
+	_finish = true
+	_lean(way, 0.75)
+	_lift_leaf(way, tab, page, at)
+
+
+# A folha é puxada por cima ou por baixo (0 a 1): esse lado vai na frente.
+func _lean(way: int, where: float) -> void:
+	(_turn_leaf.material_override as ShaderMaterial).set_shader_parameter("skew", _skew(way, where))
+
+
+static func _skew(way: int, where: float) -> float:
+	return (where - 0.5) * 0.4 * way
 
 
 # A folha atravessa o livro levando uma página em cada face: o que estava escrito de um lado
 # e o que vai estar do outro. As páginas são fotografadas pelo espelho, e a nova nunca
 # aparece na tela antes de a folha cobrir.
-func _turn(way: int, change: Callable) -> void:
-	_turning = true
-	_sfx.play(&"comprar", 0.12)
+func _lift_leaf(way: int, tab: int, page: int, at: int) -> void:
+	_leaf = Leaf.LIFTING
+	_way = way
+	_came_from = [_pages.tab, _pages.page, _pages.selected_here()]
+	if not _peeking or _pressed:
+		_sfx.play(&"comprar", 0.12)
 	var before := await _photograph(0)
 	_freeze(before[0], before[1])
-	change.call()
+	_pages.turn_to(tab, page, at)
 	var after := await _photograph(1)
 	# Virando para a frente, a folha sai da direita e pousa na esquerda; para trás, o inverso.
 	var forward := way > 0
@@ -428,22 +502,93 @@ func _turn(way: int, change: Callable) -> void:
 	_print_on(look, "front", before[1] if forward else after[1])
 	_print_on(look, "back", after[0] if forward else before[0])
 	look.set_shader_parameter("captured", true)
-	var from := 0.0 if forward else 1.0
-	_set_turn(_turn_leaf, from)
+	_turn = 0.0 if forward else 1.0
+	_set_turn(_turn_leaf, _turn)
 	_turn_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	await RenderingServer.frame_post_draw
 	# A folha cobre uma das páginas; é nela que a nova entra no lugar.
 	_turn_picture.visible = true
 	var uncovered: TextureRect = _still[1] if forward else _still[0]
 	uncovered.texture = after[1] if forward else after[0]
-	var swing := create_tween()
-	swing.tween_method(_turner(_turn_leaf), from, 1.0 - from, 0.6).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
-	await swing.finished
+	_leaf = Leaf.HELD
+
+
+# Com a folha na mão, ela segue o mouse; na beirada, só levanta a ponta.
+func _process(delta: float) -> void:
+	if _leaf != Leaf.HELD:
+		return
+	if _finish:
+		_drop_leaf(true)
+	elif _dragging or _pressed or _peeking:
+		var rest := 0.0 if _way > 0 else 1.0
+		var goal := _reach() if _dragging else rest + PEEK * _way
+		_turn = lerpf(_turn, goal, 1.0 - exp(-(20.0 if _dragging else 10.0) * delta))
+		_set_turn(_turn_leaf, _turn)
+	else:
+		_drop_leaf(false)
+
+
+# Termina de virar, ou volta para onde estava.
+func _drop_leaf(through: bool) -> void:
+	_leaf = Leaf.FALLING
+	_finish = false
+	_peeking = false
+	if not through:
+		_pages.turn_to(_came_from[0], _came_from[1], _came_from[2])
+	var goal := 1.0 if (_way > 0) == through else 0.0
+	var far := absf(goal - _turn)
+	var fall := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT if far > 0.9 else Tween.EASE_OUT)
+	fall.tween_method(_turner(_turn_leaf), _turn, goal, maxf(0.6 * far, 0.16))
+	await fall.finished
 	_thaw()
 	_turn_picture.visible = false
 	_turn_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	look.set_shader_parameter("captured", false)
-	_turning = false
+	(_turn_leaf.material_override as ShaderMaterial).set_shader_parameter("captured", false)
+	_leaf = Leaf.DOWN
+	if _after.is_valid():
+		var then := _after
+		_after = Callable()
+		then.call()
+
+
+# Onde a folha precisa estar para o ponto que a mão segura ficar debaixo do mouse.
+func _reach() -> float:
+	var u := _grip()
+	var held := LEAF_RIGHT.position.x + LEAF_RIGHT.size.x * u * _way
+	var target := _mouse.x + held - _press.x
+	var low := 0.0
+	var high := 1.0
+	for i in 16:
+		var middle := (low + high) / 2.0
+		if _seen_at(middle, u) > target:
+			low = middle
+		else:
+			high = middle
+	return low
+
+
+# A que distância da lombada a mão segura (0 a 1). Perto demais dela a folha não teria como acompanhar.
+func _grip() -> float:
+	return clampf(absf(_press.x - LEAF_RIGHT.position.x) / LEAF_RIGHT.size.x, 0.55, 1.0)
+
+
+func _height() -> float:
+	return clampf((_press.y - LEAF_LEFT.position.y) / LEAF_LEFT.size.y, 0.0, 1.0)
+
+
+# Onde um ponto da folha aparece na tela: a mesma curva do book_leaf.gdshader, vista pela câmera.
+func _seen_at(turn: float, u: float) -> float:
+	var v := _height()
+	var here := clampf(turn + _skew(_way, v) * (v - 0.5) * sin(turn * PI), 0.0, 1.0)
+	var swing := sin(here * PI)
+	var start := here * PI + swing * 0.75
+	var bend := -swing * 1.5
+	var at := Vector2.from_angle(start) * u * LEAF_W
+	if absf(bend) > 0.001:
+		var angle := start + bend * u
+		at = Vector2(sin(angle) - sin(start), cos(start) - cos(angle)) * LEAF_W / bend
+	var eye := 3.6 / tan(deg_to_rad(FOV / 2))
+	return LEAF_RIGHT.position.x + at.x * 100.0 * eye / (eye - at.y)
 
 
 # Um lado da folha que vira mostra uma parte da imagem do espelho.
@@ -466,14 +611,13 @@ func _photograph(which: int) -> Array:
 	for page: Rect2 in [LEAF_LEFT, LEAF_RIGHT]:
 		var photo := AtlasTexture.new()
 		photo.atlas = mirror.get_texture()
-		photo.region = Rect2(page.position * dots, page.size * dots)
+		photo.region = Rect2((page.position + _spread.position) * dots, page.size * dots)
 		pages.append(photo)
 	return pages
 
 
 # As fotos tomam o lugar do conteúdo, que passa a existir só para o espelho.
 func _freeze(left: Texture2D, right: Texture2D) -> void:
-	_frozen = true
 	_pages.apply_layers(MIRROR_LAYER)
 	for i in 2:
 		var photo: TextureRect = _still[i]
@@ -481,43 +625,117 @@ func _freeze(left: Texture2D, right: Texture2D) -> void:
 		photo.position = (LEAF_LEFT if i == 0 else LEAF_RIGHT).position
 		photo.size = LEAF_LEFT.size
 		photo.visible = true
-	_sync_buttons()
 
 
 func _thaw() -> void:
-	_frozen = false
 	_pages.apply_layers(MIRROR_LAYER | 1)
 	for photo: TextureRect in _still:
 		photo.visible = false
-	_sync_buttons()
+	_sync_marks(_tab_index())
 
 
-func _sync_buttons() -> void:
-	(_arrows[0] as PaperButton).visible = _pages.page > 0 and not _frozen
-	(_arrows[1] as PaperButton).visible = _pages.page < _pages.pages() - 1 and not _frozen
-	for i in _tabs.size():
-		(_tabs[i] as PaperButton).tone(Color("c08a3c") if i == _tab_index() else UiStyle.PAPER)
+func _sync_marks(index: int) -> void:
+	for i in _bookmarks.size():
+		(_bookmarks[i] as Bookmark).chosen = i == index
 
 
 # ---- mouse e teclado ----
 
 
 func _gui_input(event: InputEvent) -> void:
-	if _busy or _turning:
+	if _busy:
 		return
 	if event is InputEventMouseMotion:
-		_pages.hover(event.position)
-	elif event is InputEventMouseButton and event.pressed:
+		_mouse = event.position - _spread.position
+		if _pressed:
+			_pull()
+		else:
+			_look()
+	elif event is InputEventMouseButton:
+		_mouse = event.position - _spread.position
 		match event.button_index:
 			MOUSE_BUTTON_LEFT:
-				_pages.click(event.position)
+				if event.pressed:
+					_take()
+				elif _pressed:
+					_let_go()
 			MOUSE_BUTTON_WHEEL_UP:
-				_flip(-1)
+				if event.pressed:
+					_flip(-1)
 			MOUSE_BUTTON_WHEEL_DOWN:
-				_flip(1)
+				if event.pressed:
+					_flip(1)
 
 
-# As setas escolhem na página da esquerda e viram a folha nas beiradas; Tab troca de aba; Esc fecha.
+# De que lado o mouse está na beirada de uma folha: -1, 1 ou 0.
+func _edge() -> int:
+	if _mouse.y < LEAF_LEFT.position.y or _mouse.y > LEAF_LEFT.end.y:
+		return 0
+	if _mouse.x >= LEAF_LEFT.position.x and _mouse.x < LEAF_LEFT.position.x + EDGE:
+		return -1
+	return 1 if _mouse.x > LEAF_RIGHT.end.x - EDGE and _mouse.x <= LEAF_RIGHT.end.x else 0
+
+
+func _look() -> void:
+	var edge := _edge()
+	if _leaf != Leaf.DOWN:
+		_peeking = _peeking and edge == _way
+		return
+	_pages.hover(_mouse)
+	if edge != 0:
+		_peeking = true
+		_press = _mouse
+		_raise(edge)
+
+
+# Tira do lugar a folha desse lado, se houver outra depois dela.
+func _raise(way: int) -> void:
+	var goal := _next_to(way)
+	if goal.is_empty():
+		_peeking = false
+		return
+	_lean(way, _height())
+	_lift_leaf(way, goal[0], goal[1], 0)
+
+
+func _take() -> void:
+	if not LEAF_LEFT.merge(LEAF_RIGHT).grow(14).has_point(_mouse):
+		_close()
+		return
+	if _leaf != Leaf.DOWN and not (_peeking and _edge() == _way):
+		return
+	_pressed = true
+	_press = _mouse
+	if _leaf != Leaf.DOWN:
+		_lean(_way, _height())
+
+
+func _pull() -> void:
+	if _dragging or absf(_mouse.x - _press.x) < PULL:
+		return
+	if _leaf == Leaf.DOWN:
+		_raise(1 if _press.x > LEAF_RIGHT.position.x else -1)
+	elif _leaf != Leaf.FALLING:
+		_sfx.play(&"comprar", 0.12)
+	_dragging = _leaf != Leaf.DOWN
+
+
+func _let_go() -> void:
+	_pressed = false
+	if _dragging:
+		_dragging = false
+		_peeking = false
+		var speed := -Input.get_last_mouse_velocity().x * _way
+		var gone := _reach() if _way > 0 else 1.0 - _reach()
+		_finish = speed > FLICK or (gone > 0.5 and speed > -FLICK)
+	elif _leaf != Leaf.DOWN: # um clique na ponta levantada
+		_sfx.play(&"comprar", 0.12)
+		_finish = true
+	elif absf(_mouse.x - _press.x) < PULL:
+		_pages.click(_mouse)
+
+
+# As setas escolhem na página da esquerda e viram a folha nas beiradas; Tab vai ao próximo marcador; Esc fecha.
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
@@ -526,7 +744,7 @@ func _input(event: InputEvent) -> void:
 	for entry: Array in [["ui_left", Vector2i.LEFT], ["ui_right", Vector2i.RIGHT], ["ui_up", Vector2i.UP], ["ui_down", Vector2i.DOWN]]:
 		if event.is_action_pressed(entry[0], true):
 			get_viewport().set_input_as_handled()
-			if _busy or _turning:
+			if _busy or _leaf != Leaf.DOWN:
 				return
 			var way := _pages.step(entry[1])
 			if way != 0:
