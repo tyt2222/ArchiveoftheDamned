@@ -1,4 +1,4 @@
-# Archive of the Damned
+# The Archive
 
 Roguelike deckbuilder em Godot 4. Você acorda numa mesa sem se lembrar de nada; cada carta é uma
 lembrança que virou monstro, e o seu baralho é tudo o que ainda resta na sua memória.
@@ -69,7 +69,7 @@ Precisa dos modelos de exportação do Godot (no editor: **Editor > Gerenciar mo
 
 ```
 mkdir build
-godot --headless --path . --export-release Windows build/ArchiveOfTheDamned.exe
+godot --headless --path . --export-release Windows build/TheArchive.exe
 ```
 
 Para mandar a alguém, compacte o `.exe` em um `.zip`.
@@ -80,10 +80,19 @@ Usa o modelo de exportação `linux_release.x86_64`, do mesmo pacote do Windows.
 
 ```
 mkdir build/linux
-godot --headless --path . --export-release Linux build/linux/ArchiveOfTheDamned.x86_64
+godot --headless --path . --export-release Linux build/linux/TheArchive.x86_64
 ```
 
-O Windows não guarda a permissão de execução. No Linux, antes de abrir: `chmod +x ArchiveOfTheDamned.x86_64`.
+O Windows não guarda a permissão de execução. No Linux, antes de abrir: `chmod +x TheArchive.x86_64`.
+
+## Publicar no itch.io
+`tools/publicar_itch.py` gera o Windows e o Linux e envia cada um ao seu canal com o [butler](https://itch.io/docs/butler/), que só manda o que mudou:
+
+```
+python tools/publicar_itch.py --target USUARIO/the-archive
+```
+
+A versão enviada é a de `application/config/version` em `project.godot`: suba esse número antes de publicar. Antes do primeiro envio, rode `butler login` uma vez (ou defina `BUTLER_API_KEY`). `--sem-enviar` só gera os pacotes em `build/itch/`, e `--so-windows` e `--so-linux` limitam a uma plataforma. O alvo também pode vir da variável `ITCH_TARGET`.
 
 ## Desempenho
 

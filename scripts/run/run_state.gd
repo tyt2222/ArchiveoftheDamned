@@ -34,6 +34,7 @@ const GEM_TEXTS := {
 }
 const ENDLESS_FRAGMENTS := 6 # o que se ganha ao descer mais uma volta
 const SAVE_FILE := "user://run.save"
+const OLD_NAME := "Archive of the Damned" # como o jogo se chamava
 # O que vai para o arquivo além do baralho.
 const QUILL_SPOT := Vector2(1040, 150) # onde a carta do Quill fica no duelo, acima da sua mão
 const SAVED := ["active", "map_seed", "node", "cleared", "fragments", "defeated", "sold", "quill", "quill_torn", "quill_pos", "quill_turn", "candle_spots", "known_rules", "gems", "gem_spots", "loop", "trail"]
@@ -83,8 +84,19 @@ var save_path := SAVE_FILE
 
 
 func _ready() -> void:
+	_bring_old_files()
 	if not load_run():
 		new_run()
+
+
+# O Godot guarda o progresso numa pasta com o nome do jogo. Na primeira vez com o nome novo, traz o que ficou na antiga.
+func _bring_old_files() -> void:
+	var old := OS.get_user_data_dir().get_base_dir().path_join(OLD_NAME)
+	if FileAccess.file_exists("user://ajustes.cfg") or FileAccess.file_exists(SAVE_FILE) or not DirAccess.dir_exists_absolute(old):
+		return
+	for file: String in ["ajustes.cfg", "colecao.cfg", "conquistas.cfg", "dicas.cfg", "run.save"]:
+		if FileAccess.file_exists(old.path_join(file)):
+			DirAccess.copy_absolute(old.path_join(file), "user://".path_join(file))
 
 
 func new_run(seed_value := -1) -> void:

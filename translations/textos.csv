@@ -436,7 +436,6 @@ Tristeza,Sadness,Tristeza,Грусть,悲伤,
 Vazio,Emptiness,Vacío,Пустота,空虚,
 Vergonha,Shame,Vergüenza,Стыд,羞耻,
 %d de %d abertas,%d of %d unlocked,%d de %d abiertos,Открыто: %d из %d,已解锁 %d/%d,
-O Arquivo dos Esquecidos,The Archive of the Forgotten,El Archivo de los Olvidados,Архив забытых,被遗忘者的档案,
 Run em andamento,Run in progress,Partida en curso,Забег идёт,进行中的旅程,Partida em andamento
 ↑ ↓ escolher · Enter confirmar · Esc ajustes,↑ ↓ choose · Enter confirm · Esc settings,↑ ↓ elegir · Enter confirmar · Esc ajustes,↑ ↓ выбор · Enter подтвердить · Esc настройки,↑ ↓ 选择 · Enter 确认 · Esc 设置,
 Direcional escolher · A confirmar · Start ajustes,D-pad choose · A confirm · Start settings,Cruceta elegir · A confirmar · Start ajustes,Крестовина выбор · A подтвердить · Start настройки,方向键选择 · A 确认 · Start 设置,
@@ -561,36 +560,36 @@ Você preparou o terreno,You laid a terrain,Preparaste el terreno,Вы смен�
 Sacrificada: %s,Sacrificed: %s,Sacrificada: %s,Принесена в жертву: %s,献祭:%s,Carta destruída: %s
 Cartas reveladas: %d,Cards revealed: %d,Cartas reveladas: %d,Раскрыто карт: %d,翻开的牌:%d,
 Cartas compradas: %d,Cards drawn: %d,Cartas robadas: %d,Взято карт: %d,抽牌:%d,
-Husk,,,,,Vazio
-Wick,,,,,Pavio
-Maw,,,,,Boca
-Lurk,,,,,Espião
-Slump,,,,,Cansaço
-Bellow,,,,,Berro
-Chime,,,,,Sininho
-Clam,,,,,Concha
-Creak,,,,,Rangido
-Fang,,,,,Dente
-Gnash,,,,,Mordida
-Jolt,,,,,Choque
-Knot,,,,,Nó
-Loom,,,,,Gigante
-Mope,,,,,Chorão
-Moth,,,,,Mariposa
-Murmur,,,,,Sussurro
-Oaf,,,,,Grandão
-Drip,,,,,Pingo
-Gloom,,,,,Neblina
-Pebble,,,,,Pedrinha
-Pry,,,,,Curioso
-Quake,,,,,Tremor
-Rust,,,,,Ferrugem
-Shriek,,,,,Grito
-Spite,,,,,Rancor
-Tether,,,,,Corda
-Thorn,,,,,Espinho
-Wail,,,,,Lamento
-Dusk,,,,,Anoitecer
+Husk,Husk,,,,Vazio
+Wick,Wick,,,,Pavio
+Maw,Maw,,,,Boca
+Lurk,Lurk,,,,Espião
+Slump,Slump,,,,Cansaço
+Bellow,Bellow,,,,Berro
+Chime,Chime,,,,Sininho
+Clam,Clam,,,,Concha
+Creak,Creak,,,,Rangido
+Fang,Fang,,,,Dente
+Gnash,Gnash,,,,Mordida
+Jolt,Jolt,,,,Choque
+Knot,Knot,,,,Nó
+Loom,Loom,,,,Gigante
+Mope,Mope,,,,Chorão
+Moth,Moth,,,,Mariposa
+Murmur,Murmur,,,,Sussurro
+Oaf,Oaf,,,,Grandão
+Drip,Drip,,,,Pingo
+Gloom,Gloom,,,,Neblina
+Pebble,Pebble,,,,Pedrinha
+Pry,Pry,,,,Curioso
+Quake,Quake,,,,Tremor
+Rust,Rust,,,,Ferrugem
+Shriek,Shriek,,,,Grito
+Spite,Spite,,,,Rancor
+Tether,Tether,,,,Corda
+Thorn,Thorn,,,,Espinho
+Wail,Wail,,,,Lamento
+Dusk,Dusk,,,,Anoitecer
 Feche a mão do rival,Close the rival's hand,Cierra la mano del rival,Сожми руку соперника,让对手的手合上,
 Sobreviva a este turno,Survive this turn,Sobrevive este turno,Переживи этот ход,撑过这一回合,
 Vença neste turno,Win this turn,Gana en este turno,Победи за этот ход,在本回合获胜,
@@ -614,11 +613,11 @@ Você tem um turno. Feche a minha mão.,You have one turn. Close my hand.,Tienes
 Quase. Pense em quem ataca primeiro.,Almost. Think about who attacks first.,Casi. Piensa quién ataca primero.,"Почти. Подумай, кто атакует первым.",差一点。想想谁该先攻击。,
 Ainda não. De novo.,Not yet. Again.,Todavía no. Otra vez.,Ещё нет. Снова.,还不行。再来。,
 "Dica: descarte a carta cinza, jogue a Ferrugem e ataque com ela primeiro.","Hint: archive the gray card, play Rust and attack with it first.","Pista: archiva la carta gris, juega a Rust y ataca primero con ella.","Подсказка: убери серую карту в архив, сыграй Rust и атакуй ею первой.",提示：归档灰色的牌，打出 Rust，并先用它攻击。,
-"Me chamam Quill. Esta carta é minha: fique com ela.
-Se ela ainda estiver com você no fim, vamos nos encontrar.","They call me Quill. This card is mine: keep it.
-If you still have it at the end, we will meet.","Me llaman Quill. Esta carta es mía: quédatela.
-Si aún la tienes al final, nos encontraremos.","Меня зовут Quill. Это моя карта: оставь её себе.
-Если она будет с тобой в конце, мы встретимся.","人们叫我 Quill。这张牌是我的，你留着。
+"Me chamam Quill. Este bilhete é meu: fique com ele.
+Se ele ainda estiver com você no fim, vamos nos encontrar.","They call me Quill. This note is mine: keep it.
+If you still have it at the end, we will meet.","Me llaman Quill. Este papel es mío: quédatelo.
+Si aún lo tienes al final, nos encontraremos.","Меня зовут Quill. Это моя записка: оставь её себе.
+Если она будет с тобой в конце, мы встретимся.","人们叫我 Quill。这张纸条是我的，你留着。
 如果到最后它还在你身边，我们会再见。",
 "Cada rival é alguém que se perdeu. Vença todos,
 e eles voltam a ser lembrança. Esse é o seu trabalho.","Every rival is someone who got lost. Beat them all,

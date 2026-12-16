@@ -1,15 +1,13 @@
 class_name QuillCard
 extends Control
 
-# A carta que o Quill entrega. Fica na mesa, o jogador a arrasta, e quando ele cai ela rasga.
+# O bilhete que o Quill entrega. Fica na mesa, o jogador o arrasta, e quando o dedo cai ele rasga.
 signal moved(position: Vector2, turn: float)
 
 const CARD_SIZE := Vector2(98, 136)
-const REST := Color("221a24") # cartão escuro, para não se confundir com as cartas de jogo
-const BONE := Color("e9dcc0")
-const GILT := Color("c39a52")
-const SCENE_SCALE := 2.6 # tamanho da carta no meio da tela, ao rasgar
-const TEXTURE_SCALE := 4 # a imagem da carta é maior, para não perder nitidez ao crescer
+const NOTE := Color("e0cda2") # papel mais claro que o das cartas, para não se confundir com elas
+const SCENE_SCALE := 2.6 # tamanho do bilhete no meio da tela, ao rasgar
+const TEXTURE_SCALE := 4 # a imagem do bilhete é maior, para não perder nitidez ao crescer
 
 var _drag := Vector2.INF
 var _face := QuillFace.new()
@@ -44,7 +42,7 @@ func _lift(up: bool) -> void:
 	_still.refresh()
 
 
-# A cena do rasgo: a carta vai ao meio da tela, cresce, uma fenda abre de cima a baixo
+# A cena do rasgo: o bilhete vai ao meio da tela, cresce, uma fenda abre de cima a baixo
 # e as duas metades se afastam e caem.
 func tear(sfx: Sfx = null) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -70,7 +68,7 @@ func tear(sfx: Sfx = null) -> void:
 	await fly.finished
 	await get_tree().create_timer(0.5, false).timeout
 
-	# O desenho da carta vira uma imagem, para as metades terem borda irregular.
+	# O desenho do bilhete vira uma imagem, para as metades terem borda irregular.
 	var view := SubViewport.new()
 	view.size = Vector2i(CARD_SIZE * TEXTURE_SCALE)
 	view.transparent_bg = true
@@ -130,7 +128,7 @@ func tear(sfx: Sfx = null) -> void:
 				fibre.add_point(point - CARD_SIZE / 2 + shift)
 			piece.add_child(fibre)
 		halves.append(piece)
-	visible = false # a carta de verdade cede lugar às duas metades
+	visible = false # o bilhete de verdade cede lugar às duas metades
 
 	# A fenda abre de cima a baixo, rápido, com o som de papel rasgando.
 	if sfx != null:
@@ -196,7 +194,7 @@ func _scraps(parent: Node) -> CPUParticles2D:
 	return bits
 
 
-# O desenho da carta, em um nó à parte para as duas metades poderem copiá-lo.
+# O desenho do bilhete, em um nó à parte para as duas metades poderem copiá-lo.
 class QuillFace extends Control:
 	var lifted := false:
 		set(value):
@@ -209,46 +207,19 @@ class QuillFace extends Control:
 
 	func _draw() -> void:
 		var area := Rect2(Vector2(4, 4), QuillCard.CARD_SIZE - Vector2(8, 8))
-		UiStyle.draw_paper(self, area, QuillCard.REST, 42, Vector2(7, 10) if lifted else Vector2(4, 6))
-		var inner := area.grow(-7.0)
-		draw_rect(inner, Color(QuillCard.GILT, 0.85), false, 1.2)
-		draw_rect(inner.grow(-3.0), Color(QuillCard.GILT, 0.35), false, 0.8)
-		# Lua de cera atrás da pena.
-		draw_circle(Vector2(52, 53), 27, UiStyle.WAX.darkened(0.15))
-		draw_arc(Vector2(52, 53), 31, 0.0, TAU, 48, Color(QuillCard.GILT, 0.4), 0.8, true)
-		_draw_feather()
+		UiStyle.draw_paper(self, area, QuillCard.NOTE, 42, Vector2(7, 10) if lifted else Vector2(4, 6))
+		var middle := area.get_center()
+		# As dobras: um vinco escuro com um fio de luz ao lado, e o canto de baixo um pouco mais sombrio.
+		draw_rect(Rect2(middle, area.end - middle), Color(0.3, 0.15, 0.05, 0.09))
+		draw_rect(Rect2(area.position, middle - area.position), Color(1, 1, 1, 0.07))
+		for crease in [[Vector2(middle.x, area.position.y + 3), Vector2(middle.x, area.end.y - 3)], [Vector2(area.position.x + 3, middle.y), Vector2(area.end.x - 3, middle.y)]]:
+			draw_line(crease[0], crease[1], Color(UiStyle.INK, 0.4), 1.0, true)
+			draw_line(crease[0] + Vector2(1.2, 1.2), crease[1] + Vector2(1.2, 1.2), Color(1, 1, 1, 0.35), 0.8, true)
+		# O nome, escrito à tinta na frente do bilhete.
 		var font := UiStyle.title_font(0.6)
-		var middle := QuillCard.CARD_SIZE.x / 2
-		draw_line(Vector2(middle - 22, 102), Vector2(middle + 22, 102), Color(QuillCard.GILT, 0.6), 0.8, true)
-		draw_string(font, Vector2(inner.position.x, 117), "Quill", HORIZONTAL_ALIGNMENT_CENTER, inner.size.x, 19, QuillCard.BONE)
-
-	# Uma pena de verdade: a haste em curva, os fios um a um, com falhas, e a ponta suja de tinta.
-	func _draw_feather() -> void:
-		var random := RandomNumberGenerator.new()
-		random.seed = 8
-		var spine := func(t: float) -> Vector2:
-			var base := Vector2(29, 86)
-			var bend := Vector2(38, 42)
-			var tip := Vector2(77, 19)
-			return base.lerp(bend, t).lerp(bend.lerp(tip, t), t)
-		for i in 30:
-			var t := 0.2 + 0.8 * i / 30.0
-			var root: Vector2 = spine.call(t)
-			var along: Vector2 = (spine.call(t + 0.02) - spine.call(t - 0.02)).normalized()
-			var width := pow(sin(clampf((t - 0.13) / 0.9, 0.0, 1.0) * PI), 0.6) * 14.0
-			for side: float in [-1.0, 1.0]:
-				if (side < 0.0 and i in [9, 10]) or (side > 0.0 and i == 19):
-					continue # as falhas de uma pena usada
-				var reach := width * (1.0 if side < 0.0 else 0.78) * random.randf_range(0.85, 1.12)
-				var out := along.orthogonal() * side
-				var points := PackedVector2Array([root, root + out * reach * 0.65 + along * reach * 0.3,
-						root + out * reach + along * reach * 0.85])
-				draw_polyline(points, Color(QuillCard.BONE, random.randf_range(0.7, 1.0)), 1.3, true)
-		var shaft := PackedVector2Array()
-		for i in 17:
-			shaft.append(spine.call(i / 16.0))
-		draw_polyline(shaft, UiStyle.INK, 3.2, true)
-		draw_polyline(shaft, QuillCard.BONE, 1.7, true)
-		# A ponta de pena e o pingo que acabou de cair dela.
-		draw_colored_polygon(PackedVector2Array([Vector2(27.4, 85), Vector2(31.4, 85.6), Vector2(27.6, 95)]), QuillCard.GILT)
-		draw_circle(Vector2(26.6, 98.4), 1.9, QuillCard.GILT)
+		draw_string(font, Vector2(area.position.x, area.position.y + 38), "Quill", HORIZONTAL_ALIGNMENT_CENTER, area.size.x, 23, Color(UiStyle.INK, 0.88))
+		# O lacre de cera que fecha o bilhete, onde as dobras se cruzam.
+		draw_circle(middle + Vector2(1.5, 2), 11.0, Color(0, 0, 0, 0.3))
+		draw_circle(middle, 11.0, UiStyle.WAX)
+		draw_arc(middle, 7.5, 0.0, TAU, 32, UiStyle.WAX.lightened(0.18), 1.2, true)
+		draw_arc(middle, 12.0, 3.4, 5.0, 12, UiStyle.WAX.darkened(0.3), 1.6, true)

@@ -1,4 +1,4 @@
-# Lore — O Arquivo dos Esquecidos (rascunho)
+# Lore — The Archive (rascunho)
 
 ## O lugar
 O Arquivo fica embaixo do mundo, numa mesa sem fim. Tudo o que alguém esquece vem parar aqui.
@@ -31,11 +31,11 @@ O Menino, o Gatuno, o Faminto e o Desenterrado aparecem pelo caminho. A Nobre, n
 Sombrio e silencioso. Pouca explicação, frases curtas, nada de heroísmo.
 Perder é esquecer, e esquecer dói mais do que morrer.
 
-## Quill e a carta
-O nome da Mão é **Quill** (pena de escrever), revelado no fim do tutorial. Ele entrega ao Guia a carta "Quill":
+## Quill e o bilhete
+O nome da Mão é **Quill** (pena de escrever), revelado no fim do tutorial. Ele entrega ao Guia um bilhete dobrado, lacrado com cera e com o nome "Quill":
 "Se ela ainda estiver com você no fim, vamos nos encontrar."
-- A carta fica solta na mesa (e as velas também): o jogador pode arrastá-las.
-- Quando a mão do Guia se fecha, a carta vai ao meio da tela e rasga, e dois dedos se abrem de novo. Só acontece uma vez. O jogo nunca explica isso: o jogador descobre.
+- O bilhete fica solto na mesa (e as velas também): o jogador pode arrastá-las.
+- Quando a mão do Guia se fecha, o bilhete vai ao meio da tela e rasga, e dois dedos se abrem de novo. Só acontece uma vez. O jogo nunca explica isso: o jogador descobre.
 - Rasgada, ela não volta nunca (`RunState.quill_torn`). Finais futuros devem checar esse marcador:
-  quem rasgou a carta perde a chance de reencontrar o Quill.
-- Pular o tutorial vai direto à despedida: a carta é entregue do mesmo jeito.
+  quem rasgou o bilhete perde a chance de reencontrar o Quill.
+- Pular o tutorial vai direto à despedida: o bilhete é entregue do mesmo jeito.

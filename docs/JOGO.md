@@ -1,4 +1,4 @@
-# Archive of the Damned
+# The Archive
 
 Roguelike deckbuilder em Godot 4, 2D ilustrado visto de cima, com cartas que se comportam como objetos 3D. Referências de ritmo: Slay the Spire, Balatro e Inscryption.
 
@@ -44,7 +44,7 @@ aceitam setas e Enter; Esc fecha. A ficha de ajustes permite abandonar a run, tr
 **Qualidade:** na Automática o jogo começa pelo tipo da placa de vídeo e desce um degrau sozinho se os quadros ficarem lentos por alguns segundos (`scripts/ui/quality.gd`); o nível achado fica gravado. A Alta é o visual completo. A Média tira as sombras das velas do mapa e desenha os terrenos numa imagem menor. A Baixa também tira o filtro de papel da tela, o relevo das cartas e as bordas suaves, e limita o duelo a 1280x720 e 60 quadros. Elemento novo que pese deve respeitar `Quality.level` e, se mudar ao vivo, entrar no grupo `Quality.GROUP`. Desenho parado com muitos traços vai num `Still`.
 
 **Controle:** o analógico esquerdo move o cursor (o direito, mais devagar), A clica, X é o clique direito, B volta, Start abre os ajustes e o direcional anda pelos menus (`scripts/ui/gamepad_cursor.gd`). **Conquistas:** `scripts/run/achievements.gd`, gravadas em `user://conquistas.cfg`: uma por rival derrotado, uma para os Estranhos e duas reservadas para os finais (`Achievements.unlock("final_pena")` etc.). Se a extensão GodotSteam estiver presente, o mesmo id é enviado à Steam; nuvem e página de loja dependem da conta do Steamworks e ficam fora do jogo. A run é gravada em `user://run.save` ao
-vencer uma sala, ao comprar na loja e quando a carta do Quill rasga. Fechar no meio de um duelo volta para o mapa.
+vencer uma sala, ao comprar na loja e quando o bilhete do Quill rasga. Fechar no meio de um duelo volta para o mapa.
 
 ## Rivais
 | Rival | Regra | Jeito da mão |
@@ -177,7 +177,7 @@ Custo 1. Há um só em jogo, e o efeito vale para os dois lados.
    - **Feche a mão do rival** (guiado): jogar, atacar, o dano que sobra e o golpe direto na mão.
    - **Sobreviva a este turno:** descartar o Husk acende a vela que falta, e o Mope de costas segura os dois ataques.
    - **Vença neste turno:** o Rust abre a defesa e o Loom acerta a mão; na ordem trocada não dá.
-4. O Quill limpa a mesa, entrega a carta dele e explica o trabalho.
+4. O Quill limpa a mesa, entrega o bilhete dele e explica o trabalho.
 
 O resto aparece nos duelos como aviso de uma vez só (`scenes/battle/ui/first_time.gd`, visto em `user://dicas.cfg`):
 comprar, carta de costas do rival, terreno, magia, armadilha, evolução, mão cheia, a mão como vida, fechar um dedo, mão se fechando e encerrar.

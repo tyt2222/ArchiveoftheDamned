@@ -8,6 +8,12 @@ const SHEET := preload("res://art/velas/velas.png")
 const FRAME := 256.0
 const FLAME := preload("res://scripts/ui/flame.gdshader")
 const WICK := Vector2(0.0, -0.02) # onde o pavio fica, em fração do diâmetro
+const USE_3D := true # a vela do modelo 3D, no lugar da imagem vista de cima
+const MODEL := preload("res://art/velas/vela.glb")
+const MODEL_BASE := 0.493 # do meio do modelo ao fundo do pires
+const MODEL_WICK := Vector3(0.009, 0.398, -0.011)
+const PICTURE := 384 # lado da imagem renderizada
+const PICTURE_SCALE := 1.7 # a imagem é maior que o pires, para caber a vela inteira
 const TURN := [-0.1, 0.12]
 const SPOTS := [Vector2(52, 85), Vector2(155, 202)] # em diagonal
 const DIAMETER := 86.0
@@ -32,6 +38,10 @@ var _spots: Array = SPOTS.duplicate()
 var _drag := -1
 var _grab := Vector2.ZERO
 var _out_for: Array = [] # há quantos segundos cada vela está apagada
+var _wick := WICK
+var _view: SubViewport # a vela 3D, renderizada uma vez
+var _shift := Vector2.ZERO # onde o centro do pires cai na imagem, a partir do meio
+var _shadow: GradientTexture2D
 
 
 func _init() -> void:
@@ -54,11 +64,71 @@ func _init() -> void:
 		_flames.append(flame)
 
 	for i in MAX:
-		var wick: Vector2 = _spots[i] + WICK * DIAMETER
+		var wick: Vector2 = _spots[i] + _wick * DIAMETER
 		_wisps.append(_make_smoke(wick, true))
 		_puffs.append(_make_smoke(wick, false))
 		_was_lit.append(false)
 		_out_for.append(0.0)
+
+
+func _ready() -> void:
+	if USE_3D and Quality.level != Quality.LOW:
+		_build_model()
+
+
+# Renderiza o modelo da vela uma única vez, de cima e de lado como no mapa, e acha onde o pavio cai na imagem.
+func _build_model() -> void:
+	var view := SubViewport.new()
+	view.size = Vector2i.ONE * PICTURE
+	view.own_world_3d = true
+	view.transparent_bg = true
+	view.msaa_3d = Quality.msaa(Viewport.MSAA_4X)
+	view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var scene := Node3D.new()
+	view.add_child(scene)
+	var candle := MODEL.instantiate() as Node3D
+	candle.position = Vector3(0, MODEL_BASE, 0)
+	var mesh: MeshInstance3D = candle.find_children("*", "MeshInstance3D", true, false)[0]
+	var wax: StandardMaterial3D = mesh.mesh.surface_get_material(0).duplicate()
+	wax.emission_enabled = true # a cera deixa passar um pouco da luz
+	wax.emission_texture = wax.albedo_texture
+	wax.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	wax.emission = Color(0.30, 0.17, 0.09)
+	mesh.material_override = wax
+	scene.add_child(candle)
+	var sun := DirectionalLight3D.new()
+	sun.light_color = Color(1.0, 0.82, 0.62)
+	sun.light_energy = 1.5
+	sun.rotation_degrees = Vector3(-50, -35, 0)
+	scene.add_child(sun)
+	var room := Environment.new()
+	room.background_mode = Environment.BG_COLOR
+	room.background_color = Color(0, 0, 0, 0)
+	room.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	room.ambient_light_color = Color(0.75, 0.66, 0.62)
+	room.ambient_light_energy = 0.45
+	var camera := Camera3D.new()
+	camera.environment = room
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 1.6
+	camera.position = Vector3(0, 5.0, 3.0)
+	scene.add_child(camera)
+	add_child(view)
+	camera.look_at(Vector3(0, 0.45, 0))
+	_view = view
+	_shadow = GradientTexture2D.new()
+	_shadow.gradient = Gradient.new()
+	_shadow.gradient.set_color(0, Color(0, 0, 0, 0.85))
+	_shadow.gradient.set_color(1, Color(0, 0, 0, 0))
+	_shadow.gradient.set_offset(0, 0.3)
+	_shadow.fill = GradientTexture2D.FILL_RADIAL
+	_shadow.fill_from = Vector2(0.5, 0.5)
+	_shadow.fill_to = Vector2(1.0, 0.5)
+	# O centro do pires e o pavio, vistos pela câmera, em fração da imagem.
+	var saucer := camera.unproject_position(Vector3.ZERO) / PICTURE
+	var flame := camera.unproject_position(candle.transform * MODEL_WICK) / PICTURE
+	_shift = (saucer - Vector2(0.5, 0.5)) * DIAMETER * PICTURE_SCALE
+	_wick = (flame - saucer) * PICTURE_SCALE
 
 
 # Onde cada vela está, na tela, para as moedas darem lugar a elas.
@@ -165,8 +235,8 @@ func _process(delta: float) -> void:
 	var lit_count := 0 if _wake > 0.0 else _focus
 	for i in MAX:
 		var lit := i < lit_count
-		(_wisps[i] as CPUParticles2D).position = _spots[i] + WICK * DIAMETER
-		(_puffs[i] as CPUParticles2D).position = _spots[i] + WICK * DIAMETER
+		(_wisps[i] as CPUParticles2D).position = _spots[i] + _wick * DIAMETER
+		(_puffs[i] as CPUParticles2D).position = _spots[i] + _wick * DIAMETER
 		if _was_lit[i] and not lit:
 			var puff: CPUParticles2D = _puffs[i]
 			puff.restart()
@@ -205,13 +275,21 @@ func _draw() -> void:
 		var lit := i < lit_count
 		flame.visible = lit
 		var center: Vector2 = _spots[i]
-		draw_circle(center + Vector2(0.07, 0.11) * DIAMETER, DIAMETER * 0.49, Color(0, 0, 0, 0.4))
+		if _view != null: # a sombra mole do pires, maior que ele e um pouco para baixo
+			var cast := Vector2(1.45, 1.1) * DIAMETER
+			draw_texture_rect(_shadow, Rect2(center + Vector2(0.04, 0.12) * DIAMETER - cast / 2, cast), false)
+		else:
+			draw_circle(center + Vector2(0.07, 0.11) * DIAMETER, DIAMETER * 0.49, Color(0, 0, 0, 0.4))
 		draw_set_transform(center, TURN[i % 2])
 		var tone := Color.WHITE if lit else Color(0.55, 0.52, 0.5)
-		draw_texture_rect_region(SHEET, Rect2(-Vector2.ONE * DIAMETER / 2, Vector2.ONE * DIAMETER),
-				Rect2((i % 4) * FRAME, 0, FRAME, FRAME), tone)
+		if _view != null:
+			var span := Vector2.ONE * DIAMETER * PICTURE_SCALE
+			draw_texture_rect(_view.get_texture(), Rect2(-span / 2 - _shift, span), false, tone)
+		else:
+			draw_texture_rect_region(SHEET, Rect2(-Vector2.ONE * DIAMETER / 2, Vector2.ONE * DIAMETER),
+					Rect2((i % 4) * FRAME, 0, FRAME, FRAME), tone)
 		draw_set_transform(Vector2.ZERO)
-		var wick: Vector2 = center + WICK * DIAMETER
+		var wick: Vector2 = center + _wick * DIAMETER
 		if lit:
 			(flame.material as ShaderMaterial).set_shader_parameter("blue", 1.0 if _spending(i) else 0.0)
 			flame.position = wick - flame.size * Vector2(0.5, 0.8)

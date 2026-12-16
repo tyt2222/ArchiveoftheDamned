@@ -4,7 +4,6 @@ extends Control
 # O que se quer comprar vai num prato; os fragmentos, no outro. A troca vale quando fica justa.
 const MAP_SCENE := "res://scenes/map/map.tscn"
 const BACKGROUND := preload("res://art/fundo/mesa.png")
-const HAND := preload("res://art/loja/mao_mercador.png")
 const SHARDS := preload("res://art/loja/fragmentos.png")
 const PART := "res://art/loja/balanca_%s.png"
 const META := "res://art/loja/balanca.json"
@@ -13,9 +12,6 @@ const SCALE_AT := Vector2(640, 300) # onde o eixo da balança fica na tela
 const SCALE_SIZE := 0.75
 const MAX_TILT := 0.2
 const TILT_PER_UNIT := 0.05
-const HAND_SCALE := 0.36
-const HAND_TINT := Color(0.98, 0.84, 0.7)
-const HAND_TIP := Vector2(520, 1685) # ponta do dedo médio na imagem da mão
 const HAND_REST := [Vector2(330, 215), Vector2(950, 215)]
 const SHELF := [Vector2(116, 150), Vector2(116, 320), Vector2(116, 490)]
 const TRAY := Vector2(1140, 468)
@@ -163,23 +159,11 @@ func _build_shelf() -> void:
 			sprite.modulate = Color(0.45, 0.45, 0.45)
 
 
+# As mãos do mercador ainda não têm imagem: ficam só como pontos que se movem, de onde os fragmentos são recolhidos.
 func _build_hands() -> void:
 	for side in 2:
 		var hand := Sprite2D.new()
-		hand.texture = HAND
-		hand.centered = false
-		hand.offset = -HAND_TIP
-		hand.scale = Vector2(HAND_SCALE * (1.0 if side == 0 else -1.0), HAND_SCALE)
 		hand.z_index = 6
-		hand.modulate = HAND_TINT # a pele pega a luz de vela da mesa, como a balança
-		var shade := Sprite2D.new() # a sombra que a mão joga na madeira
-		shade.texture = HAND
-		shade.centered = false
-		shade.offset = -HAND_TIP
-		shade.modulate = Color(0.06, 0.03, 0.01, 0.45)
-		shade.position = Vector2(12.0 * (1.0 if side == 0 else -1.0), 26.0) / HAND_SCALE
-		shade.show_behind_parent = true
-		hand.add_child(shade)
 		hand.position = HAND_REST[side] + Vector2(0, -330)
 		add_child(hand)
 		_hands.append(hand)

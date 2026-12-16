@@ -318,15 +318,9 @@ func _draw_art() -> void:
 	var glow := 0.5 + sin(_time * 1.7) * 0.12 + sin(_time * 5.3) * 0.04
 	for ring in 6:
 		_art.draw_circle(Vector2(LEFT, 330), 250.0 - ring * 32.0, Color(1.0, 0.7, 0.3, 0.012 * glow))
-	for line in [["Archive", 348.0, 92], ["of the Damned", 402.0, 44]]:
+	for line in [["The Archive", 396.0, 92]]:
 		_art.draw_string_outline(font, Vector2(0, line[1]), line[0], HORIZONTAL_ALIGNMENT_CENTER, LEFT * 2, line[2], 12, Color("140c07"))
 		_art.draw_string(font, Vector2(0, line[1]), line[0], HORIZONTAL_ALIGNMENT_CENTER, LEFT * 2, line[2], UiStyle.CHALK.lerp(Color("ffe3a8"), glow * 0.35))
-	# Filete de tinta com um losango no meio e o subtítulo do jogo.
-	_art.draw_line(Vector2(LEFT - 190, 438), Vector2(LEFT - 14, 438), Color(UiStyle.CHALK, 0.5), 2.0, true)
-	_art.draw_line(Vector2(LEFT + 14, 438), Vector2(LEFT + 190, 438), Color(UiStyle.CHALK, 0.5), 2.0, true)
-	_art.draw_colored_polygon(PackedVector2Array([Vector2(LEFT, 430), Vector2(LEFT + 8, 438), Vector2(LEFT, 446), Vector2(LEFT - 8, 438)]), UiStyle.WAX.lightened(0.15))
-	var tagline := Idioma.t("O Arquivo dos Esquecidos")
-	_art.draw_string(UiStyle.text_font(), Vector2(0, 476), tagline, HORIZONTAL_ALIGNMENT_CENTER, LEFT * 2, 24, Color(UiStyle.CHALK, 0.8))
 	_art.draw_string(UiStyle.text_font(), Vector2(0, 700), _hint(), HORIZONTAL_ALIGNMENT_CENTER, 1280, 16, Color(UiStyle.CHALK, 0.4))
 	var version: String = ProjectSettings.get_setting("application/config/version", "")
 	if not version.is_empty():

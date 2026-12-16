@@ -203,7 +203,7 @@ func _on_reshuffled(side: int) -> void:
 	_sfx.play(&"comprar")
 
 
-# A mão se fechou e a carta do Quill rasgou: dois dedos se abrem de novo.
+# A mão se fechou e o bilhete do Quill rasgou: dois dedos se abrem de novo.
 func _on_revived(_side: int) -> void:
 	RunState.quill = false
 	RunState.quill_torn = true
@@ -1441,7 +1441,7 @@ func _ends_duel(lane: int, target: int) -> bool:
 	if battle.traps[other] != null and not battle.hold_trap:
 		return false # a armadilha pode derrubar o ataque
 	if other == BattleManager.PLAYER and battle.second_life:
-		return false # a carta do Quill ainda salva
+		return false # o bilhete do Quill ainda salva
 	var attacker := battle.board.get_creature(battle.active, lane)
 	if target == BattleManager.DIRECT:
 		return battle.life[other] <= battle.direct_hit(attacker.data)

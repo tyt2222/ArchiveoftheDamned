@@ -380,14 +380,14 @@ func _push(items: Array, from: float, to: float, direction: float) -> void:
 	await drag.finished
 
 
-# A mão volta com uma carta, solta na mesa e se apresenta.
+# A mão volta com um bilhete, solta na mesa e se apresenta.
 func _give_card() -> void:
 	_enemy_hand.position = Vector2(860, -420)
 	_enemy_hand.scale = Vector2.ONE * INTRO_SCALE
 	_enemy_hand.rotation = 0.0
 	_enemy_hand.gripping = true
 	var card := QuillCard.new()
-	card.z_index = 5 # abaixo da mão: os dedos cobrem a ponta da carta
+	card.z_index = 5 # abaixo da mão: os dedos cobrem a ponta do bilhete
 	card.rotation = -0.06
 	add_child(card)
 	var carry := func(y: float) -> void:
@@ -415,7 +415,7 @@ func _give_card() -> void:
 	_bubble.speaker = "Quill"
 	_bubble.visible = true
 	var area := BUBBLE_INTRO
-	await _say("Me chamam Quill. Esta carta é minha: fique com ela.\nSe ela ainda estiver com você no fim, vamos nos encontrar.", area)
+	await _say("Me chamam Quill. Este bilhete é meu: fique com ele.\nSe ele ainda estiver com você no fim, vamos nos encontrar.", area)
 	var settle := create_tween().set_parallel()
 	settle.tween_property(card, "position", RunState.quill_pos, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	settle.tween_property(card, "rotation", RunState.quill_turn, 0.8)
