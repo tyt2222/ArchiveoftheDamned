@@ -30,8 +30,8 @@ const EDGE := 38.0 # a beirada da folha: com o mouse ali, a ponta se levanta
 const PEEK := 0.07 # quanto ela se levanta
 const PULL := 10.0 # quanto o mouse anda, segurando, para ser a folha e não um clique
 const FLICK := 700.0 # solta nesta velocidade, a folha segue sozinha
-const BOOKMARKS := [preload("res://art/livro/marcador_1.png"), preload("res://art/livro/marcador_2.png"), preload("res://art/livro/marcador_3.png")]
-const TABS := [["Cartas", BookPages.Tab.CARDS], ["Relíquias", BookPages.Tab.RELICS], ["Efeitos", BookPages.Tab.EFFECTS]]
+const BOOKMARKS := [preload("res://art/livro/marcador_1.png"), preload("res://art/livro/marcador_2.png"), preload("res://art/livro/marcador_3.png"), preload("res://art/livro/marcador_4.png")]
+const TABS := [["Cartas", BookPages.Tab.CARDS], ["Relíquias", BookPages.Tab.RELICS], ["Efeitos", BookPages.Tab.EFFECTS], ["Rivais", BookPages.Tab.RIVALS]]
 
 var _sfx: Sfx
 var _table: MenuTable # a mesa onde o livro estava
@@ -324,6 +324,7 @@ func _open() -> void:
 	var ink := create_tween()
 	ink.tween_property(_spread, "modulate:a", 1.0, 0.2)
 	_spread.visible = true
+	_pages.mark_read()
 	for i in 2: # o último desenho já sem as folhas soltas
 		await RenderingServer.frame_post_draw
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED # daqui em diante o livro é uma imagem parada
@@ -410,9 +411,14 @@ func _build_spread() -> void:
 	hint.add_theme_color_override("font_color", Color(0.85, 0.76, 0.6, 0.75))
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_spread.add_child(hint)
-	_pages.turn_to(TABS[0][1], 0)
+	# Se há algo novo na página de um rival, é nela que o livro abre.
+	var news := RivalLore.news()
+	if news != "":
+		_pages.turn_to(BookPages.Tab.RIVALS, 0, RivalLore.ORDER.find(news))
+	else:
+		_pages.turn_to(TABS[0][1], 0)
 	_pages.apply_layers(MIRROR_LAYER | 1)
-	_sync_marks(0)
+	_sync_marks(_tab_index())
 
 
 func _switch(index: int) -> void:
@@ -545,6 +551,7 @@ func _drop_leaf(through: bool) -> void:
 	_turn_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	(_turn_leaf.material_override as ShaderMaterial).set_shader_parameter("captured", false)
 	_leaf = Leaf.DOWN
+	_pages.mark_read()
 	if _after.is_valid():
 		var then := _after
 		_after = Callable()

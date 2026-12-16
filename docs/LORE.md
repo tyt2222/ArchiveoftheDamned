@@ -1,6 +1,6 @@
 # Lore — Mnemo (rascunho 3)
 
-Só papel: nada daqui está no jogo ainda, a não ser onde diz "já existe".
+Quase tudo é só papel. O que já está no jogo diz "já existe".
 
 ## Em uma frase
 Você desce ao Arquivo para salvar os esquecidos e, vencendo um por um, vai abrindo as gavetas que eles mantinham fechadas.
@@ -141,7 +141,9 @@ O fio é **o livro**. No tutorial, o Quill o entrega dizendo que o escreveu para
 Regras: o jogo nunca para por mais de uns dez segundos; mudar uma regra do duelo conta mais do que uma fala; ninguém diz a verdade inteira.
 Com rabisco novo, o livro fica entreaberto na mesa, com uma ponta de papel para fora.
 
-As falas importantes para a história aparecem **destacadas** das comuns (ideia do Fabio; o jeito ainda não foi decidido).
+As falas importantes para a história aparecem **destacadas** das comuns (ideia do Fabio): o duelo para, a mesa
+escurece em volta da mão e a frase se escreve à mão, com a mesma letra dos rabiscos. Ela fica anotada na página do rival. No máximo uma por duelo, e cada
+uma só acontece uma vez. **Já existe**, com os textos em `scripts/run/rival_lore.gd`.
 O Quill **mora no menu**, no canto de cima à esquerda, e é dali que entrega a carta do nível novo (ideia do Fabio).
 
 ## Os finais

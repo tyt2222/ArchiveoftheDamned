@@ -3,19 +3,21 @@ extends Control
 
 # O que está escrito no livro aberto. A página da esquerda é para escolher e a da direita, para ler sobre o escolhido.
 # O livro em si (o modelo, abrir, fechar, virar a folha) é do CardBook.
-enum Tab { CARDS, RELICS, EFFECTS }
+enum Tab { CARDS, RELICS, EFFECTS, RIVALS }
 
 const LEFT := Rect2(150, 66, 460, 580) # a área de escrita de cada página
 const RIGHT := Rect2(678, 66, 452, 580)
 const HEAD := 24.0 # a linha do alto da esquerda, com quanto já se descobriu
-const COLUMNS := [4, 4, 1]
-const ROWS := [3, 5, 12]
-const CELLS := [Vector2(115, 164), Vector2(115, 101), Vector2(460, 41)]
+const COLUMNS := [4, 4, 1, 4]
+const ROWS := [3, 5, 12, 2]
+const CELLS := [Vector2(115, 164), Vector2(115, 101), Vector2(460, 41), Vector2(115, 248)]
 const CARD_SCALE := 0.345
 const BIG_CARD := 0.74
 const EXAMPLE := 0.27
 const PIECE := 92.0
 const BIG_PIECE := 250.0
+const PORTRAIT := Vector2(348, 534) # a foto da mão de cada rival (tools/livro/retratos.gd)
+const PEN := Color("27314a") # a tinta de quem rabisca
 const HIDDEN := &"gamemaster" # carta de teste
 
 var tab := Tab.CARDS
@@ -23,8 +25,8 @@ var page := 0
 var selected := 0 # posição na lista inteira da aba
 var _sfx: Sfx
 var _faces := CardFaces.new()
-var _lists: Array = [[], [], []] # por aba: [{"known": ..., ...}]
-var _found := [0, 0, 0]
+var _lists: Array = [[], [], [], []] # por aba: [{"known": ..., ...}]
+var _found := [0, 0, 0, 0]
 var _ink := Control.new() # os textos
 var _items := Control.new() # as cartas e peças da esquerda
 var _detail := Control.new() # a carta ou a peça da direita
@@ -84,9 +86,13 @@ func _gather() -> void:
 				effects[key]["cards"].append(card)
 	for id: StringName in Relics.ALL:
 		_lists[Tab.RELICS].append({"id": id, "known": Collection.has_relic(id), "name": Idioma.t(Relics.title(id))})
+	for id: String in RivalLore.ORDER:
+		_lists[Tab.RIVALS].append({"id": id, "known": Collection.has_rival(id), "name": Idioma.t(RivalLore.PAGES[id]["name"])})
 	# Primeiro o que já se descobriu, em ordem alfabética; o resto fica junto no fim. Nas cartas, criaturas antes das especiais.
 	for i in _lists.size():
 		(_lists[i] as Array).sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			if i == Tab.RIVALS: # estes ficam sempre na mesma ordem
+				return RivalLore.ORDER.find(a["id"]) < RivalLore.ORDER.find(b["id"])
 			if a["known"] != b["known"]:
 				return a["known"]
 			if i == Tab.CARDS and a["known"] and a["card"].is_special() != b["card"].is_special():
@@ -109,6 +115,13 @@ func _per_page() -> int:
 func pages(of := -1) -> int:
 	var which: int = tab if of < 0 else of
 	return maxi(ceili((_lists[which] as Array).size() / float(COLUMNS[which] * ROWS[which])), 1)
+
+
+# A página do rival que está aberta foi lida.
+func mark_read() -> void:
+	if tab == Tab.RIVALS:
+		RivalLore.mark_read(RivalLore.ORDER[selected])
+		_ink.queue_redraw()
 
 
 # O item escolhido, contado a partir do começo da folha.
@@ -145,6 +158,8 @@ func _fill() -> void:
 				view = _card_view(entry["card"], entry["known"], CARD_SCALE, _cell(slot).get_center())
 			Tab.RELICS:
 				view = _picture(entry["id"], entry["known"], _cell(slot).get_center())
+			Tab.RIVALS:
+				view = _portrait(entry, Vector2(112, 172), _cell(slot).get_center() - Vector2(0, 18))
 		if view != null:
 			_items.add_child(view)
 		_views.append(view)
@@ -167,6 +182,10 @@ func _show_detail() -> void:
 				var shape := _picture(entry["id"], false, center)
 				shape.scale = Vector2.ONE * BIG_PIECE / PIECE * 0.8
 				_detail.add_child(shape)
+		Tab.RIVALS:
+			var hand := _portrait(entry, PORTRAIT * 0.46, RIGHT.position + Vector2(RIGHT.size.x - 78, 196))
+			hand.rotation = 0.05
+			_detail.add_child(hand)
 		Tab.EFFECTS:
 			var cards: Array = entry["cards"]
 			for i in mini(cards.size(), 8):
@@ -205,6 +224,21 @@ func _picture(id: StringName, known: bool, center: Vector2) -> TextureRect:
 	view.set_meta("scale", 1.0)
 	if not known:
 		view.self_modulate = Color(0.0, 0.0, 0.0, 0.3)
+	return view
+
+
+# A mão do rival; a de quem ainda não se conhece é só o vulto.
+func _portrait(entry: Dictionary, wide: Vector2, center: Vector2) -> TextureRect:
+	var view := TextureRect.new()
+	view.texture = load("res://art/livro/rivais/%s.png" % entry["id"])
+	view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	view.size = wide
+	view.pivot_offset = wide / 2
+	view.position = center - wide / 2
+	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	view.set_meta("scale", 1.0)
+	if not entry["known"]:
+		view.self_modulate = Color(0.0, 0.0, 0.0, 0.35)
 	return view
 
 
@@ -264,6 +298,7 @@ func _choose(index: int) -> void:
 	selected = index
 	_sfx.play(&"pegar", 0.12)
 	_show_detail()
+	mark_read()
 
 
 # As setas andam pelos itens da folha. Devolve -1 ou 1 quando a seta sai da folha pela esquerda ou pela direita.
@@ -286,7 +321,7 @@ func _draw_ink() -> void:
 	if (_lists[tab] as Array).is_empty():
 		return
 	var typed := UiStyle.typed_font()
-	var seen := Idioma.t("%d de %d descobertas") % [_found[tab], (_lists[tab] as Array).size()]
+	var seen := Idioma.t("Conhecidos: %d de %d" if tab == Tab.RIVALS else "%d de %d descobertas") % [_found[tab], (_lists[tab] as Array).size()]
 	_ink.draw_string(typed, LEFT.position + Vector2(0, 14), seen, HORIZONTAL_ALIGNMENT_CENTER, LEFT.size.x, 16, Color(UiStyle.INK, 0.7))
 	if pages() > 1:
 		_ink.draw_string(typed, Vector2(LEFT.position.x, 637), "%d / %d" % [page + 1, pages()], HORIZONTAL_ALIGNMENT_CENTER, LEFT.size.x, 17, Color(UiStyle.INK, 0.7))
@@ -304,6 +339,8 @@ func _draw_ink() -> void:
 			_draw_relic(entry)
 		Tab.EFFECTS:
 			_draw_effect(entry)
+		Tab.RIVALS:
+			_draw_rival(entry)
 
 
 # O escolhido fica dentro de uma moldura vermelha; nas habilidades, o nome é que fica vermelho.
@@ -316,7 +353,16 @@ func _draw_cell(slot: int) -> void:
 		var indent := 16.0 if chosen or slot == _hovered else 8.0
 		_ink.draw_string(UiStyle.title_font(0.5), box.position + Vector2(indent, 29), entry["name"] if entry["known"] else "???", HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 20, 23, tone)
 		_ink.draw_line(Vector2(box.position.x, box.end.y), box.end, Color(UiStyle.INK, 0.14), 1.0)
-	elif chosen:
+		return
+	if tab == Tab.RIVALS:
+		var rival: Dictionary = _lists[tab][page * _per_page() + slot]
+		var title: String = rival["name"] if rival["known"] else "???"
+		var font := UiStyle.title_font(0.5)
+		var at := Vector2(box.position.x + 3, box.end.y - 30)
+		_ink.draw_string(font, at, title, HORIZONTAL_ALIGNMENT_CENTER, box.size.x - 6, Idioma.fit(font, title, box.size.x - 20, 18), UiStyle.WAX if chosen else Color(UiStyle.INK, 1.0 if rival["known"] else 0.4))
+		if RivalLore.has_news(rival["id"]): # há algo escrito ali que ainda não foi lido
+			_ink.draw_string(UiStyle.hand_font(), box.position + Vector2(box.size.x - 30, 34), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 46, PEN)
+	if chosen:
 		var frame := CardFace.SIZE * CARD_SCALE + Vector2(10, 10) if tab == Tab.CARDS else box.size - Vector2(8, 4)
 		_ink.draw_rect(Rect2(box.get_center() - frame / 2, frame), UiStyle.WAX, false, 3.0)
 
@@ -373,6 +419,46 @@ func _draw_effect(entry: Dictionary) -> void:
 		return
 	_paragraph(entry["text"], 92.0, 5)
 	_ink.draw_string(UiStyle.title_font(0.5), RIGHT.position + Vector2(0, 240), Idioma.t("Cartas que têm"), HORIZONTAL_ALIGNMENT_LEFT, RIGHT.size.x, 22, UiStyle.WAX)
+
+
+# O que está impresso é do Quill. À mão, por cima, o que alguém acrescentou.
+func _draw_rival(entry: Dictionary) -> void:
+	if not entry["known"]:
+		_paragraph(Idioma.t("A página se escreve quando vocês se sentam à mesma mesa."), 440.0, 4, true)
+		return
+	var id: String = entry["id"]
+	var about: Dictionary = RivalLore.PAGES[id]
+	var font := UiStyle.text_font()
+	var at := RIGHT.position
+	var who := Idioma.t(about["who"])
+	var column := RIGHT.size.x - 168
+	var tall := Idioma.fit_lines(font, who, column, 22, 7)
+	_ink.draw_multiline_string(font, at + Vector2(0, 96), who, HORIZONTAL_ALIGNMENT_LEFT, column, tall, 7, UiStyle.INK)
+	_ink.draw_string(UiStyle.title_font(0.5), at + Vector2(0, 350), Idioma.t("Como vencer"), HORIZONTAL_ALIGNMENT_LEFT, RIGHT.size.x, 22, UiStyle.WAX)
+	_paragraph(Idioma.t(about["how"]), 380.0, 4)
+	var pen := UiStyle.hand_font()
+	var note := RivalLore.scribble(id)
+	if note != "":
+		var words := Idioma.t(note)
+		var height := font.get_multiline_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, column, tall).y
+		_ink.draw_set_transform(at + Vector2(6, 96 + height + 26), -0.06)
+		_ink.draw_multiline_string(pen, Vector2.ZERO, words, HORIZONTAL_ALIGNMENT_LEFT, column, Idioma.fit_count(pen, words, column, UiStyle.hand_size(36), 2), 2, PEN)
+		_ink.draw_set_transform(Vector2.ZERO)
+	var down := 512.0
+	for line: String in RivalLore.heard(id):
+		var said := "“%s”" % Idioma.t(line)
+		var rows := 1
+		var size := Idioma.fit(pen, said, RIGHT.size.x - 10, UiStyle.hand_size(34))
+		if size < UiStyle.hand_size(26): # comprida demais para uma linha só
+			rows = 2
+			size = Idioma.fit_count(pen, said, RIGHT.size.x - 10, UiStyle.hand_size(32), rows)
+		_ink.draw_set_transform(at + Vector2(4, down), -0.015)
+		_ink.draw_multiline_string(pen, Vector2.ZERO, said, HORIZONTAL_ALIGNMENT_LEFT, RIGHT.size.x - 10, size, rows, PEN)
+		_ink.draw_set_transform(Vector2.ZERO)
+		down += 34.0 * rows
+		if about.has("answer") and line == about["tells"][0][1]: # e o livro responde
+			_ink.draw_string(UiStyle.title_font(0.6), at + Vector2(0, down), Idioma.t(about["answer"]), HORIZONTAL_ALIGNMENT_RIGHT, RIGHT.size.x - 30, 27, UiStyle.WAX)
+			down += 34.0
 
 
 func _draw_unknown(hint: String) -> void:

@@ -128,6 +128,7 @@ var _rival_hand := 0 # cartas na mão do rival, como a mesa já mostrou
 var _quill: QuillCard
 var _voice := HandVoice.new()
 var _low_said := false
+var _told := false # neste duelo o rival já contou alguma coisa
 var _started := false
 var _end_button: Button
 var _actions: VBoxContainer
@@ -224,6 +225,7 @@ func _setup_battle() -> void:
 	enemy = RunState.current_enemy()
 	_voice.voice = enemy.voice
 	_voice.lines = enemy.lines
+	Collection.see_rival(RivalLore.id_of(enemy))
 	battle.face(enemy)
 	if enemy.vault != null:
 		_treasury.prepare()
@@ -290,7 +292,25 @@ func _is_attack_allowed(_lane: int, _target: int) -> bool:
 
 
 func _react(kind: StringName) -> void:
+	if (kind == &"dedos" or kind == &"ultimo") and _tell():
+		return
 	_voice.react(kind)
+
+
+# Ferido, o rival às vezes conta um pedaço da história, no lugar do comentário de sempre. Cada pedaço, uma vez só.
+func _tell() -> bool:
+	var line := "" if _told else RivalLore.next_tell(RivalLore.id_of(enemy))
+	if line == "":
+		return false
+	_told = true
+	Collection.hear(line)
+	_voice.hush()
+	var story := StoryLine.new(line, enemy.title, enemy.voice, _enemy_hand)
+	add_child(story)
+	var stage := _table_stage()
+	if stage != null:
+		stage.to_screen(story)
+	return true
 
 
 func _can_click_pile() -> bool:

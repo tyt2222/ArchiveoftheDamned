@@ -30,6 +30,19 @@ static func typed_font() -> Font:
 	return _font("typed", func() -> Font: return _load_font("res://art/fontes/maquina.ttf"))
 
 
+# A letra de quem rabisca o livro. O russo tem a sua, também escrita à mão.
+static func hand_font() -> Font:
+	return _font("hand", func() -> Font:
+		var font := _load_font("res://art/fontes/manuscrita.ttf")
+		font.fallbacks = [load("res://art/fontes/manuscrita_cirilica.ttf") as Font] + font.fallbacks
+		return font)
+
+
+# A letra à mão do russo e a do chinês são bem maiores que a latina no mesmo tamanho.
+static func hand_size(latin: int) -> int:
+	return roundi(latin * 0.7) if TranslationServer.get_locale().left(2) in ["ru", "zh"] else latin
+
+
 static func _load_font(path: String) -> Font:
 	var font: Font = load(path)
 	var extra: Array[Font] = []

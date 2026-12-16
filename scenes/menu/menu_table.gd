@@ -20,6 +20,7 @@ const CORNER_CANDLES := {
 }
 const DIM := 0.5 # as velas ficam mais perto da folha que no mapa
 
+var _slip := MeshInstance3D.new()
 var book: Node3D # sai da mesa quando o jogador o abre (CardBook)
 var _corners := {} # lado -> as velas daquele canto
 
@@ -77,6 +78,11 @@ func book_box() -> Rect2:
 	return screen_box(book.transform * Transform3D(Basis(), Vector3(2.75, 0, 0)), Vector2(2.9, 3.9))
 
 
+# Uma ponta de papel para fora do livro: há algo novo escrito nele.
+func mark_book(news: bool) -> void:
+	_slip.visible = news
+
+
 # Apontado, o livro sai um pouco da mesa.
 func lift_book(up: bool) -> void:
 	create_tween().tween_property(book, "position:y", 0.45 if up else 0.05, 0.15).set_trans(Tween.TRANS_SINE)
@@ -95,6 +101,16 @@ func _build_book(spot: Vector3, turn: float) -> void:
 	book.transform = Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * BOOK_SCALE), spot)
 	(book.find_child("PaginasEsq", true, false) as Node3D).visible = false # fechado, só o bloco da direita existe
 	add_child(book)
+	var paper := BoxMesh.new()
+	paper.size = Vector3(1.5, 0.015, 0.95)
+	var look := StandardMaterial3D.new()
+	look.albedo_color = Color(0.93, 0.85, 0.66)
+	look.roughness = 0.95
+	paper.material = look
+	_slip.mesh = paper
+	_slip.transform = Transform3D(Basis.from_euler(Vector3(0.0, 0.16, -0.06)), Vector3(5.45, 0.52, -1.5))
+	_slip.visible = false
+	book.add_child(_slip)
 	add_child(blot(spot + Basis(Vector3.UP, turn) * Vector3(2.75, 0.0, 0.0) * BOOK_SCALE, Vector2(7.4, 8.6) * BOOK_SCALE, turn))
 
 

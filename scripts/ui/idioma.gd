@@ -48,3 +48,17 @@ static func fit_lines(font: Font, text: String, width: float, font_size: int, li
 	while result > SMALLEST and font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, width, result).y > font.get_height(result) * lines + 1.0:
 		result -= 1
 	return result
+
+
+# Igual ao fit_lines, mas conta as linhas de verdade. É o que serve para a letra à mão: as fontes reservas dela são mais
+# altas, e a conta pela altura deixa passar linhas a mais.
+static func fit_count(font: Font, text: String, width: float, font_size: int, lines: int) -> int:
+	var result := roundi(font_size * _text_scale())
+	while result > SMALLEST:
+		var paragraph := TextParagraph.new()
+		paragraph.width = width
+		paragraph.add_string(text, font, result)
+		if paragraph.get_line_count() <= lines:
+			break
+		result -= 1
+	return result

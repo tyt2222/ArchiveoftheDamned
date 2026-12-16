@@ -1,12 +1,14 @@
 class_name Collection
 extends RefCounted
 
-# Quais cartas e relíquias o jogador já viu, em qualquer run. É o que preenche o livro.
+# Quais cartas, relíquias e rivais o jogador já viu, em qualquer run. É o que preenche o livro.
 const CARDS_DIR := "res://data/cards/"
 
 static var path := "user://colecao.cfg"
 static var _seen := {}
 static var _relics := {}
+static var _rivals := {} # rival -> quantas anotações da página dele já foram lidas
+static var _heard := {} # as falas de história que já aconteceram
 static var _loaded_from := ""
 static var _asked := {} # arquivos de carta pedidos em segundo plano
 static var _kept: Array = [] # as cartas já lidas
@@ -35,13 +37,52 @@ static func has_relic(id: StringName) -> bool:
 	return _relics.has(String(id))
 
 
+# Os rivais que já sentaram na frente do jogador.
+static func see_rival(id: String) -> void:
+	_load()
+	if not _rivals.has(id):
+		read(id, 0)
+
+
+static func has_rival(id: String) -> bool:
+	_load()
+	return _rivals.has(id)
+
+
+static func read_of(id: String) -> int:
+	_load()
+	return _rivals.get(id, 0)
+
+
+static func read(id: String, notes: int) -> void:
+	_load()
+	_rivals[id] = notes
+	_save()
+
+
+static func hear(line: String) -> void:
+	_load()
+	_note(_heard, line)
+
+
+static func has_heard(line: String) -> bool:
+	_load()
+	return _heard.has(line)
+
+
 static func _note(list: Dictionary, id: StringName) -> void:
 	if list.has(String(id)):
 		return
 	list[String(id)] = true
+	_save()
+
+
+static func _save() -> void:
 	var file := ConfigFile.new()
 	file.set_value("colecao", "vistas", PackedStringArray(_seen.keys()))
 	file.set_value("colecao", "reliquias", PackedStringArray(_relics.keys()))
+	file.set_value("colecao", "rivais", _rivals)
+	file.set_value("colecao", "falas", PackedStringArray(_heard.keys()))
 	file.save(path)
 
 
@@ -82,9 +123,14 @@ static func _load() -> void:
 	_loaded_from = path
 	_seen = {}
 	_relics = {}
+	_rivals = {}
+	_heard = {}
 	var file := ConfigFile.new()
 	if file.load(path) == OK:
 		for id in file.get_value("colecao", "vistas", PackedStringArray()):
 			_seen[id] = true
 		for id in file.get_value("colecao", "reliquias", PackedStringArray()):
 			_relics[id] = true
+		_rivals = file.get_value("colecao", "rivais", {})
+		for line in file.get_value("colecao", "falas", PackedStringArray()):
+			_heard[line] = true

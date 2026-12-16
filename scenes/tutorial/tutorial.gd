@@ -427,6 +427,8 @@ func _explain_job() -> void:
 	var area := BUBBLE_INTRO
 	await _say("Agora escute. Isto é o Arquivo.\nTudo o que alguém esquece vem parar aqui.", area)
 	await _say("Cada rival é alguém que se perdeu. Vença todos,\ne eles voltam a ser lembrança. Esse é o seu trabalho.", area)
+	if not OS.has_feature("web"): # lá não há livro
+		await _say("Escrevi um livro para você. Está tudo nele:\nquem eles são e como vencê-los. Não precisa agradecer.", area)
 	await _say("Siga o mapa. Alguém lá embaixo espera por você.\nQuem sabe é você mesmo.", area)
 
 

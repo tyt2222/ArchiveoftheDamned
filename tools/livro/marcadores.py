@@ -1,7 +1,7 @@
 """Pinta os marcadores do livro: tiras do couro da capa, com a ponta em rabo de andorinha e a beirada costurada.
 
 Rodar na pasta do projeto: python tools/livro/marcadores.py
-Saem em art/livro/marcador_1.png, _2 e _3, com a ponta para a esquerda; a direita fica escondida atrás da folha.
+Saem em art/livro/marcador_1.png a _4.png, com a ponta para a esquerda; a direita fica escondida atrás da folha.
 """
 import random
 from pathlib import Path
@@ -14,7 +14,7 @@ OUT = ROOT / "art/livro"
 W, H = 480, 180 # três vezes o tamanho na tela
 EDGE = 14 # folga em volta, onde cabe a sombra
 NOTCH = 34
-COLORS = [(112, 66, 36), (40, 74, 60), (98, 40, 34)]
+COLORS = [(112, 66, 36), (40, 74, 60), (98, 40, 34), (58, 60, 84)]
 
 # O meio da capa, onde não há remendo nem costura.
 leather = Image.open(ROOT / "art/livro/livro_capa.png").convert("L").crop((240, 500, 630, 770))
@@ -42,7 +42,7 @@ for number, rgb in enumerate(COLORS, 1):
     ImageDraw.Draw(mask).polygon(edge, fill=255)
     shape = blur(mask, 0.8)
 
-    y = (number - 1) * 60
+    y = (number - 1) * 40
     grain = np.asarray(leather.crop((0, y, 390, y + 146)).resize((W, H), Image.LANCZOS), np.float32)
     grain = (grain - grain.mean()) / (grain.std() + 1e-6)
     tone = 1 + grain * 0.1 + (cloud(60, number) - 0.5) * 0.45 + (cloud(16, number + 9) - 0.5) * 0.18

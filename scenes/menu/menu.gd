@@ -21,7 +21,7 @@ const CREDITS := [
 	["Fontes", [
 		"IM Fell, de Igino Marini (SIL Open Font License 1.1)",
 		"Fonte de máquina de escrever (Apache License 2.0)",
-		"Old Standard TT, Noto Serif SC (SIL Open Font License 1.1)",
+		"Reenie Beanie, Bad Script, Old Standard TT, Noto Serif SC (SIL Open Font License 1.1)",
 	]],
 	["Motor", [
 		"Godot Engine (licença MIT)",
@@ -65,6 +65,7 @@ func _ready() -> void:
 	_build_cards(entries)
 	if not OS.has_feature("web"):
 		_build_book_button()
+		_table.mark_book(RivalLore.news() != "")
 	if not OS.has_feature("web"): # lá não há livro, loja nem partida
 		Collection.warm()
 		_shop = AshShop.new(_sfx, _table)
@@ -216,6 +217,7 @@ func _open_book() -> void:
 	_book.closed.connect(func() -> void:
 		_book.queue_free()
 		_book = null
+		_table.mark_book(RivalLore.news() != "")
 		if opener != null:
 			opener.grab_focus())
 
