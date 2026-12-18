@@ -47,7 +47,11 @@ func _ready() -> void:
 func _begin() -> void:
 	if OS.has_feature("web") and not DemoNote.seen:
 		await get_tree().process_frame # a cena ainda está montando os filhos no primeiro quadro
+		var before := TranslationServer.get_locale()
 		await DemoNote.show_over(get_tree(), DemoNote.START, true)
+		if TranslationServer.get_locale() != before: # as cartas já foram escritas na língua anterior: monta a mesa de novo
+			Transition.to(scene_file_path)
+			return
 	_run()
 
 
