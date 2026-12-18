@@ -1,6 +1,6 @@
 extends SceneTree
 ## Editor de ossos da mão 3D. Arrastar uma bolinha move a junta; o resto do esqueleto segue só o que você mexer.
-## Uso: Godot --path magnum_opus -s res://tools/maos/editor_mao.gd -- faminto
+## Uso: Godot --path mnemo -s res://tools/maos/editor_mao.gd -- faminto
 ## O argumento é o nome da mão: usa art/maos/<nome>3d/<nome>.glb e juntas.json, e tools/maos/fonte/<nome>3d.fbx.
 
 const RIG := "res://tools/maos/rig_mao3d.py"

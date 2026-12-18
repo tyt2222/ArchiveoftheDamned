@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Mede o equilíbrio: a IA joga dos dois lados muitas vezes.
-# Rodar: godot --headless --path magnum_opus -s res://tests/sim_balance.gd
+# Rodar: godot --headless --path mnemo -s res://tests/sim_balance.gd
 # Com "-- cartas", mede também cada carta somada ao baralho inicial; com "-- reliquias [ids]", só as relíquias; com "-- niveis", cada nível de dificuldade.
 const GAMES := 600
 const TURN_LIMIT := 200

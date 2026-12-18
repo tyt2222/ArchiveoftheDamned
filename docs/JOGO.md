@@ -103,7 +103,7 @@ Depois de vencer um rival pela primeira vez, as cartas dele passam a aparecer na
 Metas de vitória do jogador (simulador, `tests/sim_balance.gd`, que aceita nomes de rivais depois de `--`):
 Menino 80% (hoje passa de 90%), Gatuno 70%, Faminto 60%, Desenterrado 55%, Nobre 45%, Marionetista 50%.
 
-Para testar um duelo sem mexer no progresso: `godot --path magnum_opus -s res://tools/duelo_dedos.gd` (F5 recomeça, 1 a 6 trocam o rival, 7 abre o tutorial, 8 abre o mapa).
+Para testar um duelo sem mexer no progresso: `godot --path mnemo -s res://tools/duelo_dedos.gd` (F5 recomeça, 1 a 6 trocam o rival, 7 abre o tutorial, 8 abre o mapa).
 
 Cada rival tem a sua trilha (`music` em `data/enemies/*.tres`, `audio/musica_*.ogg`, geradas por `tools/gerar_musicas.py`); sem `music`, toca a de batalha comum. Uma trilha com `_tensao.ogg` ao lado ganha essa camada conforme a mão do jogador se fecha; sem ela, a música fica abafada. O menu e o tutorial têm as suas (`musica_menu.ogg` e `musica_quill.ogg`).
 

@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Rodar: godot --headless --path magnum_opus -s res://tests/test_battle.gd
+# Rodar: godot --headless --path mnemo -s res://tests/test_battle.gd
 var _failures := 0
 
 

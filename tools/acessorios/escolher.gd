@@ -1,6 +1,6 @@
 extends SceneTree
 ## Mostra as relíquias geradas por gerar_reliquias.py, três versões por vez, para marcar quantas quiser.
-## Uso: Godot --path magnum_opus -s res://tools/acessorios/escolher.gd -- <pasta dos .glb> [pasta para fotos]
+## Uso: Godot --path mnemo -s res://tools/acessorios/escolher.gd -- <pasta dos .glb> [pasta para fotos]
 ## A escolha fica em escolhas.json, na mesma pasta. Com a pasta de fotos, fotografa cada página e fecha.
 
 const PAGES := [

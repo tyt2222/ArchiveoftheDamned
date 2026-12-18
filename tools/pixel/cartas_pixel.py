@@ -1,5 +1,5 @@
 # Cartas em pixel art no estilo de silhueta sobre papel sépia.
-# Uso: python cartas_pixel.py <pasta do projeto magnum_opus> <pasta de saída> [nome ...]
+# Uso: python cartas_pixel.py <pasta do projeto mnemo> <pasta de saída> [nome ...]
 import math, random, sys, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont

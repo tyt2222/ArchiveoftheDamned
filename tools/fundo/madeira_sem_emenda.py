@@ -1,7 +1,7 @@
 """Faz art/fundo/mesa_repete.png a partir de mesa.png: a mesma madeira, com os lados que se encaixam quando ela se repete (mesa 3D).
 
 As beiradas opostas se sobrepõem e o corte entre elas segue o caminho em que as duas mais se parecem, com uma passagem macia.
-Rodar em magnum_opus: python tools/fundo/madeira_sem_emenda.py
+Rodar em mnemo: python tools/fundo/madeira_sem_emenda.py
 """
 import cv2
 import numpy as np

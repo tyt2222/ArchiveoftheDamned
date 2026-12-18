@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Abre um duelo de teste com a carta Mestre do Jogo (vida infinita, ataca quantas vezes quiser) na sua mão.
-# Rodar: godot --path magnum_opus -s res://tools/duelo_teste.gd -- menino
+# Rodar: godot --path mnemo -s res://tools/duelo_teste.gd -- menino
 # O rival é o nome do arquivo em data/enemies (menino, gatuno, faminto, desenterrado, nobre, marionetista...).
 # Usa um save à parte: não mexe no progresso de verdade.
 var frames := 0

@@ -1,5 +1,5 @@
 extends SceneTree
-## Prévia da mão 3D como ela aparece no duelo. Uso: Godot --path magnum_opus -s res://tools/maos/preview_mao_3d.gd -- quill
+## Prévia da mão 3D como ela aparece no duelo. Uso: Godot --path mnemo -s res://tools/maos/preview_mao_3d.gd -- quill
 ## Mouse: a mão segue o cursor · botão esquerdo: agarrar · botão direito: apontar · espaço: tapa na mesa
 ## Tab: troca de mão · Esc: sair
 

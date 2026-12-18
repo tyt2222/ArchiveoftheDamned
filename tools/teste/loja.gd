@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Abre o menu com Cinzas para gastar e só o primeiro nível. F5 recomeça do zero; F6 abre mais um nível, como quem vence.
-# Rodar: godot --path magnum_opus -s res://tools/teste/loja.gd
+# Rodar: godot --path mnemo -s res://tools/teste/loja.gd
 # Usa arquivos à parte: não mexe no progresso de verdade.
 # Com "-- foto", fotografa a loja e a escolha de nível em user:// e fecha.
 var _held := false

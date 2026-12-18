@@ -3,7 +3,7 @@ extends SceneTree
 # Testa as relíquias. F5 recomeça a cena atual.
 # 1: duelo difícil em que o rival entrega uma. 2: baú com uma. 3: mapa.
 # R sorteia outras três para a sua mão. N esvazia a mão. D tira um dedo do rival e S um seu.
-# Rodar: godot --path magnum_opus -s res://tools/teste/reliquias.gd [-- relíquias separadas por espaço]
+# Rodar: godot --path mnemo -s res://tools/teste/reliquias.gd [-- relíquias separadas por espaço]
 # Usa save, conquistas, coleção e dicas à parte: não mexe no progresso de verdade.
 const SCENES := {KEY_1: "duelo", KEY_2: "bau", KEY_3: "mapa"}
 

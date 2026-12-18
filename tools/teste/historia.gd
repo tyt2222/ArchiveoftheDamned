@@ -1,7 +1,7 @@
 extends SceneTree
 
 # A história nos duelos e no livro, em arquivos à parte: não mexe no progresso de verdade.
-# Rodar: godot --path magnum_opus -s res://tools/teste/historia.gd
+# Rodar: godot --path mnemo -s res://tools/teste/historia.gd
 # 1 a 7: duelo contra um rival quase ferido: um golpe basta para ele contar o que sabe (nesta ordem: Gatuno, Desenterrado,
 # Faminto, Marionetista, Menino, Nobre, Estranhos). Com tudo aberto: a mesma tecla de novo traz a fala seguinte dele.
 # L: o menu, para ler o livro. N: o menu de quem nunca jogou, ainda sem livro. V: o menu de quem acabou de voltar

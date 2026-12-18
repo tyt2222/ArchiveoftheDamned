@@ -1,6 +1,6 @@
 extends SceneTree
 ## Editor dos fios da mão 3D (Marionetista). Você clica no modelo onde cada fio se prende; o jogo desenha o fio até fora do quadro.
-## Uso: Godot --path magnum_opus -s res://tools/maos/editor_fios.gd -- marionetista
+## Uso: Godot --path mnemo -s res://tools/maos/editor_fios.gd -- marionetista
 ## Lê e grava art/maos/<nome>3d/fios.json: cada ponto fica preso ao osso que move aquela peça do modelo.
 
 const FINGERS := ["indicador", "medio", "anelar", "minimo", "polegar"]

@@ -1,7 +1,7 @@
 extends "res://tools/teste/historia.gd"
 
 # O ouro da Nobre e o cansaço, em arquivos à parte: não mexe no progresso de verdade.
-# Rodar: godot --path magnum_opus -s res://tools/teste/ouro_cansaco.gd
+# Rodar: godot --path mnemo -s res://tools/teste/ouro_cansaco.gd
 # 1: duelo contra a Nobre com uma carta sua já de ouro. Aperte Encerrar turno: a sala doura outra, e a antiga se quebra.
 # 2: duelo no turno 15. Aperte Encerrar turno: o cansaço tira 1 de vida de cada lado, e o aviso aparece.
 # F5: recomeça o que estava aberto.

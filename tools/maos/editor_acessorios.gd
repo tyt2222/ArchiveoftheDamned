@@ -1,6 +1,6 @@
 extends SceneTree
 ## Editor de acessórios da mão 3D. Cada tipo de peça (anel, dedal, pulso) tem uma marca por lugar, e todas as peças do tipo usam a mesma.
-## Uso: Godot --path magnum_opus -s res://tools/maos/editor_acessorios.gd -- generico [auto]
+## Uso: Godot --path mnemo -s res://tools/maos/editor_acessorios.gd -- generico [auto]
 ## Lê art/acessorios/*.glb e grava art/maos/<nome>3d/acessorios.json. As marcas que faltam são medidas na malha da mão;
 ## com "auto", ele só completa as que faltam, salva e fecha.
 

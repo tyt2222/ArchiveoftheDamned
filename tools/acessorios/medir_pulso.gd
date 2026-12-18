@@ -1,7 +1,7 @@
 extends SceneTree
 ## Mede o contorno do pulso da mão genérica no espaço das peças: raio por altura e ângulo (0 = topo, cresce para +X).
 ## gerar_reliquias.py usa o resultado para as peças de pulso passarem por cima do osso. Rodar de novo se a marca do pulso mudar.
-## Uso: Godot --path magnum_opus -s res://tools/acessorios/medir_pulso.gd
+## Uso: Godot --path mnemo -s res://tools/acessorios/medir_pulso.gd
 func _initialize() -> void: _go.call_deferred()
 func _go() -> void:
 	var model: Node3D = load("res://art/maos/generico3d/generico.glb").instantiate()

@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Abre o menu com o livro já aberto e quase tudo descoberto. F5 recomeça.
-# Rodar: godot --path magnum_opus -s res://tools/teste/livro.gd
+# Rodar: godot --path mnemo -s res://tools/teste/livro.gd
 # Usa arquivos à parte: não mexe no progresso de verdade.
 var _held := false
 

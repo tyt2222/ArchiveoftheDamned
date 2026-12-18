@@ -3,7 +3,7 @@ extends SceneTree
 # Abre um duelo de verdade para testar. F5 recomeça.
 # Rivais: 1 Menino, 2 Gatuno, 3 Faminto, 4 Desenterrado, 5 Nobre, 6 Marionetista, 7 tutorial, 8 mapa.
 # D tira um dedo do rival e S um seu, para ver o fim sem jogar tudo.
-# Rodar: godot --path magnum_opus -s res://tools/duelo_dedos.gd
+# Rodar: godot --path mnemo -s res://tools/duelo_dedos.gd
 # Usa save, conquistas, coleção e dicas à parte: não mexe no progresso de verdade.
 const RIVALS := {KEY_1: "menino", KEY_2: "gatuno", KEY_3: "faminto", KEY_4: "desenterrado", KEY_5: "nobre",
 		KEY_6: "marionetista", KEY_7: "", KEY_8: "mapa"}

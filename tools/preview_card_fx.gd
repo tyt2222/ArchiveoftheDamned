@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Mostra, uma de cada vez, as matérias em que as cartas exclusivas dos rivais se transformam, numa carta de verdade.
-# Rodar: godot --path magnum_opus -s res://tools/preview_card_fx.gd
+# Rodar: godot --path mnemo -s res://tools/preview_card_fx.gd
 # Setas trocam de efeito, espaço repete, Esc sai. Sem mexer, passa sozinho.
 const SHOWS := [
 	["osso", "Tutano (Osso)", "osso", 1.0], ["sangue", "Sacrifício (Banquete)", "shriek", 2.0],
