@@ -1,7 +1,6 @@
 [gd_resource type="Resource" script_class="CardData" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1"]
-[ext_resource type="Resource" path="res://data/cards/maw_sharp.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/data/effects/effect_slam.gd" id="3"]
 
 [sub_resource type="Resource" id="effect"]
@@ -15,8 +14,7 @@ title = "Maw"
 emotion = &"raiva"
 color = Color(0.431, 0.227, 0.141, 1)
 cost = 2
-atk = 3
-hp = 2
+atk = 4
+hp = 3
 stage = 0
-evolves_to = ExtResource("2")
 effects = [SubResource("effect")]

@@ -32,5 +32,11 @@ lines = {
 &"entrada": ["...quem... me acordou?", "...uma gaveta... fica comigo."],
 &"perdeu": ["...vai pra terra.", "...lá embaixo... tem espaço.", "...eu guardo."],
 &"nitida": ["...eu também... lembrava.", "...não adianta."],
-&"monte": ["...falta pouco... pra você deitar.", "...já separei... seu lugar."]
+&"monte": ["...falta pouco... pra você deitar.", "...já separei... seu lugar."],
+&"entrada_desconfia": ["...a minha... já está aberta.", "...você cavou... de novo."],
+&"dedos_desconfia": ["...os bilhetes... eram seus."],
+&"ultimo_desconfia": ["...não abre... a próxima."],
+&"entrada_sabe": ["...volta... pra sua cadeira.", "...a oitava... é a sua."],
+&"dedos_sabe": ["...você mesmo... me pediu a cova."],
+&"ultimo_sabe": ["...deita... antes que ele levante."]
 }

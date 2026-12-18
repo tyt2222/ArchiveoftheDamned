@@ -40,6 +40,14 @@ func _ready() -> void:
 	_candles.movable = false
 	_build_overlay()
 	_refresh()
+	_begin()
+
+
+# No navegador o jogo abre direto aqui: antes, o aviso de que é só uma amostra (e a escolha da língua).
+func _begin() -> void:
+	if OS.has_feature("web") and not DemoNote.seen:
+		await get_tree().process_frame # a cena ainda está montando os filhos no primeiro quadro
+		await DemoNote.show_over(get_tree(), DemoNote.START, true)
 	_run()
 
 
@@ -96,9 +104,15 @@ func _run() -> void:
 	await _wake_up()
 	await _slap()
 	await _say("Ei. Ei! Acorda.", BUBBLE_INTRO)
-	var asked := await _choose(["O que aconteceu?", "Onde eu estou?"])
-	var answers := ["O que aconteceu? Engraçado.\nEra você quem devia saber.", "Onde? Numa mesa. Comigo.\nPor enquanto, isso basta."]
+	await _say("Pronto, os olhos abriram.\nJá é um começo.", BUBBLE_INTRO)
+	var asked := await _choose(["Quem é você?", "Onde eu estou?"])
+	var answers := ["Quem sou eu? Isso fica para depois.\nAntes me diga: você lembra o seu nome?",
+			"No Arquivo, numa mesa, comigo.\nE você, lembra como chegou aqui?"]
 	await _say(answers[asked], BUBBLE_INTRO)
+	var felt := await _choose(["Não lembro de nada.", "Quero ir embora."])
+	var replies := ["Ninguém lembra, quando acorda aqui.\nAs cartas ajudam. Você vai ver.",
+			"Daqui só se sai ganhando.\nE você ainda nem sabe jogar."]
+	await _say(replies[felt], BUBBLE_INTRO)
 	await _say("Quer respostas? Então jogue comigo.", BUBBLE_INTRO, 1.6)
 	await _reveal_board()
 	await _first()
@@ -217,6 +231,7 @@ func _third() -> void:
 			["Quase. Pense em quem ataca primeiro.", "Ainda não. De novo."],
 			"Dica: descarte a carta cinza, jogue a Ferrugem e ataque com ela primeiro.")
 	await _say("Nada mau para quem nem lembra o próprio nome.", BUBBLE_TOP, 1.6)
+	await _say("Mais uma coisa: não enrole. Depois do turno 15,\no cansaço tira 1 de vida das duas mãos a cada turno.", BUBBLE_TOP, 2.4)
 
 
 # Repete o desafio até dar certo. Da segunda falha em diante, a dica fica no balão.
@@ -411,8 +426,12 @@ func _explain_job() -> void:
 
 # De volta ao menu, onde o livro acaba de chegar. O save, ainda sem run, é o que diz que o tutorial já foi jogado.
 func _leave() -> void:
-	if not RunState.has_save() and not OS.has_feature("web"):
-		RunState.autosave()
+	if OS.has_feature("web"): # lá não há menu nem jogo inteiro: lembra o download e recomeça
+		await DemoNote.show_over(get_tree(), DemoNote.END)
+		Transition.to(scene_file_path)
+		return
+	if not RunState.has_save():
+		RunState.save_run()
 	Transition.to("res://scenes/menu/menu.tscn")
 
 
@@ -549,6 +568,11 @@ func _input(event: InputEvent) -> void:
 
 
 # ---- o que o duelo permite ----
+
+
+# Na cena do tapa a mesa está escondida: nada de carta acesa nem lupa sob o mouse.
+func _can_look() -> bool:
+	return not _cover.visible
 
 
 func _is_allowed(hand_index: int, target: int) -> bool:

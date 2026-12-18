@@ -72,7 +72,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	if USE_3D and Quality.level != Quality.LOW:
+	if USE_3D: # mesmo na qualidade baixa: o modelo é desenhado uma vez só
 		_build_model()
 
 

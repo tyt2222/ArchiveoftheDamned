@@ -111,12 +111,12 @@ func _test_empty_lane_hits_hand() -> void:
 	_put(battle, BattleManager.PLAYER, 0, "maw")
 	var before: int = battle.life[BattleManager.ENEMY]
 	var report := battle.attack(0, BattleManager.DIRECT)
-	_check(report["direct"] and battle.life[BattleManager.ENEMY] == before - 3, "ataque direto fere a mão")
+	_check(report["direct"] and battle.life[BattleManager.ENEMY] == before - 4, "ataque direto fere a mão")
 
 
 func _test_abilities() -> void:
-	_check(BattleManager.damage_against(_card("maw"), _card("slump")) == 2, "Peso")
-	_check(BattleManager.direct_damage(_card("lurk")) == 3, "Vulto")
+	_check(BattleManager.damage_against(_card("maw"), _card("slump")) == 3, "Peso")
+	_check(BattleManager.direct_damage(_card("lurk")) == 4, "Vulto")
 	var battle := _new_battle()
 	battle.essence[BattleManager.PLAYER] = 10
 	battle.hands[BattleManager.PLAYER] = [_card("rust"), _card("maw")]
@@ -143,10 +143,11 @@ func _test_starting_memories() -> void:
 func _test_evolves_after_two_turns() -> void:
 	var battle := _new_battle()
 	battle.board.place(BattleManager.PLAYER, 0, Creature.new(_card("slump")))
+	battle.board.place(BattleManager.ENEMY, 0, Creature.new(_card("herdeiro")))
 	for i in 4:
 		battle.end_turn()
-	var creature := battle.board.get_creature(BattleManager.PLAYER, 0)
-	_check(creature.data.id == &"slump_sharp", "evolução após 2 turnos")
+	_check(battle.board.get_creature(BattleManager.PLAYER, 0).data.id == &"slump", "as cartas comuns não evoluem")
+	_check(battle.board.get_creature(BattleManager.ENEMY, 0).data.id == &"soberano", "o Herdeiro vira Soberano após 2 turnos")
 
 
 func _test_hand_life() -> void:
@@ -240,9 +241,9 @@ func _test_attack_report() -> void:
 	var hp := foe.hp
 	var before: int = battle.life[BattleManager.ENEMY]
 	var report := battle.attack(1, 2)
-	_check(report["damage"] == 3 and report["killed"], "relatório do ataque em outra gaveta")
-	_check(report["overflow"] == 3 - hp and battle.life[BattleManager.ENEMY] == before - (3 - hp), "o dano que passa fere a mão")
-	_check(attacker.data.id == &"maw_sharp", "evolui ao derrubar")
+	_check(report["damage"] == 4 and report["killed"], "relatório do ataque em outra gaveta")
+	_check(report["overflow"] == 4 - hp and battle.life[BattleManager.ENEMY] == before - (4 - hp), "o dano que passa fere a mão")
+	_check(attacker.data.id == &"maw", "derrubar não faz evoluir")
 
 
 # Coloca uma criatura já pronta para agir.
@@ -282,7 +283,7 @@ func _test_face_down() -> void:
 	var ambush := _new_battle()
 	var attacker := _put(ambush, player, 0, "slump")
 	var lurk := _hide(_put(ambush, rival, 1, "lurk"))
-	lurk.hp = 3 # sobrevive: quem derruba evolui e recupera a vida
+	lurk.hp = 3 # sobrevive ao golpe
 	var hp := attacker.hp
 	var report := ambush.attack(0, 1)
 	_check(report["flipped"] and not lurk.face_down, "o ataque revela a carta")
@@ -350,11 +351,11 @@ func _test_terrains() -> void:
 	battle.hands[player] = [_card("fogueira"), _card("porao")]
 	_check(not battle.can_play(player, 0, 0), "terreno não vai para gaveta")
 	_check(battle.play_terrain(player, 0) and battle.terrain.id == &"fogueira", "baixar terreno")
-	_check(battle.hit(_card("maw"), _card("shriek")) == 4, "Fogueira: +1 de ataque")
-	_check(battle.direct_hit(_card("maw")) == 4, "Fogueira no ataque direto")
+	_check(battle.hit(_card("maw"), _card("shriek")) == 5, "Fogueira: +1 de ataque")
+	_check(battle.direct_hit(_card("maw")) == 5, "Fogueira no ataque direto")
 	_check(battle.hit(_card("husk"), _card("shriek")) == 0, "Lacuna segue sem atacar")
 	_check(battle.play_terrain(player, 0) and battle.terrain.id == &"porao", "o novo terreno substitui")
-	_check(battle.hit(_card("maw"), _card("shriek")) == 2, "Porão: todos sofrem 1 a menos")
+	_check(battle.hit(_card("maw"), _card("shriek")) == 3, "Porão: todos sofrem 1 a menos")
 	battle.end_turn()
 	battle.hands[rival] = [_card("fogueira")]
 	battle.essence[rival] = 2
@@ -666,7 +667,7 @@ func _test_forecast() -> void:
 	var open := PlayForecast.of_summon(battle, _card("rust"), 0)
 	_check(open["lines"][0][0] == "Já pode atacar", "Embalo avisa que já ataca")
 	_put(battle, BattleManager.PLAYER, 1, "rust")
-	_check(PlayForecast.of_attack(battle, 1, BattleManager.DIRECT)["lines"][0][0].contains("2"), "prévia do ataque direto")
+	_check(PlayForecast.of_attack(battle, 1, BattleManager.DIRECT)["lines"][0][0].contains("3"), "prévia do ataque direto")
 	var husk := _put(battle, BattleManager.ENEMY, 0, "husk")
 	_check(PlayForecast.of_summon(battle, _card("maw"), 0)["kills"], "avisa que a carta da frente cai")
 	_check(PlayForecast.of_attack(battle, 1, 0)["kills"], "prévia do ataque que derruba")
@@ -693,6 +694,7 @@ func _test_exclusive_cards() -> void:
 	# Fartura: cresce ao derrubar.
 	var battle := _new_battle()
 	var eater := _put(battle, player, 0, "fartura")
+	eater.hp = 9 # aguenta o revide
 	_put(battle, rival, 0, "fang")
 	battle.attack(0, 0)
 	_check(eater.data.atk == 4, "Fartura ganha 1 de ataque ao derrubar")
@@ -775,14 +777,32 @@ func _test_exclusive_cards() -> void:
 	var target := _put(battle, rival, 1, "loom")
 	battle.gild_one(player, BattleManager.FROM_SPELL)
 	_check(target.gilded and target.position == Creature.Position.ATAQUE and not target.can_strike() and not target.can_change_position(), "a Estátua do jogador doura a carta do rival, parada onde estava")
-	# Herdeiro: evolui no turno seguinte.
+	# Herdeiro: não evolui mais no turno seguinte, só depois de 2.
 	battle = _new_battle()
 	battle.hands[player].append(_card("herdeiro"))
 	battle.essence[player] = 3
 	battle.play_card(player, battle.hands[player].size() - 1, 0)
 	battle.end_turn()
 	battle.end_turn()
-	_check(battle.board.get_creature(player, 0).data.id == &"soberano", "Herdeiro evolui em um turno")
+	_check(battle.board.get_creature(player, 0).data.id == &"herdeiro", "Herdeiro não evolui em um turno")
+	battle.end_turn()
+	battle.end_turn()
+	_check(battle.board.get_creature(player, 0).data.id == &"soberano", "Herdeiro evolui em dois turnos")
+	# Cetro: aberto na mesa, as cartas do dono batem com +1; virado, não.
+	battle = _new_battle()
+	var base := battle.hit(_card("subdito"), _card("loom"), rival)
+	var scepter := _put(battle, rival, 0, "cetro")
+	_check(battle.hit(_card("subdito"), _card("loom"), rival) == base + 1, "Cetro: +1 nas cartas do dono")
+	_check(battle.hit(_card("maw"), _card("loom"), player) == battle.hit(_card("maw"), _card("loom"), -1), "Cetro: não ajuda o outro lado")
+	scepter.face_down = true
+	_check(battle.hit(_card("subdito"), _card("loom"), rival) == base, "Cetro virado não conta")
+	# Ouro: com uma estátua já na mesa, a nova quebra a antiga.
+	battle = _new_battle()
+	var first_gold := _put(battle, player, 0, "slump")
+	battle.gild_one(rival, BattleManager.FROM_ROOM)
+	var second := _put(battle, player, 1, "maw")
+	battle.gild_one(rival, BattleManager.FROM_ROOM)
+	_check(first_gold.gilded and battle.board.get_creature(player, 0) == null and second.gilded, "a estátua antiga se quebra e a nova vira ouro")
 	# Pião: muda de gaveta uma vez só por começo de turno, mesmo indo para uma gaveta à frente.
 	for trial in 40:
 		battle = _new_battle()
@@ -979,7 +999,11 @@ func _test_relics() -> void:
 	battle.play_card(me, 0, 0)
 	var first := battle.board.get_creature(me, 0)
 	_check(first.data.atk == _card("rust").atk + 1 and first.hp == _card("rust").hp + 1 and first.origin == _card("rust"), "Anel trançado: +1/+1")
-	_check(first.turns_alive == (1 if _card("rust").evolves_to != null else 0), "Fita com laço: um turno antes")
+	_check(battle.essence[me] == 1, "Fita com laço: a primeira custa 1 a menos")
+	battle.essence[me] = 2
+	battle.hands[me].append(_card("rust"))
+	battle.play_card(me, battle.hands[me].size() - 1, 1)
+	_check(battle.essence[me] == 0, "Fita com laço: só a primeira")
 
 	battle = _with_relics([&"anel_prego"])
 	_check(battle.direct_hit(_card("maw"), me) == battle.direct_hit(_card("maw"), foe) + 1, "Prego: direto +1, só o jogador")
@@ -1084,6 +1108,11 @@ func _test_ashes() -> void:
 
 
 func _test_difficulty() -> void:
+	# O rival fala no tom do nível: comum até o 3, desconfia do 4 ao 6, sabe no 7 e no 8.
+	var boy: EnemyData = load("res://data/enemies/menino.tres")
+	_check(boy.lines_at(3)[&"entrada"] == boy.lines[&"entrada"] and boy.lines_at(5)[&"entrada"] == boy.lines[&"entrada_desconfia"] \
+			and boy.lines_at(8)[&"entrada"] == boy.lines[&"entrada_sabe"] and boy.lines_at(8)[&"perdeu"] == boy.lines[&"perdeu"] \
+			and not boy.lines_at(8).has(&"entrada_sabe"), "falas no tom do nível")
 	_check(Difficulty.RULES.size() == Difficulty.COUNT + 1, "uma regra por nível")
 	_check(AshBank.top_level() == 1 and AshBank.open_level(2) and not AshBank.open_level(2) and AshBank.top_level() == 2, "vencer abre o nível seguinte")
 	_check(AshBank.open_level(99) and AshBank.top_level() == Difficulty.COUNT, "o último nível é o 8")
@@ -1105,7 +1134,7 @@ func _test_difficulty() -> void:
 	run.enter(hard["id"])
 	var pair: Array = run.empowered([maw, maw])
 	var tough: CardData = pair[0]
-	_check(tough.hp == maw.hp + 1 and tough.atk == maw.atk and tough.evolves_to.hp == maw.evolves_to.hp + 1 and pair[1] == maw, "combate difícil: metade com +1 de vida")
+	_check(tough.hp == maw.hp + 1 and tough.atk == maw.atk and pair[1] == maw, "combate difícil: metade com +1 de vida")
 	_check(run.ash_reward() == 17, "nível 8: 6 cinzas viram 17")
 	run.take_reward(_card("drip"))
 	_check(run.ashes == 17, "a sala vencida paga as cinzas")

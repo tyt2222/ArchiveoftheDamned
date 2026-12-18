@@ -10,6 +10,7 @@ const SLOW_SPEED := 0.3 # velocidade do golpe que decide o duelo
 const SLOW_ZOOM := 1.18
 const LOW_FINGERS := 2
 const FOCUS_TIME := 1.5 # a carta evoluída entrando em foco
+const ENEMY_PREVIEW := 0.9 # quanto a prévia da sua vida fica à mostra antes do golpe do rival
 const TABLE := preload("res://art/fundo/mesa.png")
 const FACE_SIZE := CardFace.SIZE
 const CARD_SCALE := 0.28 # cartas na mesa
@@ -77,6 +78,7 @@ var _busy := false
 var _evolved: Array = []
 var _focusing := {} # gaveta -> quando a carta dali começou a entrar em foco
 var _danger := DangerPulse.new()
+var _tired := DangerPulse.new() # o cansaço: a mesma batida nas bordas, apagada e lenta
 var _slots: Array = []
 var _table_cards: Control
 var card_strings: CardStrings
@@ -156,9 +158,10 @@ func _ready() -> void:
 		_evolved.append(Vector2i(side, lane))
 		if side == BattleManager.PLAYER:
 			_react(&"nitida")
-			if _teaches():
-				_first_time.tell(&"evolucao")
 		_sfx.play(&"nitida", 0.0))
+	battle.tired.connect(func(side: int) -> void:
+		effect_player._float_text(_life_spot(side) - Vector2(0, 40), Idioma.t("-1 cansaço"), Color("c9b48a"))
+		_weary())
 	battle.manual_side = BattleManager.PLAYER
 	battle.revived.connect(_on_revived)
 	battle.tide.connect(func(amount: int) -> void:
@@ -224,7 +227,7 @@ func _on_revived(_side: int) -> void:
 func _setup_battle() -> void:
 	enemy = RunState.current_enemy()
 	_voice.voice = enemy.voice
-	_voice.lines = enemy.lines
+	_voice.lines = enemy.lines_at(RunState.difficulty)
 	var rival := RivalLore.id_of(enemy)
 	if not Collection.has_rival(rival):
 		Collection.see_rival(rival)
@@ -233,7 +236,7 @@ func _setup_battle() -> void:
 	if enemy.vault != null:
 		_treasury.prepare()
 	battle.relics = _relics()
-	if RunState.difficulty >= Difficulty.FINGERS:
+	if RunState.difficulty >= Difficulty.FINGERS and RunState.is_boss_fight():
 		battle.resist[BattleManager.ENEMY] += 1
 	battle.start(RunState.deck, RunState.empowered(enemy.cards))
 	_dress_table()
@@ -281,6 +284,14 @@ func _can_offer() -> bool:
 
 
 # Os avisos da primeira vez aparecem neste duelo?
+# O cansaço pesou: as bordas da tela escurecem numa batida só.
+func _weary() -> void:
+	_tired.level = 1.0
+	_sfx.play(&"coracao", 0.0)
+	await get_tree().create_timer(1.1, false).timeout
+	_tired.level = 0.0
+
+
 func _teaches() -> bool:
 	return true
 
@@ -573,6 +584,9 @@ func _build_hud() -> void:
 	_preview.add_child(shade)
 	add_child(_preview)
 	add_child(_danger)
+	_tired.modulate = Color(0.45, 0.4, 0.36)
+	_tired.period = 2.0
+	add_child(_tired)
 	_danger.beat.connect(func() -> void: _sfx.play(&"coracao", 0.0))
 	add_child(_arrow)
 	add_child(_forecast)
@@ -683,7 +697,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif _pressed_lane >= 0:
 			if at.distance_to(_pressed_at) > DRAG_START:
 				_drag_attack(_pressed_lane, at)
-		else:
+		elif _can_look():
 			_hover(_pick_hand_card(at))
 			if _hovered:
 				# A carta se inclina na direção do mouse.
@@ -908,6 +922,7 @@ func _aim_at(at: Vector2) -> int:
 func _update_aim(at: Vector2) -> void:
 	card_preview._clear_forecast()
 	var target := _aim_at(at)
+	life_hands.marks[BattleManager.ENEMY].preview = -1
 	var from := _lane_center(BattleManager.PLAYER, _aiming) - Vector2(0, 14)
 	var aimer: CardSprite = _table_nodes[Vector2i(BattleManager.PLAYER, _aiming)]
 	_turn_card(aimer, _pile_angle(BattleManager.PLAYER, _aiming) if target == BattleManager.DIRECT else aimer.get_meta("rest"))
@@ -924,6 +939,9 @@ func _update_aim(at: Vector2) -> void:
 	else:
 		var outcome := PlayForecast.of_attack(battle, _aiming, target)
 		card_preview._present_forecast("Se atacar aqui", outcome["lines"])
+		var hurt := battle.hand_damage(BattleManager.PLAYER, _aiming, target)
+		if hurt > 0:
+			life_hands.marks[BattleManager.ENEMY].preview = battle.life_after(BattleManager.ENEMY, hurt)
 		if outcome["kills"]:
 			card_preview._doom(target)
 	_forecast.position = Vector2(950, 250)
@@ -948,6 +966,7 @@ func _stop_aim() -> void:
 	for slot: SlotView in _lane_slots:
 		slot.highlighted = false
 	life_hands.marks[BattleManager.ENEMY].calling = false
+	life_hands.marks[BattleManager.ENEMY].preview = -1
 
 
 func _player_attack(lane: int, target: int) -> void:
@@ -989,6 +1008,11 @@ func _playable(card: CardSprite) -> bool:
 		if battle.can_play(player, index, lane):
 			return true
 	return false
+
+
+# Passar o mouse acende a carta e abre a lupa. O tutorial desliga isso enquanto a mesa ainda não apareceu.
+func _can_look() -> bool:
+	return true
 
 
 func _hover(card: CardSprite) -> void:
@@ -1255,7 +1279,15 @@ func _enemy_attacks() -> void:
 		var move := _next_enemy_attack()
 		if move.is_empty() or not battle.can_attack_target(BattleManager.ENEMY, move[0], move[1]):
 			return
+		var mine: FingerMarks = life_hands.marks[BattleManager.PLAYER]
+		var hurt := battle.hand_damage(BattleManager.ENEMY, move[0], move[1])
+		if hurt > 0: # antes do golpe, os lacres mostram com quanto você vai ficar
+			mine.preview = battle.life_after(BattleManager.PLAYER, hurt)
+			mine.calling = true
+			await get_tree().create_timer(ENEMY_PREVIEW, false).timeout
 		await effect_player._animate_attack(move[0], move[1])
+		mine.preview = -1
+		mine.calling = false
 
 
 # Como está cada gaveta do rival: [criatura, virada, posição] ou null.
@@ -1610,12 +1642,12 @@ func _refresh() -> void:
 
 
 func _refresh_table() -> void:
-	# A carta que a Gazua vai virar continua como estava na mesa até o efeito chegar.
+	# A carta que a Gazua vai virar, e a estátua que vai se quebrar, continuam na mesa até o efeito chegar.
 	var kept := {}
 	for event in _effects:
 		var spot: Vector2i = event["to"]
 		var node: CardSprite = _table_nodes.get(spot)
-		if event["kind"] == &"fx_revelar" and is_instance_valid(node) and node.get_parent() == _table_cards:
+		if (event["kind"] == &"fx_revelar" or event["kind"] == &"quebra") and is_instance_valid(node) and node.get_parent() == _table_cards:
 			_table_cards.remove_child(node)
 			kept[spot] = node
 	# A carta que o fio leva, ou que o Pião vai rodar para outra gaveta, continua onde estava até o efeito acabar.

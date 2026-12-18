@@ -1,7 +1,7 @@
 class_name AchievementStamp
 extends Control
 
-# O ícone de uma conquista, como um selo postal: borda picotada, moldura, a arte e um carimbo de correio por cima.
+# O ícone de uma conquista, como um selo postal: borda picotada, moldura e a arte.
 # Sem arte (art/conquistas/<id>.png), o selo mostra um "?"; fechada, ele aparece apagado.
 const STAMP := Vector2(88, 104) # o selo, sem a legenda
 const TINTS := {
@@ -64,14 +64,6 @@ static func paint(canvas: CanvasItem, achievement: String, at: Vector2, scale: f
 	else:
 		# Enquanto não há arte, o selo leva um "?" (colorido se aberta, apagado se fechada).
 		canvas.draw_string(font, Vector2(-30, 18), "?", HORIZONTAL_ALIGNMENT_CENTER, 60, 52, Color(tint, 0.9 if open else 0.55))
-	# O carimbo de correio por cima, torto, só nas abertas.
-	if open:
-		canvas.draw_set_transform(at + Vector2(STAMP.x - 22.0, STAMP.y - 26.0) * scale, -0.3, Vector2(scale, scale))
-		var post := Color(INK, 0.38)
-		canvas.draw_arc(Vector2.ZERO, 17.0, 0.0, TAU, 28, post, 1.6, true)
-		canvas.draw_arc(Vector2.ZERO, 12.0, 0.0, TAU, 24, post, 1.0, true)
-		for i in 3:
-			canvas.draw_line(Vector2(-34, -6 + i * 6), Vector2(-17, -6 + i * 6), post, 1.4, true)
 	canvas.draw_set_transform(Vector2.ZERO)
 
 

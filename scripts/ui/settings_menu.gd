@@ -112,7 +112,8 @@ func open(page := "") -> void:
 	_return_focus = get_viewport().gui_get_focus_owner()
 	var in_menu := _in_menu()
 	_abandon.visible = _can_abandon()
-	_to_menu.visible = not in_menu
+	_to_menu.visible = not in_menu and not OS.has_feature("web") # no navegador só há o tutorial
+	_center_pause()
 	# O idioma se troca no menu: no meio de um duelo os textos já desenhados ficariam no antigo.
 	_language.enabled = in_menu
 	_language_note.visible = not in_menu
@@ -351,29 +352,71 @@ func _build_menu() -> void:
 # ---- pausa ----
 
 
+# Três grupos: voltar ao jogo, grande; ajustes e conquistas lado a lado; e, depois de um traço, as saídas.
+const PAUSE_WIDTH := 430.0
+const PAUSE_AREA := Vector2(150, 590) # faixa da ficha, abaixo do título, onde a Pausa se centraliza
+
+
 func _build_pause() -> void:
 	var page := _new_page("pausa", "Pausa")
-	page.position = Vector2((SHEET.x - 340) / 2, 138)
-	page.size.x = 340
-	page.add_theme_constant_override("separation", 12)
+	page.position = Vector2((SHEET.x - PAUSE_WIDTH) / 2, PAUSE_AREA.x)
+	page.size.x = PAUSE_WIDTH
+	page.add_theme_constant_override("separation", 14)
 	_resume = _add_button(page, "Voltar ao jogo", Color("c08a3c"), close)
-	_add_button(page, "Ajustes", UiStyle.PAPER, func() -> void: _show_page(_tab))
-	_add_button(page, "Conquistas", UiStyle.PAPER, _show_page.bind("conquistas"))
+	_resume.custom_minimum_size.y = 64
+	_resume.add_theme_font_size_override("font_size", 26)
+	var options := _pause_row(page)
+	var buttons := [_add_button(options, "Ajustes", UiStyle.PAPER, func() -> void: _show_page(_tab)),
+			_add_button(options, "Conquistas", UiStyle.PAPER, _show_page.bind("conquistas"))]
+	page.add_child(_pause_divider("Sair"))
 	_abandon = _add_button(page, "Abandonar run", UiStyle.PAPER, _confirm_abandon, UiStyle.WAX)
-	_to_menu = _add_button(page, "Menu principal", UiStyle.PAPER, func() -> void:
+	var exits := _pause_row(page)
+	_to_menu = _add_button(exits, "Menu principal", UiStyle.PAPER, func() -> void:
 		if await _accepts_leaving(_to_menu, "Ir para o menu?", "Ir para o menu"):
 			close()
 			Transition.to(MENU_SCENE))
-	var buttons := [_resume, page.get_child(1), page.get_child(2), _abandon, _to_menu]
+	buttons.append_array([_abandon, _to_menu])
 	if not OS.has_feature("web"):
-		var leave: PaperButton = _add_button(page, "Sair do jogo", Color("b4705a"), Callable())
+		var leave: PaperButton = _add_button(exits, "Sair do jogo", Color("b4705a"), Callable())
 		leave.pressed.connect(func() -> void:
 			if await _accepts_leaving(leave, "Sair do jogo?", "Sair do jogo"):
 				get_tree().quit())
 		buttons.append(leave)
 	for button: PaperButton in buttons:
 		button.custom_minimum_size.y = 52
-		button.add_theme_font_size_override("font_size", 22)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.add_theme_font_size_override("font_size", 21)
+
+
+func _pause_row(page: VBoxContainer) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	page.add_child(row)
+	return row
+
+
+# Um traço fino com a palavra no meio, separando as saídas do resto.
+func _pause_divider(text: String) -> Control:
+	var line := Control.new()
+	line.custom_minimum_size.y = 34
+	line.draw.connect(func() -> void:
+		var font := UiStyle.title_font(0.5)
+		var word := Idioma.t(text)
+		var width := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 24
+		var y := line.size.y / 2 + 2
+		var ink := Color(UiStyle.INK, 0.35)
+		line.draw_line(Vector2(0, y), Vector2((line.size.x - width) / 2, y), ink, 1.5)
+		line.draw_line(Vector2((line.size.x + width) / 2, y), Vector2(line.size.x, y), ink, 1.5)
+		line.draw_string(font, Vector2(0, y + 6), word, HORIZONTAL_ALIGNMENT_CENTER, line.size.x, 17, Color(UiStyle.INK, 0.6)))
+	return line
+
+
+# A Pausa muda de altura (sem run não há o que abandonar): fica sempre no meio da folha.
+func _center_pause() -> void:
+	var page: Control = _pages["pausa"]
+	var height := page.get_combined_minimum_size().y
+	page.size.y = height
+	page.position.y = PAUSE_AREA.x + maxf((PAUSE_AREA.y - PAUSE_AREA.x - height) / 2, 0.0)
 
 
 # No meio de um duelo, sair perde o que aconteceu nele: pergunta antes.

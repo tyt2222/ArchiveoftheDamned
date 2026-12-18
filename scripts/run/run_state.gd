@@ -197,10 +197,10 @@ func empowered(cards: Array) -> Array:
 	return cards.map(func(card: CardData) -> CardData: return _stronger(card, level))
 
 
-# Uma carta sim, outra não, com +1 de vida. Em todas, o duelo ficava quase impossível (tests/sim_balance.gd -- niveis).
+# Uma carta em cada Difficulty.TOUGH_EVERY com +1 de vida. Com uma sim, outra não, o nível 2 já ficava duro demais (tests/sim_balance.gd -- niveis).
 func half_tougher(cards: Array) -> Array:
 	var out := cards.duplicate()
-	for i in range(0, out.size(), 2):
+	for i in range(0, out.size(), Difficulty.TOUGH_EVERY):
 		out[i] = _tougher(out[i])
 	return out
 
@@ -272,9 +272,15 @@ func has_run() -> bool:
 
 
 # Fora da árvore (nos testes) nada é gravado, para não tocar no save do jogador.
+# No tutorial também não: o save é o que diz que ele já foi jogado, e quem sai no meio tem de jogá-lo de novo.
 func autosave() -> void:
-	if is_inside_tree():
+	if is_inside_tree() and not _in_tutorial():
 		save_run()
+
+
+func _in_tutorial() -> bool:
+	var scene := get_tree().current_scene
+	return scene != null and scene.scene_file_path.contains("tutorial")
 
 
 func save_run() -> void:

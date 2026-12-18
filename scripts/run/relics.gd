@@ -22,7 +22,7 @@ const ALL := {
 	&"dedal_latao": ["Dedal de latão", "O seu primeiro descarte do duelo compra 1 carta.", 1],
 	&"dedal_ferro": ["Dedal de ferro", "O primeiro dano na sua mão é 2 menor.", 2],
 	&"fita_no": ["Fita com nó", "Fechar um dedo por vontade própria compra 3 cartas em vez de 2.", 1],
-	&"fita_laco": ["Fita com laço", "A primeira lembrança que você joga evolui um turno antes.", 2],
+	&"fita_laco": ["Fita com laço", "A primeira carta que você põe na mesa custa 1 vela a menos.", 2],
 	&"corrente_ferro": ["Corrente de ferro", "Com três dedos ou menos, as suas cartas têm +1 de ataque.", 3],
 	&"corrente_chave": ["Corrente com chave", "Cada baú traz 2 fragmentos a mais.", 1],
 	&"corrente_cadeado": ["Corrente com cadeado", "As suas cartas em defesa levam 1 a menos de dano em combate.", 2],

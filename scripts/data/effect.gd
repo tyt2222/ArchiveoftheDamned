@@ -49,6 +49,11 @@ func ai_value(_battle: BattleManager, _side: int) -> int:
 
 
 # Quanto a mais o golpe causa.
+# Enquanto a carta com este efeito está aberta na mesa, as cartas do dono atacam com isto a mais (o Cetro).
+func ally_attack_bonus() -> int:
+	return 0
+
+
 func attack_bonus() -> int:
 	return 0
 

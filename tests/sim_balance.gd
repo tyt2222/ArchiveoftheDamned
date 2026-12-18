@@ -93,7 +93,7 @@ func _measure(rival: String, rewards: int, extra: Array) -> Array:
 		var battle := BattleManager.new()
 		battle.face(enemy)
 		battle.relics = _relics
-		if _level >= Difficulty.FINGERS:
+		if _level >= Difficulty.FINGERS and rival == "nobre":
 			battle.resist[BattleManager.ENEMY] += 1
 		battle.start(_player_deck(rewards, extra), cards)
 		for turn in TURN_LIMIT:

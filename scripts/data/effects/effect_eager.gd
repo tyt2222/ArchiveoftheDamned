@@ -2,13 +2,9 @@ class_name EffectEager
 extends Effect
 
 
-func on_summon(battle: BattleManager, side: int, lane: int) -> void:
-	battle.board.get_creature(side, lane).turns_alive = Creature.TURNS_TO_EVOLVE - 1
-
-
 func describe() -> String:
-	return Idioma.t("Ansiosa: evolui em 1 turno")
+	return Idioma.t("Herança: vira Soberano depois de 2 turnos na mesa")
 
 
 func explain() -> String:
-	return Idioma.t("Ansiosa: evolui no turno seguinte, em vez de esperar dois.")
+	return Idioma.t("Herança: se continuar na mesa por 2 turnos, vira o Soberano, mais forte.")

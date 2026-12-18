@@ -14,7 +14,7 @@ const TIPS := {
 	&"terreno": ["Terreno", "Ali fica o terreno: só cabe um, e vale para os dois lados."],
 	&"magia": ["Magia", "Magia: solte a carta no lugar aceso. Ela age na hora e some."],
 	&"armadilha": ["Armadilha", "Armadilha: fica escondida atrás do seu baralho até uma carta do rival atacar."],
-	&"evolucao": ["Evolução", "Sobreviver 2 turnos ou derrubar alguém evolui a carta: ela fica mais forte."],
+	&"cansaco": ["Cansaço", "Duelo longo: depois do turno 15, cada lado perde 1 de vida no começo de cada turno."],
 	&"mao": ["Mão cheia", "Mão cheia. Arquive um Husk para abrir espaço e ainda acender uma vela."],
 	&"baralho": ["Cuidado", "Sua mão está se fechando. Ponha cartas em defesa para protegê-la."],
 	&"encerrar": ["Encerrar", "Sem mais jogadas? Aperte Encerrar turno, embaixo à direita."],
@@ -92,6 +92,8 @@ func _due(battle: BattleManager) -> Array:
 	due.append(&"vida")
 	if battle.fingers(me) <= BattleManager.RAGE_FINGERS:
 		due.append(&"baralho")
+	if battle.turns_taken(me) >= BattleManager.FATIGUE_TURN - 2:
+		due.append(&"cansaco")
 	if battle.can_offer() and hand.any(func(card: CardData) -> bool: return card.cost > battle.essence[me]):
 		due.append(&"oferta")
 	for lane in Board.LANES:

@@ -35,5 +35,11 @@ lines = {
 &"furto": ["Olha ali, atrás de você!", "Vou só pegar emprestado.", "Nem vai sentir falta."],
 &"pego": ["Ai! Foi sem querer.", "Mão pesada, hein.", "Tá, tá. Devolvido."],
 &"levou": ["Obrigado pela doação.", "Quem não cuida, perde."],
-&"monte": ["Seus bolsos estão ficando leves.", "Quase não sobrou o que levar."]
+&"monte": ["Seus bolsos estão ficando leves.", "Quase não sobrou o que levar."],
+&"entrada_desconfia": ["Eu levo e você volta. Para de voltar.", "Você de novo? Os bolsos estão vazios."],
+&"dedos_desconfia": ["Já te devolvi isso uma vez."],
+&"ultimo_desconfia": ["Não abre mais nada. Escuta."],
+&"entrada_sabe": ["Leva tudo. Só não desce.", "Pode levar as cartas. Eu não quero mais."],
+&"dedos_sabe": ["Eu roubei pra você não chegar lá."],
+&"ultimo_sabe": ["Lá embaixo não tem nada seu."]
 }

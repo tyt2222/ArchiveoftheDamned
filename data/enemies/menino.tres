@@ -30,5 +30,11 @@ lines = {
 &"entrada": ["Oba, alguém pra brincar!", "Você demorou! Vem, vem!"],
 &"perdeu": ["Ganhei essa! Ganhei!", "De novo! De novo!", "Você nem viu, né?"],
 &"nitida": ["Ei, isso não vale!", "Como você fez isso? Me ensina!"],
-&"monte": ["Já vai acabar? Mas a gente acabou de começar.", "Quando acabar, você brinca de novo?"]
+&"monte": ["Já vai acabar? Mas a gente acabou de começar.", "Quando acabar, você brinca de novo?"],
+&"entrada_desconfia": ["A gente já jogou isso, não já?", "Eu acho que conheço a sua mão."],
+&"dedos_desconfia": ["Você jogava mais devagar antes."],
+&"ultimo_desconfia": ["Fica. Só mais uma vez."],
+&"entrada_sabe": ["Era você. Você demorou demais.", "Eu esperei aqui o tempo todo."],
+&"dedos_sabe": ["Por que você me deixou esperando?"],
+&"ultimo_sabe": ["Não vai embora de novo."]
 }

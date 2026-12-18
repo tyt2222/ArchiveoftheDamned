@@ -1,7 +1,6 @@
 [gd_resource type="Resource" script_class="CardData" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1"]
-[ext_resource type="Resource" path="res://data/cards/slump_sharp.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/data/effects/effect_guard.gd" id="3"]
 
 [sub_resource type="Resource" id="effect"]
@@ -16,7 +15,6 @@ emotion = &"luto"
 color = Color(0.361, 0.275, 0.188, 1)
 cost = 2
 atk = 1
-hp = 4
+hp = 6
 stage = 0
-evolves_to = ExtResource("2")
 effects = [SubResource("effect")]

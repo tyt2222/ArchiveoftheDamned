@@ -15,7 +15,7 @@ func _run() -> void:
 	load("res://scripts/run/ash_bank.gd").path = "user://teste_cinzas.cfg"
 	run.new_run(3)
 	run.enter(run.available()[0])
-	run.map[run.node]["enemy"] = 6
+	run.map[run.node]["enemy"] = MapGen.GENERIC_ENEMY # o Estranho (o 6 virou o Marionetista)
 	var hand: HandProfile = load("res://data/hands/generico.tres").duplicate()
 	hand.vary = false
 	hand.skin_look = HandVariant.SKIN_TONES[9]

@@ -73,6 +73,25 @@ func _play_effect(event: Dictionary, handled: Array) -> void:
 			if is_instance_valid(statue):
 				statue.turn_to_gold(1.1)
 			await b.get_tree().create_timer(1.3, false).timeout
+		&"quebra":
+			# A estátua antiga se parte para a sala dourar outra: o brilho do ouro bate nela, ela treme e estoura em lascas.
+			var broken: CardSprite = b._table_nodes.get(to)
+			var origin := SpellShow.ACT_AT if from.y == BattleManager.FROM_SPELL else b.TERRAIN_POS
+			await b._send(origin, goal, &"ouro")
+			if is_instance_valid(broken) and not handled.has(to):
+				var still := broken.position
+				var quake := b.create_tween()
+				for step in 6:
+					quake.tween_property(broken, "position", still + Vector2(randf_range(-5, 5), randf_range(-3, 3)), 0.05)
+				quake.tween_property(broken, "position", still, 0.05)
+				await quake.finished
+				b._table_nodes.erase(to)
+				_gold_shards(goal)
+				_crumble(broken, goal)
+			_float_text(goal, Idioma.t("quebrou!"), Color("ffd35a"))
+			b._sfx.play(&"derrubar")
+			_shake(7.0)
+			await b.get_tree().create_timer(0.7, false).timeout
 		&"prende":
 			# A mão vai até a carta, pinça o ponto e deixa o fio cair dali.
 			b._voice.hush()
@@ -810,6 +829,20 @@ func _crumble(card: CardSprite, at: Vector2) -> void:
 	var ashes := Ashes.new(b.CARD_SIZE / 2)
 	ashes.position = at
 	b.add_child(ashes)
+
+
+# Lascas de ouro que estouram da estátua quebrada: as lascas de papel, douradas e mais fortes.
+func _gold_shards(at: Vector2) -> void:
+	_paper_scraps(at)
+	var bits: CPUParticles2D = b.get_child(b.get_child_count() - 1)
+	bits.amount = 34
+	bits.lifetime = 0.9
+	bits.initial_velocity_min = 120.0
+	bits.initial_velocity_max = 320.0
+	var shine := Gradient.new()
+	shine.set_color(0, Color("ffe08a"))
+	shine.set_color(1, Color(0.85, 0.55, 0.1, 0.0))
+	bits.color_ramp = shine
 
 
 # Lascas de papel que saltam da carta no golpe.

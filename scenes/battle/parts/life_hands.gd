@@ -98,6 +98,7 @@ func show() -> void:
 		if rig is FingerHand3D:
 			rig.set_life(life, b.battle.resist[side])
 		marks[side].life = life
+		marks[side].tired = b.battle.fatigue_next(side)
 		var change: int = life - _told[side]
 		_told[side] = life
 		if change < 0:

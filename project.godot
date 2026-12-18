@@ -11,8 +11,9 @@ config_version=5
 [application]
 
 config/name="Mnemo"
-config/version="0.1.5"
+config/version="0.1.6"
 run/main_scene="res://scenes/menu/menu.tscn"
+run/main_scene.web="res://scenes/tutorial/table_stage.tscn"
 config/features=PackedStringArray("4.7")
 config/icon="res://art/logo/icone.png"
 

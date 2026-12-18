@@ -28,5 +28,11 @@ lines = {
 &"entrada": ["...", "Senta. Vamos ver."],
 &"perdeu": ["Era isso.", "Já esperava."],
 &"nitida": ["Hm."],
-&"monte": ["Não sobrou muito."]
+&"monte": ["Não sobrou muito."],
+&"entrada_desconfia": ["Você de novo.", "Eu conheço esse rosto."],
+&"dedos_desconfia": ["Não devia ter voltado."],
+&"ultimo_desconfia": ["Não abre a próxima."],
+&"entrada_sabe": ["Guarda. Volta pro seu posto.", "Você sentava aqui."],
+&"dedos_sabe": ["Você jurou igual a nós."],
+&"ultimo_sabe": ["Lembra do seu nome. Antes dele."]
 }

@@ -9,6 +9,6 @@ title = "Marionete"
 emotion = &"ansiedade"
 color = Color(0.420, 0.318, 0.231, 1)
 cost = 1
-atk = 2
+atk = 3
 hp = 2
 stage = 0

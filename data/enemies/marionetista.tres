@@ -30,5 +30,11 @@ lines = {
 &"entrada": ["Fique parado. Eu cuido do resto.", "Já tem fios em você. Só não sentiu ainda."],
 &"perdeu": ["Os fios se romperam... outra vez.", "Quem puxava, afinal?", "Me deixaram sem ninguém para mexer."],
 &"nitida": ["Essa dança eu conheço.", "Olha como ela se mexe sozinha."],
-&"monte": ["O espetáculo está acabando.", "Cada carta cai quando eu quiser."]
+&"monte": ["O espetáculo está acabando.", "Cada carta cai quando eu quiser."],
+&"entrada_desconfia": ["Alguém mexe nos fios além de mim.", "Quem amarrou você? Não fui eu."],
+&"dedos_desconfia": ["Os fios puxam para o mesmo lado."],
+&"ultimo_desconfia": ["Alguém puxa nós dois."],
+&"entrada_sabe": ["Olha para cima.", "Os fios saem da sua cadeira."],
+&"dedos_sabe": ["Você está dançando para ele."],
+&"ultimo_sabe": ["Corta os seus. Não os meus."]
 }

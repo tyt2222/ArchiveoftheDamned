@@ -30,5 +30,11 @@ lines = {
 &"entrada": ["Faz tanto tempo... que eu não como.", "Que cheiro é esse? É lembrança?"],
 &"perdeu": ["Mais. Mais uma.", "Essa tinha gosto de casa.", "Não alimentou. Nunca alimenta."],
 &"nitida": ["Essa está... gorda.", "Me dá essa. Por favor."],
-&"monte": ["Não acaba. Não pode acabar.", "Só mais um pouquinho aí dentro..."]
+&"monte": ["Não acaba. Não pode acabar.", "Só mais um pouquinho aí dentro..."],
+&"entrada_desconfia": ["Está saindo mais do que eu consigo comer.", "As gavetas estão abertas. Dá pra sentir."],
+&"dedos_desconfia": ["Para. Está escapando por baixo."],
+&"ultimo_desconfia": ["Se eu parar, ele sai."],
+&"entrada_sabe": ["Estou cheio. Me ajuda.", "Não consigo mais comer. É demais."],
+&"dedos_sabe": ["Tem gosto de você."],
+&"ultimo_sabe": ["Agora ninguém segura ele."]
 }

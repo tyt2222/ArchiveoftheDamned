@@ -41,5 +41,11 @@ lines = {
 &"recusa": ["Na minha sala, não.", "Quem decora aqui sou eu.", "Tire as mãos."],
 &"gemas": ["Que seja. Perdi com classe. Escolha uma.", "Um presente. Só um, não abuse."],
 &"escolheu": ["Bom gosto. Quem diria.", "Cuide dela melhor do que cuidou da memória."],
-&"monte": ["Está acabando. Eu tenho todo o tempo.", "Pode se retirar quando quiser. Não pode."]
+&"monte": ["Está acabando. Eu tenho todo o tempo.", "Pode se retirar quando quiser. Não pode."],
+&"entrada_desconfia": ["Você não faz ideia de quem te mandou.", "Ele te deu um livro, não deu?"],
+&"dedos_desconfia": ["Cada golpe abre mais uma gaveta."],
+&"ultimo_desconfia": ["Pare. Você não sabe o que faz."],
+&"entrada_sabe": ["Sente-se. No seu lugar, desta vez.", "Eu tranquei. Você pediu."],
+&"dedos_sabe": ["Foi você que me deu a chave."],
+&"ultimo_sabe": ["Se eu cair, ele sobe."]
 }

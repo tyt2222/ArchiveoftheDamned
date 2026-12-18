@@ -784,12 +784,12 @@ Nível %d,Level %d,Nivel %d,Уровень %d,等级 %d,
 +%d%% de cinzas,+%d%% ashes,+%d%% de cenizas,+%d%% пепла,灰烬 +%d%%,
 O nível %d se abriu.,Level %d is now open.,Se abrió el nivel %d.,Открыт уровень %d.,等级 %d 已解锁。,
 O jogo como ele é.,The normal game.,El juego normal.,Обычная игра.,普通难度。,O jogo normal.
-Metade das cartas dos Estranhos tem 1 de vida a mais.,Half of the Strangers' cards have 1 extra health.,La mitad de las cartas de los Extraños tiene 1 de vida más.,У половины карт Незнакомцев на 1 здоровья больше.,陌生人一半的牌多 1 点生命。,
+Uma em cada três cartas dos Estranhos tem 1 de vida a mais.,One in three of the Strangers' cards has 1 more life.,Una de cada tres cartas de los Extraños tiene 1 de vida más.,Каждая третья карта Незнакомцев имеет на 1 здоровья больше.,陌生人的牌每三张中有一张多 1 点生命。,
 "Você começa sem fragmentos, e o mercador cobra 1 a mais.","You start without shards, and the merchant charges 1 more.",Empiezas sin fragmentos y el mercader cobra 1 más.,"Вы начинаете без осколков, а торговец берёт на 1 больше.",开始时没有碎片，商人多收 1 枚。,
 O Quill não deixa o bilhete com você.,"You play without Quill's note, which saved you from one defeat.","Juegas sin la nota de Quill, que te salvaba de una derrota.","Вы играете без записки Quill, которая спасала от одного поражения.",没有 Quill 的字条，它能救你免于一次失败。,"Você joga sem o bilhete do Quill, que te salvava de uma derrota."
 O seu baralho começa com 2 Vazios a mais.,Your deck starts with 2 extra Husks.,Tu mazo empieza con 2 Vacíos más.,В вашей колоде на 2 Пустоты больше.,你的牌组开始时多 2 张空白。,
-"Nos combates difíceis, metade das cartas do rival tem 1 de vida a mais.","In hard fights, half of the rival's cards have 1 extra health.","En los combates difíciles, la mitad de las cartas del rival tiene 1 de vida más.","В трудных боях у половины карт соперника на 1 здоровья больше.",困难战斗中，对手一半的牌多 1 点生命。,
-Cada dedo dos rivais aguenta 4 de dano em vez de 3.,Each of the rivals' fingers withstands 4 damage instead of 3.,Cada dedo de los rivales aguanta 4 de daño en lugar de 3.,Каждый палец соперника выдерживает 4 урона вместо 3.,对手的每根手指能承受 4 点伤害，而不是 3 点。,
+"Nos combates difíceis, uma em cada três cartas do rival tem 1 de vida a mais.","In hard fights, one in three of the rival's cards has 1 more life.","En los combates difíciles, una de cada tres cartas del rival tiene 1 de vida más.",В трудных боях каждая третья карта соперника имеет на 1 здоровья больше.,困难战斗中，对手的牌每三张中有一张多 1 点生命。,
+Cada dedo da Nobre aguenta 4 de dano em vez de 3.,Each of the Noblewoman's fingers takes 4 damage instead of 3.,Cada dedo de la Noble aguanta 4 de daño en vez de 3.,Каждый палец Знатной дамы выдерживает 4 урона вместо 3.,贵妇的每根手指能承受 4 点伤害，而不是 3 点。,
 Perder um duelo encerra a partida.,Losing a duel ends the run.,Perder un duelo termina la partida.,Поражение в дуэли завершает забег.,输掉一场对决就会结束旅程。,
 Segure a folha e puxe para virar · Clique fora do livro para fechar,Hold the page and pull to turn it · Click outside the book to close,Sujeta la hoja y tira para pasarla · Haz clic fuera del libro para cerrarlo,"Потяните за страницу, чтобы перевернуть · Щёлкните вне книги, чтобы закрыть",按住书页拖动即可翻页 · 点击书外即可合上,
 Rivais,Rivals,Rivales,Соперники,对手,
@@ -867,3 +867,134 @@ Só um guarda pode sentar a esta mesa.,Only a guard can sit at this table.,Solo 
 ...não tem mais bilhete... você já gastou todos.,...no more notes... you used them all up.,...ya no hay notas... las gastaste todas.,...записок больше нет... все уже истрачены.,……没有字条了……你已经用光了。,
 A dona da cidade disse para eu esperar aqui.,The lady of the city told me to wait here.,La dueña de la ciudad me dijo que esperara aquí.,Хозяйка города велела мне ждать здесь.,城里的那位夫人叫我在这里等。,
 Alguém precisava se lembrar dele. Fui eu.,Someone had to remember him. It was me.,Alguien tenía que recordarlo. Fui yo.,Кто-то должен был его помнить. Это была я.,总得有人记得他。那个人就是我。,
+Herança: vira Soberano depois de 2 turnos na mesa,Heritage: becomes the Sovereign after 2 turns on the table,Herencia: se vuelve el Soberano tras 2 turnos en la mesa,Наследство: через 2 хода на столе становится Властелином,继承: 在桌上待 2 回合后变成君主,
+"Herança: se continuar na mesa por 2 turnos, vira o Soberano, mais forte.","Heritage: if it stays on the table for 2 turns, it becomes the Sovereign, which is stronger.","Herencia: si sigue en la mesa 2 turnos, se vuelve el Soberano, más fuerte.","Наследство: если карта пробудет на столе 2 хода, она станет Властелином, более сильным.",继承: 在桌上待满 2 回合，就会变成更强的君主。,
+Cetro: suas cartas atacam com +%d,Sceptre: your cards deal +%d damage,Cetro: tus cartas causan +%d de daño,Скипетр: ваши карты наносят +%d урона,权杖: 你的牌伤害 +%d,
+"Cetro: enquanto esta carta está aberta na mesa, todas as cartas do dono, ela também, causam %d de dano a mais.","Sceptre: while this card is face up on the table, all of its owner's cards, itself included, deal %d more damage.","Cetro: mientras esta carta está boca arriba en la mesa, todas las cartas de su dueño, ella incluida, causan %d de daño más.","Скипетр: пока эта карта лежит на столе лицом вверх, все карты её владельца, включая её, наносят на %d урона больше.",权杖: 这张牌正面朝上留在桌上时，其主人的所有牌(包括它自己)多造成 %d 点伤害。,
+A primeira carta que você põe na mesa custa 1 vela a menos.,The first card you put on the table costs 1 candle less.,La primera carta que pones en la mesa cuesta 1 vela menos.,"Первая карта, которую вы кладёте на стол, стоит на 1 свечу меньше.",你放上桌的第一张牌少花 1 根蜡烛。,
+"Duelo longo: depois do turno 15, cada lado perde 1 de vida no começo de cada turno.","Long duel: after turn 15, each side loses 1 life at the start of each turn.","Duelo largo: después del turno 15, cada lado pierde 1 de vida al empezar cada turno.",Долгий поединок: после 15-го хода каждая сторона теряет 1 здоровья в начале каждого хода.,对决太久: 第 15 回合之后，双方每回合开始时都会失去 1 点生命。,
+-1 cansaço,-1 fatigue,-1 cansancio,-1 усталость,-1 疲惫,
+quebrou!,shattered!,¡se rompió!,разбилась!,碎了！,
+%s se quebra,%s shatters,%s se rompe,%s разбивается,%s碎了,
+-%d cansaço,-%d fatigue,-%d cansancio,-%d усталость,-%d 疲惫,
+"Mais uma coisa: não enrole. Depois do turno 15,
+o cansaço tira 1 de vida das duas mãos a cada turno.","One more thing: don't stall. After turn 15,
+fatigue takes 1 life from both hands every turn.","Una cosa más: no te demores. Después del turno 15,
+el cansancio quita 1 de vida a las dos manos cada turno.","И ещё: не тяни. После 15-го хода
+усталость каждый ход отнимает 1 здоровья у обеих рук.","还有一件事: 别拖。第 15 回合之后，
+疲惫每回合都会让两只手各失去 1 点生命。",
+"A gente já jogou isso, não já?","We've played this before, haven't we?","Ya jugamos a esto, ¿no?",Мы ведь уже в это играли?,我们以前玩过这个，对吧？,
+Eu acho que conheço a sua mão.,I think I know your hand.,Creo que conozco tu mano.,"Кажется, я знаю твою руку.",我好像认识你的手。,
+Você jogava mais devagar antes.,You used to play slower.,Antes jugabas más despacio.,Раньше ты играл медленнее.,你以前出牌慢一些。,
+Fica. Só mais uma vez.,Stay. Just one more time.,Quédate. Solo una vez más.,Останься. Ещё разок.,留下来。再玩一次就好。,
+Era você. Você demorou demais.,It was you. You took too long.,Eras tú. Tardaste demasiado.,Это был ты. Ты так долго шёл.,原来是你。你来得太晚了。,
+Eu esperei aqui o tempo todo.,I waited here the whole time.,Te esperé aquí todo el tiempo.,Я ждал здесь всё это время.,我一直在这里等。,
+Por que você me deixou esperando?,Why did you leave me waiting?,¿Por qué me dejaste esperando?,Почему ты заставил меня ждать?,你为什么让我一直等？,
+Não vai embora de novo.,Don't leave again.,No te vayas otra vez.,Не уходи снова.,别再走了。,
+Eu levo e você volta. Para de voltar.,"I take, and you come back. Stop coming back.",Yo me llevo y tú vuelves. Deja de volver.,"Я забираю, а ты возвращаешься. Хватит.",我拿走，你又回来。别再回来了。,
+Você de novo? Os bolsos estão vazios.,You again? Your pockets are empty.,¿Tú otra vez? Tus bolsillos están vacíos.,Опять ты? Карманы-то пустые.,又是你？口袋都空了。,
+Já te devolvi isso uma vez.,I gave this back to you once already.,Ya te devolví esto una vez.,Я тебе это уже однажды вернул.,这个我已经还过你一次了。,
+Não abre mais nada. Escuta.,Don't open anything else. Listen.,No abras nada más. Escucha.,Больше ничего не открывай. Слушай.,别再打开任何东西了。听着。,
+Leva tudo. Só não desce.,Take everything. Just don't go down.,Llévatelo todo. Pero no bajes.,Забирай всё. Только не спускайся.,全拿走吧。只是别下去。,
+Pode levar as cartas. Eu não quero mais.,Take the cards. I don't want them anymore.,Llévate las cartas. Ya no las quiero.,Забирай карты. Мне они больше не нужны.,牌你拿走吧。我不要了。,
+Eu roubei pra você não chegar lá.,I stole so you wouldn't get there.,Robé para que no llegaras allí.,"Я крал, чтобы ты туда не дошёл.",我偷东西，是为了让你到不了那里。,
+Lá embaixo não tem nada seu.,There's nothing of yours down there.,Allá abajo no hay nada tuyo.,Там внизу нет ничего твоего.,下面没有你的东西。,
+Está saindo mais do que eu consigo comer.,More is coming out than I can eat.,Sale más de lo que puedo comer.,"Выходит больше, чем я могу съесть.",跑出来的比我能吃的还多。,
+As gavetas estão abertas. Dá pra sentir.,The drawers are open. I can feel it.,Los cajones están abiertos. Se nota.,Ящики открыты. Я это чувствую.,抽屉开着。我感觉得到。,
+Para. Está escapando por baixo.,Stop. It's slipping out underneath.,Para. Se está escapando por debajo.,Стой. Оно утекает снизу.,住手。它正从下面溜出来。,
+"Se eu parar, ele sai.","If I stop, he gets out.","Si paro, él sale.","Если я остановлюсь, он выйдет.",我一停，他就出来了。,
+Estou cheio. Me ajuda.,I'm full. Help me.,Estoy lleno. Ayúdame.,Я сыт. Помоги мне.,我吃饱了。帮帮我。,
+Não consigo mais comer. É demais.,I can't eat anymore. It's too much.,Ya no puedo comer más. Es demasiado.,Я больше не могу есть. Слишком много.,我吃不下了。太多了。,
+Tem gosto de você.,It tastes like you.,Sabe a ti.,На вкус как ты.,有你的味道。,
+Agora ninguém segura ele.,Now no one can hold him.,Ahora nadie lo detiene.,Теперь его никто не удержит.,现在没人拦得住他了。,
+...a minha... já está aberta.,...mine... is already open.,...el mío... ya está abierto.,...мой... уже открыт.,……我的……已经开了。,
+...você cavou... de novo.,...you dug... again.,...cavaste... otra vez.,...ты копал... опять.,……你又……挖了。,
+...os bilhetes... eram seus.,...the notes... were yours.,...las notas... eran tuyas.,...записки... были твои.,……那些字条……是你的。,
+...não abre... a próxima.,...don't open... the next one.,...no abras... el siguiente.,...не открывай... следующий.,……别打开……下一个。,
+...volta... pra sua cadeira.,...go back... to your chair.,...vuelve... a tu silla.,...вернись... на свой стул.,……回到……你的椅子上。,
+...a oitava... é a sua.,...the eighth... is yours.,...el octavo... es el tuyo.,...восьмой... твой.,……第八个……是你的。,
+...você mesmo... me pediu a cova.,...you yourself... asked me for the grave.,...tú mismo... me pediste la tumba.,...ты сам... попросил у меня могилу.,……是你自己……让我挖的坟。,
+...deita... antes que ele levante.,...lie down... before he gets up.,...acuéstate... antes de que él se levante.,...ложись... пока он не встал.,……躺下……趁他还没起来。,
+Quem amarrou você? Não fui eu.,Who tied you up? It wasn't me.,¿Quién te ató? No fui yo.,Кто тебя связал? Не я.,谁把你绑起来的？不是我。,
+Os fios puxam para o mesmo lado.,The strings all pull the same way.,Los hilos tiran hacia el mismo lado.,Нити тянут в одну сторону.,所有的线都往同一边拉。,
+Alguém puxa nós dois.,Someone is pulling us both.,Alguien tira de los dos.,Кто-то дёргает нас обоих.,有人在拉我们两个。,
+Olha para cima.,Look up.,Mira hacia arriba.,Посмотри наверх.,往上看。,
+Os fios saem da sua cadeira.,The strings come from your chair.,Los hilos salen de tu silla.,Нити идут от твоего стула.,线是从你的椅子上出来的。,
+Você está dançando para ele.,You're dancing for him.,Estás bailando para él.,Ты танцуешь для него.,你在为他跳舞。,
+Corta os seus. Não os meus.,Cut yours. Not mine.,Corta los tuyos. No los míos.,Режь свои. Не мои.,剪你自己的线。别剪我的。,
+Você não faz ideia de quem te mandou.,You have no idea who sent you.,No tienes idea de quién te envió.,"Ты понятия не имеешь, кто тебя послал.",你根本不知道是谁派你来的。,
+"Ele te deu um livro, não deu?","He gave you a book, didn't he?","Te dio un libro, ¿verdad?","Он дал тебе книгу, верно?",他给了你一本书，对吧？,
+Cada golpe abre mais uma gaveta.,Every blow opens one more drawer.,Cada golpe abre un cajón más.,Каждый удар открывает ещё один ящик.,每一击都会再打开一个抽屉。,
+Pare. Você não sabe o que faz.,Stop. You don't know what you're doing.,Para. No sabes lo que haces.,"Остановись. Ты не знаешь, что делаешь.",住手。你不知道自己在做什么。,
+"Sente-se. No seu lugar, desta vez.","Sit down. In your own seat, this time.","Siéntate. En tu sitio, esta vez.","Садись. На своё место, на этот раз.",坐下。这次坐你自己的位子。,
+Eu tranquei. Você pediu.,I locked it. You asked me to.,Yo lo cerré. Tú lo pediste.,Я заперла. Ты сам просил.,是我锁上的。是你要我锁的。,
+Foi você que me deu a chave.,You were the one who gave me the key.,Fuiste tú quien me dio la llave.,Это ты дал мне ключ.,钥匙是你给我的。,
+"Se eu cair, ele sobe.","If I fall, he rises.","Si yo caigo, él sube.","Если я паду, он поднимется.",我倒下，他就会上来。,
+Você de novo.,You again.,Tú otra vez.,Опять ты.,又是你。,
+Eu conheço esse rosto.,I know that face.,Conozco esa cara.,Я знаю это лицо.,我认得这张脸。,
+Não devia ter voltado.,You shouldn't have come back.,No deberías haber vuelto.,Зря ты вернулся.,你不该回来的。,
+Não abre a próxima.,Don't open the next one.,No abras el siguiente.,Не открывай следующий.,别打开下一个。,
+Guarda. Volta pro seu posto.,Guard. Back to your post.,Guardia. Vuelve a tu puesto.,Страж. Вернись на пост.,守卫。回到你的岗位上。,
+Você sentava aqui.,You used to sit here.,Tú te sentabas aquí.,Ты сидел здесь.,你以前坐在这里。,
+Você jurou igual a nós.,You swore the same oath as us.,Juraste igual que nosotros.,"Ты клялся, как и мы.",你和我们发过一样的誓。,
+Lembra do seu nome. Antes dele.,Remember your name. Before he does.,Recuerda tu nombre. Antes que él.,Вспомни своё имя. Раньше него.,记起你的名字。在他之前。,
+Feito. Volte sempre.,Done. Come back anytime.,Hecho. Vuelve cuando quieras.,Готово. Заходи ещё.,成交。随时再来。,
+Obrigado.,Thank you.,Gracias.,Спасибо.,谢谢你。,
+Alguém mexe nos fios além de mim.,Someone besides me is moving the strings.,"Alguien más mueve los hilos, además de mí.","Кто-то, кроме меня, дёргает за нити.",除了我，还有人在拉这些线。,
+"Pronto, os olhos abriram.
+Já é um começo.","There. Your eyes are open.
+That's a start.","Listo, abriste los ojos.
+Ya es un comienzo.","Вот, глаза открылись.
+Уже начало.","好了，眼睛睁开了。
+总算是个开始。",
+Quem é você?,Who are you?,¿Quién eres?,Кто ты?,你是谁？,
+"Quem sou eu? Isso fica para depois.
+Antes me diga: você lembra o seu nome?","Who am I? That can wait.
+First tell me: do you remember your name?","¿Quién soy? Eso queda para después.
+Antes dime: ¿recuerdas tu nombre?","Кто я? Это потом.
+Сначала скажи: ты помнишь своё имя?","我是谁？这个以后再说。
+先告诉我：你记得自己的名字吗？",
+"No Arquivo, numa mesa, comigo.
+E você, lembra como chegou aqui?","In the Archive, at a table, with me.
+And you, do you remember how you got here?","En el Archivo, en una mesa, conmigo.
+Y tú, ¿recuerdas cómo llegaste?","В Архиве, за столом, со мной.
+А ты помнишь, как сюда попал?","在档案馆，在一张桌前，和我一起。
+那你记得自己是怎么来的吗？",
+Não lembro de nada.,I don't remember anything.,No recuerdo nada.,Я ничего не помню.,我什么都不记得。,
+Quero ir embora.,I want to leave.,Quiero irme.,Я хочу уйти.,我想离开。,
+"Ninguém lembra, quando acorda aqui.
+As cartas ajudam. Você vai ver.","No one remembers, waking up here.
+The cards help. You'll see.","Nadie recuerda al despertar aquí.
+Las cartas ayudan. Ya verás.","Здесь никто ничего не помнит, когда просыпается.
+Карты помогают. Вот увидишь.","在这里醒来的人，谁都不记得。
+牌会帮你。你会明白的。",
+"Daqui só se sai ganhando.
+E você ainda nem sabe jogar.","The only way out is to win.
+And you don't even know how to play yet.","De aquí solo se sale ganando.
+Y todavía ni sabes jugar.","Отсюда выходят только победив.
+А ты ещё даже не умеешь играть.","想离开这里，只能靠赢。
+可你连怎么玩都还不会。",
+Só uma amostra,Just a sample,Solo una muestra,Только пробная версия,仅为试玩,
+"No navegador dá para jogar só o tutorial.
+O jogo completo, com muito mais conteúdo,
+já está disponível para baixar logo abaixo desta janela.","In the browser you can only play the tutorial.
+The full game, with much more content,
+is already available to download just below this window.","En el navegador solo se puede jugar el tutorial.
+El juego completo, con mucho más contenido,
+ya se puede descargar justo debajo de esta ventana.","В браузере можно пройти только обучение.
+Полная игра, где гораздо больше всего,
+уже доступна для загрузки прямо под этим окном.","在浏览器里只能玩教程。
+完整版游戏内容多得多，
+现在就可以在这个窗口下方下载。",
+Fim da amostra,End of the sample,Fin de la muestra,Конец пробной версии,试玩结束,
+"O jogo completo, com oito níveis, seis rivais
+e a história inteira, já está disponível
+para baixar logo abaixo desta janela.","The full game, with eight levels, six rivals
+and the whole story, is already available
+to download just below this window.","El juego completo, con ocho niveles, seis rivales
+y toda la historia, ya está disponible
+para descargar justo debajo de esta ventana.","Полная игра с восемью уровнями, шестью соперниками
+и всей историей уже доступна
+для загрузки прямо под этим окном.","完整版有八个难度、六个对手
+和完整的故事，现在就可以
+在这个窗口下方下载。",

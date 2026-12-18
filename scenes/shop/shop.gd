@@ -462,7 +462,7 @@ func _complete_trade() -> void:
 		_busy = false
 		return
 	_sfx.play(&"carimbo")
-	_message = "Feito."
+	_message = _done_line()
 	offer["sold"] = true
 	_on_left = -1
 	var sprite: CardSprite = offer["sprite"]
@@ -543,3 +543,12 @@ func _draw_tray() -> void:
 	var text := "× %d" % maxi(available, 0)
 	draw_string_outline(UiStyle.title_font(0.7), TRAY + Vector2(-60, TRAY_RADIUS + 18), text, HORIZONTAL_ALIGNMENT_CENTER, 120, 26, 6, Color("140c07"))
 	draw_string(UiStyle.title_font(0.7), TRAY + Vector2(-60, TRAY_RADIUS + 18), text, HORIZONTAL_ALIGNMENT_CENTER, 120, 26, UiStyle.CHALK)
+
+
+# O que o mercador diz ao fechar a troca: a cada nível mais gentil, até só agradecer no último.
+func _done_line() -> String:
+	if RunState.difficulty >= Difficulty.LAST_CHANCE:
+		return "Obrigado."
+	if RunState.difficulty >= Difficulty.NO_QUILL:
+		return "Feito. Volte sempre."
+	return "Feito."

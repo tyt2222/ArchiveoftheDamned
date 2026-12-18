@@ -30,7 +30,7 @@ var _sfx: Sfx
 
 
 func _ready() -> void:
-	layer = 25
+	layer = 19 # abaixo da Pausa (20): o aviso não fica por cima da ficha
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var file := ConfigFile.new()
 	if file.load(FILE) == OK:

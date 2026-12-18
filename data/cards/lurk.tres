@@ -1,7 +1,6 @@
 [gd_resource type="Resource" script_class="CardData" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="1"]
-[ext_resource type="Resource" path="res://data/cards/lurk_sharp.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/data/effects/effect_shade.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/data/effects/effect_ambush.gd" id="4"]
 
@@ -20,8 +19,7 @@ title = "Lurk"
 emotion = &"medo"
 color = Color(0.227, 0.169, 0.333, 1)
 cost = 1
-atk = 2
+atk = 3
 hp = 2
 stage = 0
-evolves_to = ExtResource("2")
 effects = [SubResource("effect"), SubResource("ambush")]
