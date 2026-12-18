@@ -7,16 +7,14 @@ const TUTORIAL_SCENE := "res://scenes/tutorial/tutorial.tscn"
 const CREDITS_SHEET := Rect2(250, 50, 780, 620)
 # [título, linhas]
 const CREDITS := [
-	["Sons e música (CC0)", [
-		"Kenney: Casino Audio, RPG Audio",
-		"rubberduck: 100 CC0 metal and wood SFX",
-		"Luckius: Various Paper Sound Effects",
-		"AntumDeluge: Fire Crackling",
-		"qubodup: Punch, Impact",
-		"Swishes Sound Pack",
-		"CleytonKauffman: Ambient Horror Track 01",
-		"TinyWorlds: Horror Loop",
-		"Trilhas dos rivais: feitas para o jogo",
+	["Música", [
+		"Trilha original de decaay: menu, tutorial e o tema de cada rival",
+		"Instrumentos gravados: Versilian Studios, VSCO 2 CE e VCSL (CC0)",
+		"Mapa e batalha: CleytonKauffman, TinyWorlds (CC0)",
+	]],
+	["Sons (CC0)", [
+		"Kenney: Casino Audio, RPG Audio; Swishes Sound Pack",
+		"rubberduck, Luckius, AntumDeluge, qubodup",
 	]],
 	["Fontes", [
 		"IM Fell, de Igino Marini (SIL Open Font License 1.1)",
